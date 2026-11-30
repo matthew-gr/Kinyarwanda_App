@@ -213,6 +213,12 @@ export function Home() {
       meta: 'gukina, umukino',
       onClick: () => navigate('/drills/families'),
     },
+    {
+      title: 'Elision',
+      description: 'How “of” and “and” shorten before a vowel.',
+      meta: 'inzu y’umwana',
+      onClick: () => navigate('/drills/elision'),
+    },
   ];
 
   return (
@@ -245,7 +251,7 @@ export function Home() {
           label="Today's goal"
         />
       </HeroBanner>
-      <SectionHeader title="Modules" subtitle="Eleven ways to practise" />
+      <SectionHeader title="Modules" subtitle="Twelve ways to practise" />
       <ModuleCarousel cards={modules} />
       <SectionHeader title="Practice" subtitle="Start where you left off" />
       <div className="rows">

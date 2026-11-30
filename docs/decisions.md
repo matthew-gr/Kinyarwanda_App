@@ -430,6 +430,11 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Kept scores:** everyday levels keep their old keys, so earlier progress stays; the new tracks keep theirs as "proverbs:2" and so on.
     - **AI drafts**, to be checked by a native speaker, the faith wording especially. No cost.
 
+221. **Elision: "of" and "and" before a vowel** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.24.0.
+    - **What it practises.** In writing, a short word ending in -a loses it before a vowel, with an apostrophe in its place. Two cases, the most common: "of", whose link word agrees with the owned noun's class (wa, ba, ya, rya, cya, bya, za, rwa, ka, twa, bwa, kwa, ha) and drops its -a before a vowel (inzu y’umwana, ijambo ry’umugore, but inzu ya mama, igitabo cya Yesu); and "and" (amazi n’amata, but amazi na mama). The rule and the classes are in `src/engine/elision.ts`; a noun's class comes from its prefix (decision 208), so plurals take their own (amagambo, class 6: ya).
+    - **The exercise**, the twelfth module: ten questions, "How do you write the child's house?", pick from the right form, the same without the -a dropped (or dropped before a consonant), and the link word of other classes; every third is an "and" question. After each, the rule in a line ("ya goes with amagambo (class 6). Before a vowel, it drops its a: ya + umuganga → y’umuganga."). The owned nouns are the learner's own, singular and plural; the owners are twelve people, God and Jesus. Opens at 6 learned nouns. Practice only, no cost.
+    - **Left for later:** other elisions (nka, ni, the vowel changes across words in fast speech).
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

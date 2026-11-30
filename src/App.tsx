@@ -25,6 +25,7 @@ import { QuickRecall } from './routes/QuickRecall';
 import { SoundPairs } from './routes/SoundPairs';
 import { NounClasses } from './routes/NounClasses';
 import { WordFamilies } from './routes/WordFamilies';
+import { Elision } from './routes/Elision';
 import { Conversations } from './routes/Conversations';
 import { HintList } from './routes/HintList';
 import { Review } from './routes/Review';
@@ -108,6 +109,7 @@ export function App() {
             <Route path="drills/pairs" element={<SoundPairs />} />
             <Route path="drills/classes" element={<NounClasses />} />
             <Route path="drills/families" element={<WordFamilies />} />
+            <Route path="drills/elision" element={<Elision />} />
             <Route path="conversations" element={<Conversations />} />
             <Route path="hints" element={<HintList />} />
             <Route path="stories" element={<Stories />} />

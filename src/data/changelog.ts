@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.24.0',
+    date: '2026-11-30',
+    changes: [
+      'Elision: practise how “of” and “and” shorten before a vowel, like inzu y’umwana (the child’s house) and amazi n’amata, with your own nouns.',
+    ],
+  },
+  {
     version: '0.23.0',
     date: '2026-11-30',
     changes: [
