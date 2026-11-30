@@ -180,7 +180,8 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
  * instead of the app's bridges, and it plays by itself after a miss.
  */
 function SpokenBridge({ item }: { item: Item }) {
-  useSyncExternalStore(onBridgeAudio, bridgeAudioVersion);
+  // The version changes with every new recording, so Play always plays the latest one.
+  const version = useSyncExternalStore(onBridgeAudio, bridgeAudioVersion);
   const has = hasBridgeAudio(item.id);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -197,7 +198,7 @@ function SpokenBridge({ item }: { item: Item }) {
       alive = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [item.id, has]);
+  }, [item.id, has, version]);
   return (
     <div className="confused-search">
       <p className="body-small-bold">{has ? 'Your bridge, spoken' : 'Or say your bridge'}</p>

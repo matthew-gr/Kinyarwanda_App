@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.30.1',
+    date: '2026-11-30',
+    changes: [
+      'Play under your spoken bridge now plays the latest recording, also after Record again.',
+      'Debug mode: Fix recordings also cuts the number drills’ recordings.',
+    ],
+  },
+  {
     version: '0.30.0',
     date: '2026-11-30',
     changes: [

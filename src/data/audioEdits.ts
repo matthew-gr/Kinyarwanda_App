@@ -9,8 +9,13 @@ import { supabase } from './supabase';
 
 const BUCKET = 'audio';
 
+/** Where a recording belongs: a word's or phrase's form, or a number drill's phrase. */
+export type RecordingTable = 'item_forms' | 'number_phrases';
+
 export interface Recording {
+  /** The form's or number phrase's id. */
   formId: string;
+  table: RecordingTable;
   itemId: string;
   /** The form's text and English, such as "abana: children". */
   text: string;
@@ -20,9 +25,16 @@ export interface Recording {
   mark: AudioCheck | null;
 }
 
-/** Every recording of the course on this device, words first by rank. */
+/**
+ * Every recording on this device: the course's words and phrases first, by rank, then the
+ * number drills' phrases (decision 229), by level.
+ */
 export async function listRecordings(d: KinyaDb = db): Promise<Recording[]> {
-  const [items, forms] = await Promise.all([d.items.toArray(), d.item_forms.toArray()]);
+  const [items, forms, numbers] = await Promise.all([
+    d.items.toArray(),
+    d.item_forms.toArray(),
+    d.number_phrases.toArray(),
+  ]);
   const byId = new Map(items.filter((i) => !i.retired).map((i) => [i.id, i]));
   return forms
     .flatMap((f) => {
@@ -30,6 +42,7 @@ export async function listRecordings(d: KinyaDb = db): Promise<Recording[]> {
       if (!item || f.retired || !f.audio_path) return [];
       const r: Recording = {
         formId: f.id,
+        table: 'item_forms',
         itemId: item.id,
         text: f.text,
         en: f.en,
@@ -39,7 +52,21 @@ export async function listRecordings(d: KinyaDb = db): Promise<Recording[]> {
       return [{ r, rank: item.rank }];
     })
     .sort((a, b) => a.rank - b.rank || a.r.text.localeCompare(b.r.text))
-    .map((x) => x.r);
+    .map((x) => x.r)
+    .concat(
+      numbers
+        .filter((n) => !n.retired && n.audio_path)
+        .sort((a, b) => a.level - b.level || a.value.localeCompare(b.value))
+        .map((n) => ({
+          formId: n.id,
+          table: 'number_phrases' as const,
+          itemId: n.id,
+          text: n.text,
+          en: n.en,
+          audioPath: n.audio_path!,
+          mark: audioCheckOf(n.id),
+        })),
+    );
 }
 
 function client() {
@@ -47,20 +74,21 @@ function client() {
   return supabase;
 }
 
-/** Points a form at a recording, on the server and on this device. */
-async function pointFormAt(formId: string, url: string, d: KinyaDb): Promise<void> {
-  const { error } = await client().from('item_forms').update({ audio_path: url }).eq('id', formId);
+/** Points a form or number phrase at a recording, on the server and on this device. */
+async function pointAt(rec: Pick<Recording, 'formId' | 'table'>, url: string, d: KinyaDb) {
+  const { error } = await client().from(rec.table).update({ audio_path: url }).eq('id', rec.formId);
   if (error) throw error;
-  await d.item_forms.update(formId, { audio_path: url });
+  if (rec.table === 'item_forms') await d.item_forms.update(rec.formId, { audio_path: url });
+  else await d.number_phrases.update(rec.formId, { audio_path: url });
 }
 
-/** Uploads a cut recording and makes it the form's; gives its address. */
+/** Uploads a cut recording and makes it the form's (or number's); gives its address. */
 export async function saveCutRecording(
-  formId: string,
+  rec: Pick<Recording, 'formId' | 'table'>,
   file: Uint8Array,
   d: KinyaDb = db,
 ): Promise<string> {
-  const path = `edited/${formId}/${crypto.randomUUID()}.wav`;
+  const path = `edited/${rec.formId}/${crypto.randomUUID()}.wav`;
   const storage = client().storage.from(BUCKET);
   const { error } = await storage.upload(
     path,
@@ -71,10 +99,13 @@ export async function saveCutRecording(
   );
   if (error) throw error;
   const url = storage.getPublicUrl(path).data.publicUrl;
-  await pointFormAt(formId, url, d);
+  await pointAt(rec, url, d);
   return url;
 }
 
-/** Puts the recording a form had before back (Undo). */
-export const restoreRecording = (formId: string, url: string, d: KinyaDb = db) =>
-  pointFormAt(formId, url, d);
+/** Puts the recording it had before back (Undo). */
+export const restoreRecording = (
+  rec: Pick<Recording, 'formId' | 'table'>,
+  url: string,
+  d: KinyaDb = db,
+) => pointAt(rec, url, d);

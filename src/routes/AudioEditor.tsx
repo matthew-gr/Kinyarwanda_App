@@ -22,18 +22,23 @@ import {
 import { cut, peaks, soundBounds, wav } from '../engine/trim';
 import { useDebugMode } from './useDebugMode';
 
-type Filter = 'wrong' | 'ok' | 'unchecked' | 'all';
+type Filter = 'wrong' | 'ok' | 'unchecked' | 'numbers' | 'all';
 const FILTERS: [Filter, string][] = [
   ['wrong', 'Marked wrong'],
   ['ok', 'Marked right'],
   ['unchecked', 'Not checked'],
+  ['numbers', 'Numbers'],
   ['all', 'All'],
 ];
 /** Rows shown at once; a search narrows the rest. */
 const SHOWN = 50;
 
+/** The marks are the words' and phrases'; the number drills' recordings are listed apart. */
 const matches = (r: Recording, f: Filter) =>
-  f === 'all' || (f === 'unchecked' ? r.mark === null : r.mark === f);
+  f === 'all' ||
+  (f === 'numbers'
+    ? r.table === 'number_phrases'
+    : r.table === 'item_forms' && (f === 'unchecked' ? r.mark === null : r.mark === f));
 
 export function AudioEditor() {
   const navigate = useNavigate();
@@ -76,8 +81,9 @@ export function AudioEditor() {
       ) : (
         <section className="stack audio-list">
           <p className="body-small">
-            Recordings you marked wrong or right on this device, to cut where they should start and
-            end. {admin ? '' : 'Saving a cut needs an admin account.'}
+            The course’s recordings, by what you said about them on this device, and the number
+            drills’ recordings: cut one where it should start and end.{' '}
+            {admin ? '' : 'Saving a cut needs an admin account.'}
           </p>
           {open ? (
             <ClipEditor
@@ -265,7 +271,7 @@ function ClipEditor({
     setNote('');
     try {
       const file = wav(cut(clip.samples, clip.rate, start, end), clip.rate);
-      await saveCutRecording(rec.formId, file);
+      await saveCutRecording(rec, file);
       setSaved({ before: rec.audioPath });
       // The cut is a new recording: it needs hearing again.
       setAudioCheck(rec.formId, null);
@@ -282,7 +288,7 @@ function ClipEditor({
     if (!saved) return;
     setBusy(true);
     try {
-      await restoreRecording(rec.formId, saved.before);
+      await restoreRecording(rec, saved.before);
       setSaved(null);
       setNote('The recording it had before is back.');
       onSaved();

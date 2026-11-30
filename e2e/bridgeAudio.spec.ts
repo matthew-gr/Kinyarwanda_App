@@ -70,6 +70,23 @@ test('A spoken memory bridge stands in for the app’s and plays after a miss', 
   await expect(panel).toContainText('Your bridge, spoken');
   await expect(panel.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await expect(panel).not.toContainText('umu-ntu: Ubuntu says');
+  // Play plays the recording just made, and after Record again, the new one.
+  const blobsPlayed = () =>
+    page.evaluate(() =>
+      (window as unknown as { played: string[] }).played.filter((s) => s.startsWith('blob:')),
+    );
+  await panel.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(async () => (await blobsPlayed()).length).toBe(1);
+  const first = (await blobsPlayed())[0];
+  await panel.getByRole('button', { name: 'Record again' }).click();
+  await page.waitForTimeout(600);
+  await panel.getByRole('button', { name: /^Stop/ }).click();
+  await expect
+    .poll(async () => {
+      await panel.getByRole('button', { name: 'Play', exact: true }).click();
+      return (await blobsPlayed()).at(-1);
+    })
+    .not.toBe(first);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Round done' })).toBeVisible();
 
@@ -77,8 +94,6 @@ test('A spoken memory bridge stands in for the app’s and plays after a miss', 
   await seedDue(page, ['umuntu'], ['umuntu']);
   await page.goto('/review');
   await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
-  const before = await page.evaluate(() => (window as unknown as { played: string[] }).played);
-  expect(before.filter((s) => s.startsWith('blob:'))).toHaveLength(0);
   await page.getByRole('button', { name: /I didn't/ }).click();
   await expect
     .poll(() =>

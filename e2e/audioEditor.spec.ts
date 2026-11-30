@@ -38,7 +38,15 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
         const open = indexedDB.open('kinyarwanda');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
-          const tx = open.result.transaction(['items', 'item_forms'], 'readwrite');
+          const tx = open.result.transaction(
+            ['items', 'item_forms', 'number_phrases'],
+            'readwrite',
+          );
+          const numbers = tx.objectStore('number_phrases').getAll();
+          numbers.onsuccess = () => {
+            const n = (numbers.result as { text: string }[]).find((x) => x.text === 'rimwe')!;
+            tx.objectStore('number_phrases').put({ ...n, audio_path: '/test-audio/clip.wav' });
+          };
           const items = tx.objectStore('items').getAll();
           const forms = tx.objectStore('item_forms').getAll();
           let id = '';
@@ -80,6 +88,10 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
   await expect(editor.getByText(/^Keeps 1\.[12]\d s of 3\.00 s\.$/)).toBeVisible();
   await expect(editor.getByText(/^Start 0\.9\d s$/)).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/audio-editor.png` });
+  // The number drills' recordings are there too (decision 229).
+  await page.getByRole('button', { name: 'Numbers (1)' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('rimwe');
   // Saving needs an admin account.
   await expect(editor.getByRole('button', { name: 'Save the cut' })).toBeDisabled();
   await expect(page.getByText('Saving a cut needs an admin account.')).toBeVisible();

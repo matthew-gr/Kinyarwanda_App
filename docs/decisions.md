@@ -476,6 +476,10 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Saving** needs an admin account. The cut is written as 16-bit mono WAV with 10 ms fades at the ends, uploaded to `audio/edited/<form>/` (a storage policy lets admins upload there and nowhere else: migration `20261130160000_admins_upload_edited_audio`), and the form points at it, on the server and on this device; other devices pick it up with the course, and the hourly job turns it into MP3 (docs/audio-formats.md). The old file stays in storage, and Undo points the form back at it. A saved cut's mark is cleared, so it gets heard again.
     - **Not covered yet:** numbers' and stories' recordings, and cutting a piece out of the middle.
 
+229. **Play plays the latest spoken bridge; numbers in Fix recordings** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.30.1.
+    - **Play under a spoken bridge** (decision 227) kept the address of the first recording, so after Record again it played the old one. The panel now loads the recording again with every new one. (The bridge after a miss already played the latest.)
+    - **Numbers.** Fix recordings (decision 228) lists the number drills' recordings under "Numbers", by level; the same editor cuts them, and saving points the number phrase at the cut (admins may already change numbers). Numbers have no right or wrong marks, so they are listed apart from the words.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.
