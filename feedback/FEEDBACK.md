@@ -243,3 +243,18 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Add an elision exercise.
 >
 > In the conversation training, add a proverb and an evangelist mode.
+
+### 2026-11-30 08:37 UTC · General · 0.21.0+a90451f
+<!-- feedback:fc86e5b0-0287-426a-8d98-089eae5ce623 -->
+
+> Many words still do not have mnemonic bridges. Make up more in English and German. These can also be silly sentences, such as:
+>
+> in-zogera = In Gera ist ein Zoo, in dem eine Glocke hängt.
+> uru-kuta = Ein Kutter fährt gegen eine Mauer.
+> in-yana = In Jana, meiner Kuh, ist ein Kalb.
+>
+> These sentences should connect the word's stem with the word's meaning. If the word is regular, the same mnemonic bridge should work for any grammatical form of this word (i.e., it focuses on the stem).
+>
+> When I get a word wrong, automatically show the mnemonic bridges.
+>
+> Also list similar words with different meanings in the hint so that I learn to distinguish them.
