@@ -1,0 +1,86 @@
+/// <reference lib="dom" />
+import { expect, test } from '@playwright/test';
+
+/** 3 s at 8 kHz: silence, a tone, silence, as a WAV file. */
+function toneWav(): Buffer {
+  const rate = 8000;
+  const n = 3 * rate;
+  const out = Buffer.alloc(44 + n * 2);
+  out.write('RIFF', 0);
+  out.writeUInt32LE(36 + n * 2, 4);
+  out.write('WAVEfmt ', 8);
+  out.writeUInt32LE(16, 16);
+  out.writeUInt16LE(1, 20);
+  out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(rate * 2, 28);
+  out.writeUInt16LE(2, 32);
+  out.writeUInt16LE(16, 34);
+  out.write('data', 36);
+  out.writeUInt32LE(n * 2, 40);
+  for (let i = rate; i < 2 * rate; i++)
+    out.writeInt16LE(Math.round(20000 * Math.sin((2 * Math.PI * 440 * i) / rate)), 44 + i * 2);
+  return out;
+}
+
+test('Debug mode lists recordings by their marks and cuts one in the editor', async ({ page }) => {
+  await page.route('**/test-audio/clip.wav', (route) =>
+    route.fulfill({ status: 200, contentType: 'audio/wav', body: toneWav() }),
+  );
+  await page.goto('/profile');
+  await expect(page.getByRole('link', { name: 'Fix recordings' })).toHaveCount(0);
+  await page.getByLabel(/Debug mode/).check();
+
+  // umuntu's recording, marked wrong on this device.
+  const formId = await page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['items', 'item_forms'], 'readwrite');
+          const items = tx.objectStore('items').getAll();
+          const forms = tx.objectStore('item_forms').getAll();
+          let id = '';
+          tx.oncomplete = () => resolve(id);
+          tx.onerror = () => reject(tx.error);
+          forms.onsuccess = () => {
+            items.onsuccess = null;
+            const item = (items.result as { id: string; base: string }[]).find(
+              (i) => i.base === 'umuntu',
+            )!;
+            const form = (forms.result as { id: string; item_id: string; text: string }[]).find(
+              (f) => f.item_id === item.id && f.text === 'umuntu',
+            )!;
+            id = form.id;
+            tx.objectStore('item_forms').put({ ...form, audio_path: '/test-audio/clip.wav' });
+          };
+        };
+      }),
+  );
+  await page.evaluate(
+    (id) => localStorage.setItem('kinyarwanda.audio-checks', JSON.stringify({ [id]: 'wrong' })),
+    formId,
+  );
+
+  await page.reload();
+  await page.getByRole('link', { name: 'Fix recordings' }).click();
+  await expect(page).toHaveURL(/\/audio$/);
+  await expect(page.getByRole('button', { name: 'Marked wrong (1)' })).toBeVisible();
+  const rows = page.getByRole('list', { name: 'Recordings' }).getByRole('listitem');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('✗');
+  await expect(rows.first()).toContainText('umuntu');
+
+  await page.getByRole('button', { name: 'Edit umuntu' }).click();
+  const editor = page.getByRole('region', { name: 'Editing umuntu' });
+  await expect(editor.getByText('Keeps 3.00 s of 3.00 s.')).toBeVisible();
+  // Trim silence keeps the tone and a little around it.
+  await editor.getByRole('button', { name: 'Trim silence' }).click();
+  await expect(editor.getByText(/^Keeps 1\.[12]\d s of 3\.00 s\.$/)).toBeVisible();
+  await expect(editor.getByText(/^Start 0\.9\d s$/)).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/audio-editor.png` });
+  // Saving needs an admin account.
+  await expect(editor.getByRole('button', { name: 'Save the cut' })).toBeDisabled();
+  await expect(page.getByText('Saving a cut needs an admin account.')).toBeVisible();
+});

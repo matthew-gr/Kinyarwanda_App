@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.30.0',
+    date: '2026-11-30',
+    changes: [
+      'Debug mode: Fix recordings lists the recordings you marked wrong or right, and cuts one where it should start and end. Admins can save the cut for everyone.',
+    ],
+  },
+  {
     version: '0.29.0',
     date: '2026-11-30',
     changes: [

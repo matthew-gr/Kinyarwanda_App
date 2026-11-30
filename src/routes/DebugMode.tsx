@@ -45,9 +45,14 @@ export function DebugSwitch() {
     <>
       <DebugLabel debug={debug} />
       {debug ? (
-        <Link className="report-link body-small" to="/hints">
-          Memory hints and word families
-        </Link>
+        <>
+          <Link className="report-link body-small" to="/hints">
+            Memory hints and word families
+          </Link>
+          <Link className="report-link body-small" to="/audio">
+            Fix recordings
+          </Link>
+        </>
       ) : null}
     </>
   );

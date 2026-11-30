@@ -470,6 +470,12 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **The break reminder** (27 November) no longer appears in the middle of an exercise: on an exercise's screen it waits for its finish (or start) screen, checked every 3 seconds; elsewhere it shows as before.
     - **A round that didn't finish** after a bridge was written for its last word could not be reproduced: in Review, with the bridge typed, saved before, or after About this word, and going on with Next, Space or Enter, the round ends on its finish screen. A test now covers it; if it happens again, the steps that lead to it would help.
 
+228. **An editor to fix broken recordings** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.30.0.
+    - **Where.** Debug mode adds "Fix recordings" under Profile (`/audio`): the course's recordings on this device, filtered by what the learner said about each (Marked wrong, the default; Marked right; Not checked; All, with counts), with a search. The marks are this device's (decision 205).
+    - **The editor.** Opens a recording, decoded in the browser: its waveform, with the part kept in dark and red lines at the cuts. Tap or drag on the waveform to move the nearer cut, or use the Start and End sliders. Play the cut, Play all, and Trim silence (cuts where the sound starts and ends, keeping 0.08 s either side; `src/engine/trim.ts`).
+    - **Saving** needs an admin account. The cut is written as 16-bit mono WAV with 10 ms fades at the ends, uploaded to `audio/edited/<form>/` (a storage policy lets admins upload there and nowhere else: migration `20261130160000_admins_upload_edited_audio`), and the form points at it, on the server and on this device; other devices pick it up with the course, and the hourly job turns it into MP3 (docs/audio-formats.md). The old file stays in storage, and Undo points the form back at it. A saved cut's mark is cleared, so it gets heard again.
+    - **Not covered yet:** numbers' and stories' recordings, and cutting a piece out of the middle.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

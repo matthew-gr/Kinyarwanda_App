@@ -1,0 +1,407 @@
+// Debug mode: fix broken recordings (decision 228; learner feedback of 30 November). Lists the
+// course's recordings with what the learner said about each (✓ right, ✗ wrong, or not checked),
+// and opens one in an editor: its waveform, a start and an end to drag, play, and save the cut.
+
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useNavigate } from 'react-router';
+import { AppBar } from '../components/AppBar';
+import { cx } from '../components/cx';
+import { errorText, isAdmin } from '../data/admin';
+import {
+  audioCheckOf,
+  audioChecksVersion,
+  onAudioChecks,
+  setAudioCheck,
+} from '../data/audioChecks';
+import {
+  listRecordings,
+  restoreRecording,
+  saveCutRecording,
+  type Recording,
+} from '../data/audioEdits';
+import { cut, peaks, soundBounds, wav } from '../engine/trim';
+import { useDebugMode } from './useDebugMode';
+
+type Filter = 'wrong' | 'ok' | 'unchecked' | 'all';
+const FILTERS: [Filter, string][] = [
+  ['wrong', 'Marked wrong'],
+  ['ok', 'Marked right'],
+  ['unchecked', 'Not checked'],
+  ['all', 'All'],
+];
+/** Rows shown at once; a search narrows the rest. */
+const SHOWN = 50;
+
+const matches = (r: Recording, f: Filter) =>
+  f === 'all' || (f === 'unchecked' ? r.mark === null : r.mark === f);
+
+export function AudioEditor() {
+  const navigate = useNavigate();
+  const debug = useDebugMode();
+  const [list, setList] = useState<Recording[] | null>(null);
+  const [filter, setFilter] = useState<Filter>('wrong');
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<Recording | null>(null);
+  const [admin, setAdmin] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void listRecordings().then((l) => alive && setList(l));
+    void isAdmin().then((a) => alive && setAdmin(a));
+    return () => {
+      alive = false;
+    };
+  }, [reload]);
+
+  // Marks change while the page is open (the editor clears one after a save).
+  const version = useSyncExternalStore(onAudioChecks, audioChecksVersion);
+  const rows = useMemo(
+    () => (list ?? []).map((r) => ({ ...r, mark: audioCheckOf(r.formId) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list, version],
+  );
+  const q = query.trim().toLowerCase();
+  const shown = rows.filter(
+    (r) =>
+      matches(r, filter) &&
+      (!q || r.text.toLowerCase().includes(q) || r.en.toLowerCase().includes(q)),
+  );
+
+  return (
+    <main className="screen screen-learn">
+      <AppBar title="Recordings" onBack={() => navigate('/profile')} backLabel="Back to Profile" />
+      {!debug ? (
+        <p className="body">Turn on debug mode in Profile, Settings, to see this list.</p>
+      ) : (
+        <section className="stack audio-list">
+          <p className="body-small">
+            Recordings you marked wrong or right on this device, to cut where they should start and
+            end. {admin ? '' : 'Saving a cut needs an admin account.'}
+          </p>
+          {open ? (
+            <ClipEditor
+              key={open.formId}
+              rec={open}
+              admin={admin}
+              onClose={() => setOpen(null)}
+              onSaved={() => setReload((n) => n + 1)}
+            />
+          ) : null}
+          <div className="mywords-tags" role="group" aria-label="Show">
+            {FILTERS.map(([f, label]) => (
+              <button
+                key={f}
+                type="button"
+                className={cx('mywords-tag', filter === f && 'mywords-tag-on')}
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+              >
+                {label} ({rows.filter((r) => matches(r, f)).length})
+              </button>
+            ))}
+          </div>
+          <input
+            className="field-input body"
+            type="search"
+            aria-label="Search recordings"
+            placeholder="Search a word or its meaning"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {list === null ? null : shown.length === 0 ? (
+            <p className="body-small">None here.</p>
+          ) : (
+            <ul className="audio-rows" aria-label="Recordings">
+              {shown.slice(0, SHOWN).map((r) => (
+                <li key={r.formId} className="audio-row">
+                  <span className={cx('audio-mark', r.mark && `audio-mark-${r.mark}`)}>
+                    {r.mark === 'ok' ? '✓' : r.mark === 'wrong' ? '✗' : '·'}
+                  </span>
+                  <span className="audio-row-text">
+                    <span lang="rw" className="body-bold">
+                      {r.text}
+                    </span>
+                    <span className="body-small"> {r.en}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="report-link body-small"
+                    aria-label={`Edit ${r.text}`}
+                    onClick={() => {
+                      setOpen(r);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    Edit
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {shown.length > SHOWN ? (
+            <p className="body-small">
+              {SHOWN} of {shown.length} shown; search to find the others.
+            </p>
+          ) : null}
+        </section>
+      )}
+    </main>
+  );
+}
+
+interface Decoded {
+  samples: Float32Array;
+  rate: number;
+  buffer: AudioBuffer;
+}
+
+let context: AudioContext | null = null;
+const audioContext = () => (context ??= new AudioContext());
+
+/** Fetches and decodes a recording, mixed down to one channel. */
+async function decode(url: string): Promise<Decoded> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`The recording didn’t load (${res.status}).`);
+  const buffer = await audioContext().decodeAudioData(await res.arrayBuffer());
+  const samples = new Float32Array(buffer.length);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const ch = buffer.getChannelData(c);
+    for (let i = 0; i < ch.length; i++) samples[i]! += ch[i]! / buffer.numberOfChannels;
+  }
+  return { samples, rate: buffer.sampleRate, buffer };
+}
+
+const secs = (s: number) => `${s.toFixed(2)} s`;
+/** Width of the waveform, in drawn bars. */
+const BARS = 300;
+
+function ClipEditor({
+  rec,
+  admin,
+  onClose,
+  onSaved,
+}: {
+  rec: Recording;
+  admin: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [clip, setClip] = useState<Decoded | null>(null);
+  const [error, setError] = useState('');
+  const [start, setStart] = useState(0);
+  const [end, setEnd] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<{ before: string } | null>(null);
+  const [note, setNote] = useState('');
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const dragging = useRef<'start' | 'end' | null>(null);
+  const playing = useRef<AudioBufferSourceNode | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    decode(rec.audioPath)
+      .then((d) => {
+        if (!alive) return;
+        setClip(d);
+        setStart(0);
+        setEnd(d.samples.length / d.rate);
+      })
+      .catch((e) => alive && setError(errorText(e)));
+    return () => {
+      alive = false;
+      playing.current?.stop();
+    };
+  }, [rec.audioPath]);
+
+  const length = clip ? clip.samples.length / clip.rate : 0;
+  const bars = useMemo(() => (clip ? peaks(clip.samples, BARS) : []), [clip]);
+
+  // The waveform, with what is cut away dimmed.
+  useEffect(() => {
+    const el = canvas.current;
+    const g = el?.getContext('2d');
+    if (!el || !g || !clip) return;
+    const w = el.width;
+    const h = el.height;
+    const style = getComputedStyle(el);
+    const ink = style.getPropertyValue('--ink').trim() || '#003659';
+    const dim = style.getPropertyValue('--line').trim() || '#ccc';
+    g.clearRect(0, 0, w, h);
+    const bw = w / bars.length;
+    bars.forEach((p, i) => {
+      const t = ((i + 0.5) / bars.length) * length;
+      g.fillStyle = t >= start && t <= end ? ink : dim;
+      const bh = Math.max(1, p * (h - 4));
+      g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 0.5), bh);
+    });
+    g.fillStyle = '#d33';
+    for (const at of [start, end]) g.fillRect((at / length) * w - 1, 0, 2, h);
+  }, [bars, clip, start, end, length]);
+
+  const play = (from: number, to: number) => {
+    if (!clip) return;
+    playing.current?.stop();
+    const src = audioContext().createBufferSource();
+    src.buffer = clip.buffer;
+    src.connect(audioContext().destination);
+    src.start(0, from, Math.max(0, to - from));
+    playing.current = src;
+  };
+
+  /** A tap or drag on the waveform moves the nearer cut. */
+  const atPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(length, ((e.clientX - box.left) / box.width) * length));
+  };
+  const moveTo = (which: 'start' | 'end', t: number) => {
+    if (which === 'start') setStart(Math.min(t, end - 0.05));
+    else setEnd(Math.max(t, start + 0.05));
+  };
+
+  const save = async () => {
+    if (!clip) return;
+    setBusy(true);
+    setNote('');
+    try {
+      const file = wav(cut(clip.samples, clip.rate, start, end), clip.rate);
+      await saveCutRecording(rec.formId, file);
+      setSaved({ before: rec.audioPath });
+      // The cut is a new recording: it needs hearing again.
+      setAudioCheck(rec.formId, null);
+      setNote('Saved. Every device gets the cut recording; it becomes MP3 within the hour.');
+      onSaved();
+    } catch (e) {
+      setNote(`Couldn’t save: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const undo = async () => {
+    if (!saved) return;
+    setBusy(true);
+    try {
+      await restoreRecording(rec.formId, saved.before);
+      setSaved(null);
+      setNote('The recording it had before is back.');
+      onSaved();
+    } catch (e) {
+      setNote(`Couldn’t undo: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="panel audio-editor" aria-label={`Editing ${rec.text}`}>
+      <p>
+        <span lang="rw" className="body-bold">
+          {rec.text}
+        </span>
+        <span className="body-small"> {rec.en}</span>
+      </p>
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : !clip ? (
+        <p className="body-small">Loading the recording…</p>
+      ) : (
+        <>
+          <canvas
+            ref={canvas}
+            className="audio-wave"
+            width={600}
+            height={96}
+            aria-label="Waveform: tap or drag to move the nearer cut"
+            onPointerDown={(e) => {
+              const t = atPointer(e);
+              dragging.current = Math.abs(t - start) <= Math.abs(t - end) ? 'start' : 'end';
+              e.currentTarget.setPointerCapture(e.pointerId);
+              moveTo(dragging.current, t);
+            }}
+            onPointerMove={(e) => {
+              if (dragging.current) moveTo(dragging.current, atPointer(e));
+            }}
+            onPointerUp={() => {
+              dragging.current = null;
+            }}
+          />
+          <label className="audio-range body-small">
+            Start {secs(start)}
+            <input
+              type="range"
+              min={0}
+              max={length}
+              step={0.01}
+              value={start}
+              onChange={(e) => moveTo('start', Number(e.target.value))}
+            />
+          </label>
+          <label className="audio-range body-small">
+            End {secs(end)}
+            <input
+              type="range"
+              min={0}
+              max={length}
+              step={0.01}
+              value={end}
+              onChange={(e) => moveTo('end', Number(e.target.value))}
+            />
+          </label>
+          <p className="body-small">
+            Keeps {secs(end - start)} of {secs(length)}.
+          </p>
+          <div className="admin-actions">
+            <button type="button" className="btn btn-primary" onClick={() => play(start, end)}>
+              Play the cut
+            </button>
+            <button type="button" className="btn btn-missed" onClick={() => play(0, length)}>
+              Play all
+            </button>
+            <button
+              type="button"
+              className="btn btn-missed"
+              onClick={() => {
+                const b = soundBounds(clip.samples, clip.rate);
+                setStart(b.start);
+                setEnd(b.end);
+              }}
+            >
+              Trim silence
+            </button>
+          </div>
+          <div className="admin-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!admin || busy || (start === 0 && end === length)}
+              onClick={() => void save()}
+            >
+              {busy ? 'Saving…' : 'Save the cut'}
+            </button>
+            {saved ? (
+              <button
+                type="button"
+                className="btn btn-missed"
+                disabled={busy}
+                onClick={() => void undo()}
+              >
+                Undo
+              </button>
+            ) : null}
+            <button type="button" className="btn btn-missed" onClick={onClose}>
+              Close
+            </button>
+          </div>
+          {note ? (
+            <p className="body-small" role="status">
+              {note}
+            </p>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
