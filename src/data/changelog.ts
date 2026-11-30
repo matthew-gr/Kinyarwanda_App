@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.27.0',
+    date: '2026-11-30',
+    changes: [
+      'Write your own memory bridge for any word, under About this word. It shows instead of the app’s.',
+      'More Swahili links, such as icyumba and chumba (room).',
+      'Typing a space in a box under a missed card no longer skips to the next card.',
+    ],
+  },
+  {
     version: '0.26.0',
     date: '2026-11-30',
     changes: [

@@ -81,6 +81,18 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await panel.getByRole('searchbox', { name: 'Mixed it up with another word?' }).fill('salt');
   await panel.getByRole('button', { name: 'I mixed up umuntu and umunyu' }).click();
   await expect(panel).toContainText('mixed up, in Sound Pairs');
+  // The learner's own bridge stands in for the app's, until they remove it (decision 224).
+  // Typed key by key: a space in a text box mustn't move on to the next card.
+  await panel
+    .getByRole('textbox', { name: 'Your own bridge' })
+    .pressSequentially('A man is a person.');
+  await expect(page.getByText('Missed. Have a look, then go on.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Save bridge' }).click();
+  await expect(panel).toContainText('Your bridge: A man is a person.');
+  await expect(panel).not.toContainText('umu-ntu: A person walks into');
+  await expect(panel).toContainText('Swahili mtu');
+  await panel.getByRole('button', { name: 'Remove it' }).click();
+  await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('Missed. Have a look, then go on.')).toHaveCount(0);
 

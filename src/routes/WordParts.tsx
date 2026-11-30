@@ -5,9 +5,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getHintLanguages, onHintLanguages } from '../data/hintLanguages';
 import { addConfusion, isConfused, onConfusions } from '../data/confusions';
+import { bridgeQuality } from '../data/bridgeQuality';
+import { getOwnBridge, MAX_OWN_BRIDGE, onOwnBridges, setOwnBridge } from '../data/ownBridges';
 import { findByMeaning, loadWordNotes, type LookAlike, type WordNotes } from '../data/stems';
 import { CLASS_MEANINGS, type WordShape } from '../engine/morphology';
 import type { Item } from '../engine/types';
+import { useDebugMode } from './useDebugMode';
 
 export function WordParts({
   shape,
@@ -65,6 +68,8 @@ const prefixOf = (shape: WordShape) => shape.parts.find((p) => p.role === 'prefi
 export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape | null }) {
   const [notes, setNotes] = useState<WordNotes | null>(null);
   const langs = useSyncExternalStore(onHintLanguages, getHintLanguages);
+  const own = useSyncExternalStore(onOwnBridges, () => getOwnBridge(item.id));
+  const debug = useDebugMode();
   useEffect(() => {
     let alive = true;
     void loadWordNotes(item).then((n) => alive && setNotes(n));
@@ -74,10 +79,14 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
   }, [item]);
   const prefix = shape ? prefixOf(shape) : undefined;
   const hint = notes?.hint;
-  const bridge = notes?.bridge;
+  // The learner's own bridge, when they wrote one, stands in for the app's (decision 224).
+  const bridge = own ? null : notes?.bridge;
+  const quality = debug && bridge ? bridgeQuality(item.base) : undefined;
+  const rated = (text: string, score: number | undefined) =>
+    score ? `${text} [quality ${score}/5]` : text;
   const hints = [
-    ...(bridge?.en ? [`${bridge.show}: ${bridge.en}`] : []),
-    ...(bridge?.de && langs.de ? [`${bridge.show}: ${bridge.de}`] : []),
+    ...(bridge?.en ? [rated(`${bridge.show}: ${bridge.en}`, quality?.en)] : []),
+    ...(bridge?.de && langs.de ? [rated(`${bridge.show}: ${bridge.de}`, quality?.de)] : []),
     ...(hint
       ? [
           hint.en,
@@ -129,17 +138,88 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
         </>
       ) : null}
       <ConfusedSearch item={item} />
+      <p className="body-small-bold">To remember it</p>
+      {own ? <p className="own-bridge">Your bridge: {own}</p> : null}
       {hints.length > 0 ? (
-        <>
-          <p className="body-small-bold">To remember it</p>
-          <ul>
-            {hints.map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ul>
-        </>
+        <ul>
+          {hints.map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ul>
       ) : null}
+      <OwnBridge item={item} own={own} />
     </div>
+  );
+}
+
+/**
+ * A box for the learner's own memory bridge (decision 224; learner feedback of 30 November).
+ * Once saved it shows instead of the app's bridges; emptying it brings them back.
+ */
+function OwnBridge({ item, own }: { item: Item; own: string | undefined }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(own ?? '');
+  if (own && !editing)
+    return (
+      <p>
+        <button
+          type="button"
+          className="report-link body-small"
+          onClick={() => {
+            setText(own);
+            setEditing(true);
+          }}
+        >
+          Change your bridge
+        </button>{' '}
+        <button
+          type="button"
+          className="report-link body-small"
+          onClick={() => setOwnBridge(item.id, '')}
+        >
+          Remove it
+        </button>
+      </p>
+    );
+  return (
+    <form
+      className="confused-search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setOwnBridge(item.id, text);
+        setEditing(false);
+      }}
+    >
+      <label className="body-small-bold" htmlFor={`own-bridge-${item.id}`}>
+        Your own bridge
+      </label>
+      <textarea
+        id={`own-bridge-${item.id}`}
+        className="field-input body-small"
+        rows={2}
+        maxLength={MAX_OWN_BRIDGE}
+        placeholder="A sentence that ties the sound to the meaning"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <p>
+        <button type="submit" className="btn btn-missed own-bridge-save" disabled={!text.trim()}>
+          Save bridge
+        </button>
+        {editing ? (
+          <>
+            {' '}
+            <button
+              type="button"
+              className="report-link body-small"
+              onClick={() => setEditing(false)}
+            >
+              Cancel
+            </button>
+          </>
+        ) : null}
+      </p>
+    </form>
   );
 }
 
@@ -189,7 +269,7 @@ function ConfusedSearch({ item }: { item: Item }) {
         id={`confused-${item.id}`}
         className="field-input body-small"
         type="search"
-        placeholder="Type its English, such as patient"
+        placeholder="Type its English"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />

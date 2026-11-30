@@ -31,6 +31,7 @@ import { FreezeLine } from './FreezeLine';
 import { hasWordNotes } from '../data/stems';
 import { WordNotesPanel, WordParts } from './WordParts';
 import { RoundWall } from './RoundWall';
+import { isTyping } from './typing';
 import { useProgressVersion } from './useProgressVersion';
 
 /** Longest the empty screen waits before checking again for newly due items. */
@@ -190,6 +191,7 @@ export function Review() {
   // Space flips the card; Right Arrow is ✓ and Left Arrow is ✗ once it is flipped.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (held) {
         if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {

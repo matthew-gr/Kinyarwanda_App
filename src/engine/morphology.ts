@@ -82,7 +82,7 @@ export const CLASS_MEANINGS: Record<string, string> = {
   '5': 'many things, in the singular',
   '6': 'plurals of classes 5, 9, 14 and 15, and liquids and masses',
   '7': 'things, languages and ways of doing things, in the singular',
-  '8': 'the plural of class 7; some words, like ibitaro, are only plural',
+  '8': 'the plural of class 7',
   '9': 'animals, many borrowed words and other things',
   '10': 'the plural of classes 9 and 11',
   '11': 'long or thin things, and some abstract ones',

@@ -2106,3 +2106,18 @@ textarea.field-input {
 .look-alike-marked {
   color: var(--text-secondary);
 }
+
+/* The learner's own memory bridge (decision 224). */
+.own-bridge {
+  font-style: italic;
+}
+
+.own-bridge-save {
+  min-height: 40px;
+  padding: 0 var(--space-16);
+}
+
+.bridge-quality {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}

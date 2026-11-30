@@ -36,6 +36,7 @@ import {
   tagFor,
   waitInWords,
 } from './cardText';
+import { isTyping } from './typing';
 import { useProgressVersion } from './useProgressVersion';
 
 const DECK_NAMES: Record<Deck, string> = { words: 'Words', phrases: 'Phrases', mine: 'My words' };
@@ -227,6 +228,7 @@ function LearnDeck({ deck }: { deck: Deck }) {
   // Space flips the card; Right Arrow is ✓ and Left Arrow is ✗ once it is flipped.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (held) {
         if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {

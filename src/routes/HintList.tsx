@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { db } from '../data/db';
 import { BRIDGES } from '../data/bridges';
+import { bridgeQuality } from '../data/bridgeQuality';
 import { FAMILIES, HINTS } from '../data/hints';
 import { useDebugMode } from './useDebugMode';
 
@@ -21,6 +22,7 @@ export function HintList() {
   const debug = useDebugMode();
   const [meaning, setMeaning] = useState<Map<string, string>>(new Map());
   const [query, setQuery] = useState('');
+  const [weakFirst, setWeakFirst] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -43,7 +45,12 @@ export function HintList() {
       ),
     [],
   );
-  const shownWords = words.filter((w) =>
+  // The lower of a word's bridge scores, to list the bridges worth rewriting first.
+  const lowest = (w: string) => {
+    const score = bridgeQuality(w);
+    return Math.min(score?.en ?? 6, score?.de ?? 6);
+  };
+  const filtered = words.filter((w) =>
     matches(
       w,
       meaning.get(w),
@@ -52,6 +59,7 @@ export function HintList() {
       ...LANGS.map(([k]) => HINTS[w]?.[k]),
     ),
   );
+  const shownWords = weakFirst ? [...filtered].sort((a, b) => lowest(a) - lowest(b)) : filtered;
   const shownFamilies = FAMILIES.filter((f) =>
     matches(...f.words, f.note, ...f.words.map((w) => meaning.get(w))),
   );
@@ -80,6 +88,14 @@ export function HintList() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <label className="body-small">
+            <input
+              type="checkbox"
+              checked={weakFirst}
+              onChange={(e) => setWeakFirst(e.target.checked)}
+            />{' '}
+            Weakest bridges first
+          </label>
           <h2 className="h3-bold">Hints ({shownWords.length})</h2>
           <dl className="hint-list-words">
             {shownWords.map((w) => (
@@ -93,11 +109,13 @@ export function HintList() {
                 {BRIDGES[w]?.en ? (
                   <dd className="body-small">
                     Bridge: {BRIDGES[w]!.show}: {BRIDGES[w]!.en}
+                    <Quality score={bridgeQuality(w)?.en} />
                   </dd>
                 ) : null}
                 {BRIDGES[w]?.de ? (
                   <dd className="body-small">
                     Bridge, German: {BRIDGES[w]!.show}: {BRIDGES[w]!.de}
+                    <Quality score={bridgeQuality(w)?.de} />
                   </dd>
                 ) : null}
                 {LANGS.map(([k, name]) =>
@@ -132,3 +150,7 @@ export function HintList() {
     </main>
   );
 }
+
+/** A bridge's score, 1 to 5 (decision 224). */
+const Quality = ({ score }: { score: number | undefined }) =>
+  score ? <span className="bridge-quality"> [quality {score}/5]</span> : null;
