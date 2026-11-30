@@ -258,3 +258,11 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > When I get a word wrong, automatically show the mnemonic bridges.
 >
 > Also list similar words with different meanings in the hint so that I learn to distinguish them.
+
+### 2026-11-30 09:09 UTC · General · 0.22.0+2b732d9
+<!-- feedback:9357a54c-fe27-47fd-9413-5dc3f87581b7 -->
+
+> Add also word hints and mnemonic bridges for all other words and phrases.
+>
+> For example:
+> ubu-tahe: We go home (tura-tahe), see you next time!
