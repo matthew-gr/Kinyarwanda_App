@@ -361,6 +361,318 @@ export const LEVELS: readonly Level[] = [
   },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// More tracks (decision 220; learner feedback of 30 November: a proverb mode and an evangelist
+// mode). Each builds level by level the same way: pick, then build, then type.
+
+/** The situation said, and the proverb that answers it (decision 209's proverbs). */
+const PROVERB_SITUATIONS: [them: string, themEn: string, proverb: string, proverbEn: string][] = [
+  [
+    'Akazi ni kenshi, sinshobora kugakora jyenyine.',
+    'There’s a lot of work; I can’t do it alone.',
+    'Inkingi imwe ntigera inzu.',
+    'One pillar can’t hold up a house.',
+  ],
+  [
+    'Turi benshi, dufatanye!',
+    'There are many of us, let’s work together!',
+    'Abishyize hamwe nta kibananira.',
+    'Those who join together, nothing defeats them.',
+  ],
+  [
+    'Ndihuta cyane.',
+    'I’m in a great hurry.',
+    'Buhoro buhoro ni rwo rugendo.',
+    'Slowly, slowly is how you travel far.',
+  ],
+  [
+    'Umwana wanjye ni muto, ndamwigisha ubu.',
+    'My child is small; I’m teaching him now.',
+    'Igiti kigororwa kikiri gito.',
+    'A tree is straightened while it is young.',
+  ],
+  [
+    'Nahaye umuturanyi ibiryo.',
+    'I gave my neighbour food.',
+    'Gutanga ni ukubika.',
+    'Giving is saving.',
+  ],
+  [
+    'Ndashaka kumenya isi, nzagenda.',
+    'I want to know the world; I will travel.',
+    'Akanyoni katagurutse ntikamenya iyo bweze.',
+    'A bird that doesn’t fly doesn’t know where the grain is ripe.',
+  ],
+  [
+    'Sinzi ibizaba ejo.',
+    'I don’t know what will happen tomorrow.',
+    'Inzira ntibwira umugenzi.',
+    'The road doesn’t tell the traveller what is ahead.',
+  ],
+  [
+    'Ndashaka inka, nzakora cyane.',
+    'I want cows; I will work hard.',
+    'Ushaka inka aryama nkazo.',
+    'One who wants cows sleeps like them.',
+  ],
+  [
+    'Nagiye gusura inshuti yanjye.',
+    'I went to visit my friend.',
+    'Ifuni ibagara ubucuti ni akarenge.',
+    'The hoe that weeds a friendship is the foot.',
+  ],
+  [
+    'Ndazigama amafaranga y’ubusaza bwanjye.',
+    'I’m saving money for my old age.',
+    'Akabando k’iminsi gacibwa kare.',
+    'The walking stick for old age is cut early.',
+  ],
+  [
+    'Tubanye neza, ariko rimwe na rimwe turatongana.',
+    'We get on well, but sometimes we quarrel.',
+    'Nta zibana zidakomanya amahembe.',
+    'Cows that live together will knock horns.',
+  ],
+  [
+    'Nkeneye inama yawe.',
+    'I need your advice.',
+    'Umutwe umwe ntiwigira inama.',
+    'One head can’t advise itself.',
+  ],
+];
+
+/** Two different picks from `n` others, fixed for proverb `i`. */
+function twoOthers(i: number, n: number): [number, number] {
+  const a = (i * 5 + 1) % n;
+  const b = (i * 7 + 3) % n;
+  return [a, b === a ? (a + 1) % n : b];
+}
+
+/** A situation as a turn: the proverb is the reply, other proverbs the wrong ones. */
+function proverbTurn(i: number): TurnSpec {
+  const [them, themEn, proverb, proverbEn] = PROVERB_SITUATIONS[i]!;
+  const others = PROVERB_SITUATIONS.filter((_, k) => k !== i);
+  return {
+    them,
+    themEn,
+    replies: [proverb],
+    replyEn: proverbEn,
+    wrong: twoOthers(i, others.length).map((k) => others[k]![2]),
+  };
+}
+
+/** A proverb started, to finish: the reply is the rest of it. */
+function proverbEnding(i: number): TurnSpec {
+  const [, , proverb, proverbEn] = PROVERB_SITUATIONS[i]!;
+  const words = proverb.split(' ');
+  const cut = Math.max(1, Math.floor(words.length / 2));
+  const others = PROVERB_SITUATIONS.filter((_, k) => k !== i).map((x) => x[2].split(' '));
+  return {
+    them: `${words.slice(0, cut).join(' ')} …`,
+    themEn: `Finish the proverb: ${proverbEn}`,
+    replies: [words.slice(cut).join(' ')],
+    replyEn: proverbEn,
+    wrong: twoOthers(i, others.length).map((k) => {
+      const o = others[k]!;
+      return o.slice(Math.max(1, Math.floor(o.length / 2))).join(' ');
+    }),
+  };
+}
+
+export const PROVERB_LEVELS: readonly Level[] = [
+  {
+    number: 1,
+    title: 'Proverbs for working together',
+    goal: 'Answer with the proverb that fits what your friend says.',
+    mode: 'choose',
+    turns: [0, 1, 11, 10].map(proverbTurn),
+  },
+  {
+    number: 2,
+    title: 'Proverbs for patience and the future',
+    goal: 'Answer with the proverb that fits: patience, children, saving, the road ahead.',
+    mode: 'choose',
+    turns: [2, 3, 9, 6, 4].map(proverbTurn),
+  },
+  {
+    number: 3,
+    title: 'Build the proverb',
+    goal: 'Build the fitting proverb from its words.',
+    mode: 'build',
+    turns: [7, 8, 5, 0, 2].map(proverbTurn),
+  },
+  {
+    number: 4,
+    title: 'Finish the proverb',
+    goal: 'Your friend starts a proverb; type the rest of it.',
+    mode: 'type',
+    turns: [0, 1, 2, 3, 4, 8, 11].map(proverbEnding),
+  },
+];
+
+export const EVANGELIST_LEVELS: readonly Level[] = [
+  {
+    number: 1,
+    title: 'An invitation',
+    goal: 'Greet someone, say who you are, and invite them to church.',
+    mode: 'choose',
+    turns: [
+      {
+        them: 'Mwaramutse!',
+        themEn: 'Good morning!',
+        replies: ['Mwaramutse! Amakuru yawe?', 'Mwaramutse!'],
+        replyEn: 'Good morning! How are you?',
+        wrong: ['Murabeho!', 'Ndarwaye.'],
+      },
+      {
+        them: 'Ni meza. Uri nde?',
+        themEn: 'Fine. Who are you?',
+        replies: ['Nitwa {name}. Ndi umukristo.', 'Nitwa {name}.'],
+        replyEn: 'My name is {name}. I am a Christian.',
+        wrong: ['Nitwa {otherName}.', 'Ndashaka {item}.'],
+      },
+      {
+        them: 'Ugiye he?',
+        themEn: 'Where are you going?',
+        replies: ['Ngiye mu rusengero.'],
+        replyEn: 'I’m going to church.',
+        wrong: ['Ngiye ku isoko.', 'Ngiye ku bitaro.'],
+      },
+      {
+        them: 'Urusengero rwawe ruri he?',
+        themEn: 'Where is your church?',
+        replies: ['Ruri hafi. Uze tujyane!', 'Ruri hafi.'],
+        replyEn: 'It’s near. Come, let’s go together!',
+        wrong: ['Ni kure cyane, sinzajyayo.', 'Ndahaze.'],
+      },
+    ],
+  },
+  {
+    number: 2,
+    title: 'A verse to share',
+    goal: 'Talk about reading the Bible and share a verse.',
+    mode: 'choose',
+    turns: [
+      {
+        them: 'Usoma Bibiliya?',
+        themEn: 'Do you read the Bible?',
+        replies: ['Yego, nsoma Bibiliya buri munsi.', 'Yego.'],
+        replyEn: 'Yes, I read the Bible every day.',
+        wrong: ['Oya, ndarwaye.', 'Ndashaka icyayi.'],
+      },
+      {
+        them: 'Ni uwuhe murongo ukunda?',
+        themEn: 'Which verse do you like?',
+        replies: ['Imana ni urukundo.'],
+        replyEn: 'God is love.',
+        wrong: ['Imana ni kure.', 'Ndi umwarimu.'],
+      },
+      {
+        them: 'Bivuga iki?',
+        themEn: 'What does it mean?',
+        replies: ['Imana idukunda twese.'],
+        replyEn: 'God loves us all.',
+        wrong: ['Ndashaka kwishyura.', 'Ntuye i {place}.'],
+      },
+      {
+        them: 'Ni byiza cyane.',
+        themEn: 'That’s very good.',
+        replies: ['Imana iguhe umugisha!'],
+        replyEn: 'God bless you!',
+        wrong: ['Birahenze!', 'Ndahaze!'],
+      },
+    ],
+  },
+  {
+    number: 3,
+    title: 'Praying for someone',
+    goal: 'Comfort someone who is sick and offer to pray for them.',
+    mode: 'build',
+    turns: [
+      {
+        them: 'Ndarwaye.',
+        themEn: 'I’m sick.',
+        replies: ['Ihangane. Reka nkusengere.'],
+        replyEn: 'I’m sorry. Let me pray for you.',
+        wrong: ['Ndashaka umugati.', 'Ni amafaranga igihumbi.'],
+      },
+      {
+        them: 'Yego, urakoze.',
+        themEn: 'Yes, thank you.',
+        replies: ['Mana, mufashe.'],
+        replyEn: 'God, help him (or her).',
+        wrong: ['Mfite inzara.', 'Ntuye i {place}.'],
+      },
+      {
+        them: 'Amina.',
+        themEn: 'Amen.',
+        replies: ['Imana ishimwe.'],
+        replyEn: 'Praise God.',
+        wrong: ['Ni kure cyane.', 'Ndashaka kujya i {otherPlace}.'],
+      },
+      {
+        them: 'Murakoze cyane.',
+        themEn: 'Thank you very much.',
+        replies: ['Komera! Imana iguhe umugisha.', 'Komera!'],
+        replyEn: 'Be strong! God bless you.',
+        wrong: ['Murabeho, ndahaze.', 'Ndi {job}.'],
+      },
+    ],
+  },
+  {
+    number: 4,
+    title: 'Who is Jesus?',
+    goal: 'Answer questions about Jesus and invite someone to come on Sunday.',
+    mode: 'type',
+    turns: [
+      {
+        them: 'Yesu ni nde?',
+        themEn: 'Who is Jesus?',
+        replies: ['Yesu ni Umwana w’Imana.'],
+        replyEn: 'Jesus is the Son of God.',
+        wrong: ['Yesu ni umwarimu.', 'Ni kure.'],
+      },
+      {
+        them: 'Yaje gukora iki?',
+        themEn: 'What did he come to do?',
+        replies: ['Yaje kudukiza.'],
+        replyEn: 'He came to save us.',
+        wrong: ['Yaje kurya.', 'Yaje i Kigali.'],
+      },
+      {
+        them: 'Nakora iki?',
+        themEn: 'What should I do?',
+        replies: ['Mwizere.', 'Wizere Yesu.'],
+        replyEn: 'Believe in him.',
+        wrong: ['Ndahaze.', 'Ndarwaye.'],
+      },
+      {
+        them: 'Ndashaka kumenya byinshi.',
+        themEn: 'I want to know more.',
+        replies: ['Uze mu rusengero ku cyumweru.', 'Uze ku cyumweru.'],
+        replyEn: 'Come to church on Sunday.',
+        wrong: ['Ndashaka kwishyura.', 'Mfite abana babiri.'],
+      },
+    ],
+  },
+];
+
+export interface Track {
+  id: 'everyday' | 'proverbs' | 'evangelist';
+  title: string;
+  levels: readonly Level[];
+}
+
+export const TRACKS: readonly Track[] = [
+  { id: 'everyday', title: 'Everyday', levels: LEVELS },
+  { id: 'proverbs', title: 'Proverbs', levels: PROVERB_LEVELS },
+  { id: 'evangelist', title: 'Sharing your faith', levels: EVANGELIST_LEVELS },
+];
+
+/** Where a level's best score is kept: everyday levels by their number, as before 0.23.0. */
+export const levelKey = (track: Track['id'], number: number) =>
+  track === 'everyday' ? String(number) : `${track}:${number}`;
+
 /** Fills a line's slots from the role. */
 export function fill(text: string, r: Role): string {
   return text

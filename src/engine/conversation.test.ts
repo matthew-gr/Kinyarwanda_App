@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { accepts, choices, dealRole, levelTurns, LEVELS, normalize, tiles } from './conversation';
+import {
+  accepts,
+  choices,
+  dealRole,
+  levelKey,
+  levelTurns,
+  LEVELS,
+  normalize,
+  tiles,
+  TRACKS,
+} from './conversation';
 import { createSeededRng } from './random';
 
 describe('Conversations (decision 215)', () => {
@@ -22,7 +32,7 @@ describe('Conversations (decision 215)', () => {
       const role = dealRole(createSeededRng(seed));
       expect(role.name).not.toBe(role.otherName);
       expect(role.place).not.toBe(role.otherPlace);
-      for (const level of LEVELS)
+      for (const level of TRACKS.flatMap((x) => x.levels))
         for (const t of levelTurns(level, role))
           for (const text of [t.them, t.themEn, t.replyEn, ...t.replies, ...t.wrong])
             expect(text).not.toMatch(/[{}]/);
@@ -31,9 +41,12 @@ describe('Conversations (decision 215)', () => {
 
   it('never offers a wrong reply that would be accepted', () => {
     const role = dealRole(createSeededRng(5));
-    for (const level of LEVELS)
-      for (const t of levelTurns(level, role))
+    for (const level of TRACKS.flatMap((x) => x.levels))
+      for (const t of levelTurns(level, role)) {
         for (const w of t.wrong) expect(accepts(t, w)).toBe(false);
+        // Three different replies to pick from.
+        expect(new Set(choices(t, createSeededRng(1)).map(normalize)).size).toBe(3);
+      }
   });
 
   it('accepts a reply whatever its capitals, punctuation and apostrophes', () => {
@@ -56,5 +69,28 @@ describe('Conversations (decision 215)', () => {
     }
     const c = choices(levelTurns(LEVELS[0]!, role)[0]!, rng);
     expect(c).toHaveLength(3);
+  });
+});
+
+describe('more tracks (decision 220)', () => {
+  it('has proverb and evangelist tracks that also go from picking to typing', () => {
+    expect(TRACKS.map((t) => t.id)).toEqual(['everyday', 'proverbs', 'evangelist']);
+    for (const t of TRACKS.slice(1)) {
+      expect(t.levels.map((l) => l.mode)).toEqual(['choose', 'choose', 'build', 'type']);
+    }
+  });
+
+  it('answers a situation with a proverb, and finishes a proverb started', () => {
+    const role = dealRole(createSeededRng(3));
+    const [first] = levelTurns(TRACKS[1]!.levels[0]!, role);
+    expect(first!.replies[0]).toBe('Inkingi imwe ntigera inzu.');
+    const [ending] = levelTurns(TRACKS[1]!.levels[3]!, role);
+    expect(ending!.them).toBe('Inkingi imwe …');
+    expect(accepts(ending!, 'ntigera inzu')).toBe(true);
+  });
+
+  it('keeps everyday scores where they were', () => {
+    expect(levelKey('everyday', 3)).toBe('3');
+    expect(levelKey('proverbs', 3)).toBe('proverbs:3');
   });
 });

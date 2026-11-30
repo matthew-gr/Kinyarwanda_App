@@ -2086,3 +2086,13 @@ textarea.field-input {
 .time-week-start .field-input {
   width: auto;
 }
+
+/* Conversations: one list of levels per track (decision 220). */
+.conversation-track {
+  display: grid;
+  gap: var(--space-9);
+}
+
+.conversation-track h3 {
+  margin: var(--space-9) 0 0;
+}

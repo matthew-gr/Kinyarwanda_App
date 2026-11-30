@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.23.0',
+    date: '2026-11-30',
+    changes: [
+      'Conversations: two new tracks. Proverbs: answer a friend with the proverb that fits, then finish proverbs yourself. Sharing your faith: invite someone to church, share a verse, pray for someone, and say who Jesus is.',
+    ],
+  },
+  {
     version: '0.22.0',
     date: '2026-11-30',
     changes: [

@@ -12,7 +12,9 @@ test('Conversations: pass a level to open the next, then build and type replies'
   page,
 }) => {
   await page.goto('/conversations');
-  const level = (n: number) => page.getByRole('button', { name: new RegExp(`^${n}\\. `) });
+  const track = (name: string) => page.locator('.conversation-track', { hasText: name });
+  const level = (n: number, t = 'Everyday') =>
+    track(t).getByRole('button', { name: new RegExp(`^${n}\\. `) });
   await expect(level(1)).toBeEnabled();
   await expect(level(2)).toBeDisabled();
 
@@ -66,4 +68,20 @@ test('Conversations: pass a level to open the next, then build and type replies'
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/talk-type.png` });
   await page.getByRole('button', { name: 'Check' }).click();
   await expect(page.getByRole('status')).toContainText('A reply that fits: Ndashaka kujya i');
+
+  // Proverbs (decision 220): a situation, answered with the proverb that fits.
+  await page.getByRole('button', { name: 'Back to the levels' }).click();
+  await expect(level(1, 'Proverbs')).toBeEnabled();
+  await expect(level(2, 'Proverbs')).toBeDisabled();
+  await expect(level(1, 'Sharing your faith')).toBeEnabled();
+  await level(1, 'Proverbs').click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.chat-now p[lang="rw"]')).toHaveText(
+    'Akazi ni kenshi, sinshobora kugakora jyenyine.',
+  );
+  await page
+    .getByRole('group', { name: 'Replies' })
+    .getByRole('button', { name: 'Inkingi imwe ntigera inzu.', exact: true })
+    .click();
+  await expect(page.getByRole('status')).toHaveText('Right.');
 });

@@ -162,7 +162,7 @@ export function Home() {
     {
       title: 'Conversations',
       description: 'Talk through everyday situations, level by level.',
-      meta: '8 levels',
+      meta: '16 levels in 3 tracks',
       onClick: () => navigate('/conversations'),
     },
     {

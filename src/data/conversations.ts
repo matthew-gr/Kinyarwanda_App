@@ -8,8 +8,8 @@ import { db, type KinyaDb } from './db';
 const KEY = 'kinyarwanda.conversations';
 
 export interface ConversationProgress {
-  /** Best share right first time, by level number. */
-  best: Record<number, number>;
+  /** Best share right first time, by level key (levelKey: "3", "proverbs:2"). */
+  best: Record<string, number>;
 }
 
 export function loadConversationProgress(): ConversationProgress {
@@ -21,7 +21,7 @@ export function loadConversationProgress(): ConversationProgress {
   }
 }
 
-export function saveLevelResult(level: number, share: number): ConversationProgress {
+export function saveLevelResult(level: string, share: number): ConversationProgress {
   const p = loadConversationProgress();
   const next = { best: { ...p.best, [level]: Math.max(share, p.best[level] ?? 0) } };
   try {

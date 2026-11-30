@@ -423,6 +423,13 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Notes after a miss.** In Review and Learn, after "I didn't", a word with something to show (its pieces, family, hints or bridge) stays turned over with the panel open and a Next button ("Missed. Have a look, then go on."); Space, Enter or the right arrow go on too. The answer is saved at once, as before, so Undo still works; the next card's audio waits until Next. A Learn answer that ends a batch of 20 goes straight to the batch screen instead.
     - **Cost.** None.
 
+220. **Conversations: a proverb track and a track for sharing your faith** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.23.0.
+    - **Three tracks**, each with its levels opening one after another: Everyday (decision 215's eight levels), Proverbs (four) and Sharing your faith (four). Each new track goes from picking a reply, to building it from tiles, to typing it, like the first.
+    - **Proverbs.** A friend says something ("Akazi ni kenshi, sinshobora kugakora jyenyine": there's a lot of work, I can't do it alone) and the learner answers with the proverb that fits (Inkingi imwe ntigera inzu), against two other proverbs: twelve situations for twelve of decision 209's proverbs. Level 3 builds the proverb from its words; level 4 has the friend start a proverb ("Inkingi imwe …") for the learner to type the rest.
+    - **Sharing your faith.** Greeting someone and inviting them to church (Ngiye mu rusengero; Ruri hafi. Uze tujyane!), a verse to share (Imana ni urukundo; Imana idukunda twese), praying for someone who is sick (Ihangane. Reka nkusengere; Mana, mufashe; Imana ishimwe), and who Jesus is (Yesu ni Umwana w’Imana; Yaje kudukiza; Uze mu rusengero ku cyumweru).
+    - **Kept scores:** everyday levels keep their old keys, so earlier progress stays; the new tracks keep theirs as "proverbs:2" and so on.
+    - **AI drafts**, to be checked by a native speaker, the faith wording especially. No cost.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

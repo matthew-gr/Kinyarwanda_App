@@ -18,13 +18,15 @@ import {
   choices,
   dealRole,
   levelTurns,
-  LEVELS,
+  levelKey,
   normalize,
   PASS_SHARE,
   roleText,
   tiles,
+  TRACKS,
   type Level,
   type Role,
+  type Track,
   type Turn,
 } from '../engine/conversation';
 import { createAppRng } from '../engine/random';
@@ -38,9 +40,9 @@ interface Said {
 
 type Phase =
   | { type: 'levels' }
-  | { type: 'role'; level: Level; role: Role }
-  | { type: 'talk'; level: Level; role: Role; turns: Turn[]; said: Said[] }
-  | { type: 'done'; level: Level; said: Said[]; passed: boolean };
+  | { type: 'role'; track: Track; level: Level; role: Role }
+  | { type: 'talk'; track: Track; level: Level; role: Role; turns: Turn[]; said: Said[] }
+  | { type: 'done'; track: Track; level: Level; said: Said[]; passed: boolean };
 
 const MODE_TEXT = {
   choose: 'Pick the reply',
@@ -48,8 +50,8 @@ const MODE_TEXT = {
   type: 'Type the reply',
 } as const;
 
-const isOpen = (n: number, p: ConversationProgress) =>
-  n === 1 || (p.best[n - 1] ?? 0) >= PASS_SHARE;
+const isOpen = (track: Track, n: number, p: ConversationProgress) =>
+  n === 1 || (p.best[levelKey(track.id, n - 1)] ?? 0) >= PASS_SHARE;
 
 export function Conversations() {
   const navigate = useNavigate();
@@ -66,7 +68,8 @@ export function Conversations() {
     };
   }, []);
 
-  const begin = (level: Level) => setPhase({ type: 'role', level, role: dealRole(rng) });
+  const begin = (track: Track, level: Level) =>
+    setPhase({ type: 'role', track, level, role: dealRole(rng) });
 
   return (
     <main className="screen screen-learn screen-drill">
@@ -83,40 +86,45 @@ export function Conversations() {
             name, a home town, a job. Reply as that person. Pass a level with{' '}
             {Math.round(PASS_SHARE * 100)}% right first time to open the next.
           </p>
-          <ol className="drill-levels">
-            {LEVELS.map((l) => {
-              const open = isOpen(l.number, progress);
-              const best = progress.best[l.number];
-              return (
-                <li key={l.number}>
-                  <button
-                    type="button"
-                    className="drill-level"
-                    disabled={!open}
-                    onClick={() => begin(l)}
-                  >
-                    <span className="drill-level-name">
-                      {l.number}. {l.title}
-                    </span>
-                    <span className="body-small drill-level-meta">
-                      {!open
-                        ? `Opens when level ${l.number - 1} is passed`
-                        : `${MODE_TEXT[l.mode]}${
-                            best !== undefined
-                              ? ` · best ${Math.round(best * 100)}%${best >= PASS_SHARE ? ' ✓' : ''}`
-                              : ''
-                          }`}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+          {TRACKS.map((track) => (
+            <div key={track.id} className="conversation-track">
+              <h3 className="h3-bold">{track.title}</h3>
+              <ol className="drill-levels">
+                {track.levels.map((l) => {
+                  const open = isOpen(track, l.number, progress);
+                  const best = progress.best[levelKey(track.id, l.number)];
+                  return (
+                    <li key={l.number}>
+                      <button
+                        type="button"
+                        className="drill-level"
+                        disabled={!open}
+                        onClick={() => begin(track, l)}
+                      >
+                        <span className="drill-level-name">
+                          {l.number}. {l.title}
+                        </span>
+                        <span className="body-small drill-level-meta">
+                          {!open
+                            ? `Opens when level ${l.number - 1} is passed`
+                            : `${MODE_TEXT[l.mode]}${
+                                best !== undefined
+                                  ? ` · best ${Math.round(best * 100)}%${best >= PASS_SHARE ? ' ✓' : ''}`
+                                  : ''
+                              }`}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
         </section>
       ) : phase.type === 'role' ? (
         <section className="drill-start panel">
           <h2 className="h2-bold">
-            Level {phase.level.number}: {phase.level.title}
+            {phase.track.title}, level {phase.level.number}: {phase.level.title}
           </h2>
           <p className="body">{phase.level.goal}</p>
           <p className="body role-card">{roleText(phase.role)}</p>
@@ -127,6 +135,7 @@ export function Conversations() {
             onClick={() =>
               setPhase({
                 type: 'talk',
+                track: phase.track,
                 level: phase.level,
                 role: phase.role,
                 turns: levelTurns(phase.level, phase.role),
@@ -149,8 +158,14 @@ export function Conversations() {
               return;
             }
             const share = said.filter((x) => x.right).length / said.length;
-            setProgress(saveLevelResult(phase.level.number, share));
-            setPhase({ type: 'done', level: phase.level, said, passed: share >= PASS_SHARE });
+            setProgress(saveLevelResult(levelKey(phase.track.id, phase.level.number), share));
+            setPhase({
+              type: 'done',
+              track: phase.track,
+              level: phase.level,
+              said,
+              passed: share >= PASS_SHARE,
+            });
           }}
         />
       ) : (
@@ -160,7 +175,7 @@ export function Conversations() {
             {phase.said.filter((s) => s.right).length} of {phase.said.length} replies right first
             time.
             {phase.passed
-              ? phase.level.number < LEVELS.length
+              ? phase.level.number < phase.track.levels.length
                 ? ` Level ${phase.level.number + 1} is open.`
                 : ' That was the last level.'
               : ` ${Math.round(PASS_SHARE * 100)}% passes the level.`}
@@ -183,11 +198,11 @@ export function Conversations() {
               </ul>
             </>
           ) : null}
-          {phase.passed && phase.level.number < LEVELS.length ? (
+          {phase.passed && phase.level.number < phase.track.levels.length ? (
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => begin(LEVELS[phase.level.number]!)}
+              onClick={() => begin(phase.track, phase.track.levels[phase.level.number]!)}
             >
               Next level
             </button>
@@ -195,7 +210,7 @@ export function Conversations() {
           <button
             type="button"
             className={phase.passed ? 'btn btn-missed' : 'btn btn-primary'}
-            onClick={() => begin(phase.level)}
+            onClick={() => begin(phase.track, phase.level)}
           >
             Play it again
           </button>
