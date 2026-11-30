@@ -282,8 +282,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   ihohoterwa: {
     show: 'i-hohoterwa',
-    en: 'Ho-ho terror (hohoter): abuse is no joke.',
-    de: 'Hoho-Terror (hohoter): Gewalt ist kein Spaß.',
+    en: 'From guhohotera, to abuse: ihohoterwa is abuse, and it is never all right.',
+    de: 'Von guhohotera, misshandeln: ihohoterwa ist Gewalt, und sie ist nie in Ordnung.',
   },
   uburinganire: {
     show: 'ubu-ringanire',
@@ -1346,9 +1346,9 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
     de: 'Der Tuk-Tuk (tuk)-Fahrer beschimpft alle.',
   },
   igitutsi: {
-    show: 'igi-tutsi',
-    en: 'An insult? Tut-tut (tut), don’t insult (gutuka)!',
-    de: 'Eine Beleidigung? Tut-tut (tut), so was tut man nicht!',
+    show: 'igitutsi',
+    en: 'From gutuka, to insult: an insult is what gutuka throws.',
+    de: 'Von gutuka, beleidigen: eine Beleidigung ist, was gutuka wirft.',
   },
   ikinyoma: { show: 'iki-nyoma', en: 'Lies about Grandma (nyoma)!', de: 'Lügen über Oma (nyoma)!' },
   ibanga: {
