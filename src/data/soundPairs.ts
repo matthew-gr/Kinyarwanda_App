@@ -3,6 +3,7 @@
 
 import { findPairs, type PairWord, type SoundPair } from '../engine/soundPairs';
 import { isAudioWrong } from './audioChecks';
+import { confusions } from './confusions';
 import { db, type KinyaDb } from './db';
 
 export async function loadSoundPairs(d: KinyaDb = db): Promise<SoundPair[]> {
@@ -25,5 +26,20 @@ export async function loadSoundPairs(d: KinyaDb = db): Promise<SoundPair[]> {
         learned: learned.has(i.id),
       };
     });
-  return findPairs(words);
+  // Pairs the learner said they confused, one letter apart or not (decision 223).
+  const byId = new Map(words.map((w) => [w.itemId, w]));
+  const pairs = findPairs(words);
+  for (const c of confusions()) {
+    const a = byId.get(c.itemId);
+    const b = byId.get(c.withId);
+    if (!a || !b) continue;
+    const found = pairs.find(
+      (p) =>
+        (p.a.itemId === a.itemId && p.b.itemId === b.itemId) ||
+        (p.a.itemId === b.itemId && p.b.itemId === a.itemId),
+    );
+    if (found) found.confused = true;
+    else pairs.push({ a, b, confused: true });
+  }
+  return pairs;
 }

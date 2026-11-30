@@ -1,5 +1,6 @@
 // What's new: each version of the app and what changed in it (src/data/changelog.ts).
 
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { CHANGELOG } from '../data/changelog';
@@ -14,6 +15,8 @@ const day = (iso: string) =>
 
 export function Changelog() {
   const navigate = useNavigate();
+  // Opens at the newest version, not where Profile was scrolled to (feedback, 30 November).
+  useEffect(() => window.scrollTo(0, 0), []);
   return (
     <main className="screen screen-changelog">
       <AppBar title="What’s new" onBack={() => navigate('/profile')} backLabel="Back to Profile" />

@@ -4,7 +4,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getHintLanguages, onHintLanguages } from '../data/hintLanguages';
-import { loadWordNotes, type WordNotes } from '../data/stems';
+import { addConfusion, isConfused, onConfusions } from '../data/confusions';
+import { findByMeaning, loadWordNotes, type LookAlike, type WordNotes } from '../data/stems';
 import { CLASS_MEANINGS, type WordShape } from '../engine/morphology';
 import type { Item } from '../engine/types';
 
@@ -116,22 +117,18 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
           </ul>
           {notes.familyNote ? <p>{notes.familyNote}</p> : null}
         </>
-      ) : notes && shape ? (
-        <p>No other word in the course is known to share this stem with a related meaning.</p>
       ) : null}
       {notes && notes.lookAlikes.length > 0 ? (
         <>
           <p className="body-small-bold">Don’t confuse with</p>
-          <ul>
+          <ul className="look-alikes">
             {notes.lookAlikes.map((w) => (
-              <li key={w.base}>
-                <span lang="rw">{w.base}</span>: {w.en}
-                {w.learned ? <span className="family-learned"> ✓ learned</span> : null}
-              </li>
+              <LookAlikeLine key={w.itemId} item={item} word={w} />
             ))}
           </ul>
         </>
       ) : null}
+      <ConfusedSearch item={item} />
       {hints.length > 0 ? (
         <>
           <p className="body-small-bold">To remember it</p>
@@ -141,6 +138,71 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
             ))}
           </ul>
         </>
+      ) : null}
+    </div>
+  );
+}
+
+/** A look-alike or a search result, with a button to say it was confused with the card's word. */
+function LookAlikeLine({ item, word }: { item: Item; word: LookAlike }) {
+  const marked = useSyncExternalStore(onConfusions, () => isConfused(item.id, word.itemId));
+  return (
+    <li>
+      <span lang="rw">{word.text}</span>: {word.en}
+      {word.learned ? <span className="family-learned"> ✓ learned</span> : null}{' '}
+      {marked ? (
+        <span className="body-small look-alike-marked">· mixed up, in Sound Pairs</span>
+      ) : (
+        <button
+          type="button"
+          className="report-link body-small"
+          aria-label={`I mixed up ${item.base} and ${word.text}`}
+          onClick={() => addConfusion(item.id, word.itemId)}
+        >
+          I mixed them up
+        </button>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Mixed it up with another word? Find that word by its English and mark the two, so Sound
+ * Pairs asks about them (decision 223; learner feedback of 30 November).
+ */
+function ConfusedSearch({ item }: { item: Item }) {
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<LookAlike[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void findByMeaning(query, item.id).then((f) => alive && setFound(f));
+    return () => {
+      alive = false;
+    };
+  }, [query, item.id]);
+  return (
+    <div className="confused-search">
+      <label className="body-small-bold" htmlFor={`confused-${item.id}`}>
+        Mixed it up with another word?
+      </label>
+      <input
+        id={`confused-${item.id}`}
+        className="field-input body-small"
+        type="search"
+        placeholder="Type its English, such as patient"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {query.trim().length >= 2 ? (
+        found.length > 0 ? (
+          <ul className="look-alikes">
+            {found.map((w) => (
+              <LookAlikeLine key={w.itemId} item={item} word={w} />
+            ))}
+          </ul>
+        ) : (
+          <p>No course word means that.</p>
+        )
       ) : null}
     </div>
   );

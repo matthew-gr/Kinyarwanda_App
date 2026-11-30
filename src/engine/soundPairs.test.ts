@@ -76,3 +76,21 @@ describe('Sound Pairs (decision 210)', () => {
     ).toBe(false);
   });
 });
+
+describe('pairs the learner mixed up (decision 223)', () => {
+  it('asks about them first, even when they are not one letter apart or learned', () => {
+    const pairs = usablePairs([
+      ...findPairs([word('umwana', 'child'), word('umwaka', 'year')]),
+      {
+        a: word('umurwa', 'capital', false),
+        b: word('umurwayi', 'patient', false),
+        confused: true,
+      },
+    ]);
+    expect(pairs).toHaveLength(2);
+    for (let seed = 1; seed < 10; seed++) {
+      const [first] = buildSession(pairs, createSeededRng(seed));
+      expect(first!.pair.confused).toBe(true);
+    }
+  });
+});

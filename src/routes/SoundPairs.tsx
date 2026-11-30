@@ -48,7 +48,7 @@ export function SoundPairs() {
   return (
     <main className="screen screen-learn screen-drill">
       <AppBar title="Sound Pairs" onBack={() => navigate('/')} backLabel="Back to Home" />
-      {pairs === null ? null : pairs.length < MIN_PAIRS ? (
+      {pairs === null ? null : pairs.length < MIN_PAIRS && !pairs.some((p) => p.confused) ? (
         <section className="learn-done">
           <h2 className="h2-bold">Not open yet</h2>
           <p className="body">

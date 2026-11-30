@@ -77,6 +77,29 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await page.getByRole('button', { name: /I didn't/ }).click();
   await expect(page.getByText('Missed. Have a look, then go on.')).toBeVisible();
   await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
+  // The word it was mixed up with, found by its English, is marked (decision 223)…
+  await panel.getByRole('searchbox', { name: 'Mixed it up with another word?' }).fill('salt');
+  await panel.getByRole('button', { name: 'I mixed up umuntu and umunyu' }).click();
+  await expect(panel).toContainText('mixed up, in Sound Pairs');
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('Missed. Have a look, then go on.')).toHaveCount(0);
+
+  // … and Sound Pairs opens with that pair, though fewer than five pairs are learned.
+  await page.goto('/drills/pairs');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const options = page.getByRole('group', { name: 'Words' }).getByRole('button');
+  await expect(options).toHaveCount(2);
+  expect((await options.allTextContents()).map((t) => t.trim()).sort()).toEqual([
+    'umuntu',
+    'umunyu',
+  ]);
+});
+
+test('The changelog opens at the top', async ({ page }) => {
+  await page.goto('/profile');
+  await page.getByRole('link', { name: 'What’s new' }).scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'What’s new' }).click();
+  await expect(page.getByRole('heading', { name: /^Version / }).first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });

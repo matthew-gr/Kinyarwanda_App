@@ -20,6 +20,8 @@ export interface PairWord {
 export interface SoundPair {
   a: PairWord;
   b: PairWord;
+  /** The learner said they confused these two (decision 223): asked first. */
+  confused?: boolean;
 }
 
 export type PairMode = 'read' | 'ear';
@@ -81,10 +83,11 @@ export function findPairs(words: readonly PairWord[]): SoundPair[] {
 
 /** Pairs the drill can ask about: at least one of the two words is learned. */
 export const usablePairs = (pairs: readonly SoundPair[]) =>
-  pairs.filter((p) => p.a.learned || p.b.learned);
+  pairs.filter((p) => p.confused || p.a.learned || p.b.learned);
 
 /**
- * A session's questions: different pairs, both learned first, then one learned. The word
+ * A session's questions: different pairs, the ones the learner said they confused first
+ * (decision 223), then both learned, then one learned. The word
  * asked about is a learned one. Every other question is by ear when that word has a recording.
  */
 export function buildSession(
@@ -92,17 +95,21 @@ export function buildSession(
   rng: Rng,
   count = SESSION_QUESTIONS,
 ): PairQuestion[] {
+  const confused = shuffle(
+    pairs.filter((p) => p.confused),
+    rng,
+  );
   const both = shuffle(
-    pairs.filter((p) => p.a.learned && p.b.learned),
+    pairs.filter((p) => !p.confused && p.a.learned && p.b.learned),
     rng,
   );
   const one = shuffle(
-    pairs.filter((p) => p.a.learned !== p.b.learned),
+    pairs.filter((p) => !p.confused && p.a.learned !== p.b.learned),
     rng,
   );
-  return [...both, ...one].slice(0, count).map((pair, i) => {
+  return [...confused, ...both, ...one].slice(0, count).map((pair, i) => {
     const learned = [pair.a, pair.b].filter((w) => w.learned);
-    const target = pickOne(learned, rng);
+    const target = pickOne(learned.length > 0 ? learned : [pair.a, pair.b], rng);
     const mode: PairMode = i % 2 === 1 && target.audioPath ? 'ear' : 'read';
     return { pair, target, mode, options: shuffle([pair.a, pair.b], rng) };
   });

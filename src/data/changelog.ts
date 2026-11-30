@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.26.0',
+    date: '2026-11-30',
+    changes: [
+      'Mixed up two words? Tap “I mixed them up” under Don’t confuse with, or find the other word by its English. Sound Pairs then asks you about those two first.',
+      'Look-alike words now include plurals.',
+      'What’s new opens at the top.',
+    ],
+  },
+  {
     version: '0.25.0',
     date: '2026-11-30',
     changes: [

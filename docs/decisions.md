@@ -441,6 +441,12 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Quality.** AI drafts, uneven: many are good hooks, some are loose (grammar words, month names, long compounds, loanwords that just say what they sound like). All are in the debug list of hints, to be checked by a native speaker and improved over time.
     - **Size.** The app's script grows to about 4.9 MB, inside the 6 MiB offline limit of decision 209.
 
+223. **Mixed-up words go to Sound Pairs, plurals in the look-alikes, and the changelog opens at the top** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.26.0.
+    - **"I mixed them up."** Each word under "Don't confuse with" has this button. Below the list, "Mixed it up with another word?" finds course words by their English (type "patient" on umurwa, capital, and umurwayi comes up) with the same button. A marked pair (kept on this device, `src/data/confusions.ts`) goes to Sound Pairs, which asks about such pairs first, whether or not they are one letter apart or learned, and opens with even one of them.
+    - **Plurals count as look-alikes**: a word is compared in its singular and its plural, and a look-alike is shown in the form that looks alike (abana: children).
+    - **Gone:** the line "No other word in the course is known to share this stem with a related meaning."
+    - **What's new** opens at the top instead of where Profile was scrolled to.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

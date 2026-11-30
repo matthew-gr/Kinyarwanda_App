@@ -2096,3 +2096,13 @@ textarea.field-input {
 .conversation-track h3 {
   margin: var(--space-9) 0 0;
 }
+
+/* The panel's look-alikes and the search for a word mixed up with (decision 223). */
+.confused-search {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.look-alike-marked {
+  color: var(--text-secondary);
+}
