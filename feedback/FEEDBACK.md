@@ -317,3 +317,8 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > The English bridge for the word byiruko already recognizes that -iruk- means to run (which is what young people do). However, the similar words do not take this into account yet. Look for this kind of similar words and add them to the lists, even if they seem far fetched, as long as they make sense.
 >
 > Remove the button for "re-request recording" because it is redundant. Place the button for "Sounds right" and "Sounds wrong" right next to each other.
+
+### 2026-11-30 11:50 UTC · General · 0.27.0+df1ed2b
+<!-- feedback:61070943-1965-4747-9c3f-dfed53401e0d -->
+
+> When I select the word that I mixed up, the other words should disappear (only one can be chosen).
