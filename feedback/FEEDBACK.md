@@ -278,3 +278,8 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:5d274e5b-b73d-45ba-88dc-ce22d2546032 -->
 
 > For each word in the lists of similar words, add a button that I can click if I confused the current word with this one. If that happens, review these words in the exercise for distinguishing similar words.
+
+### 2026-11-30 09:33 UTC · General · 0.24.0+04bd85f
+<!-- feedback:1333a4e5-fdde-4a5d-8656-bc4b292327be -->
+
+> Add a search field to the list of words which with I should not confuse a word. I should be able to enter an English word there and it should show me the corresponding Kinyarwanda word. I should be able to say that I confused the current word with this one. Then, it should also be reviewed in the exercise for distinguisihing similar words. For example, when I get miss the word for "capital" by confusing it with the word for "a patient", I should be able to enter the word "patient" in the search field, it should propose the corresponding Kinyarwanda word, and I should be able to click it (or a button) to say that I confused "capital" with this word.
