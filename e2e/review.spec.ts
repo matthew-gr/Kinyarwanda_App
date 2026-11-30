@@ -146,9 +146,19 @@ test('Rounds: a big pile is reviewed 20 at a time, and Learn suggests a round fi
   for (let i = 1; i <= 20; i++) {
     await expect(page.getByText(`${i} of 20`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
-    const before = await page.locator('[data-card]').getAttribute('data-card');
     await page.getByRole('button', { name: i % 5 === 0 ? /I didn't/ : /I knew it/ }).click();
-    if (i % 5 === 0) await nextAfterMiss(page, before);
+    // After a miss, a word with notes waits on screen with them open (decision 219): wait for
+    // that, the next card or the end of the round, whichever comes, and go on.
+    const next = page.getByRole('button', { name: 'Next', exact: true });
+    const after =
+      i < 20
+        ? page.getByText(`${i + 1} of 20`, { exact: true })
+        : page.getByRole('heading', { name: 'Round done' });
+    await expect(next.or(after)).toBeVisible();
+    if (await next.isVisible()) {
+      await next.click();
+      await expect(after).toBeVisible();
+    }
   }
   await expect(page.getByRole('heading', { name: 'Round done' })).toBeVisible();
   await expect(page.getByText('20 reviewed, 16 known. 20 reviewed today.')).toBeVisible();
