@@ -266,3 +266,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 >
 > For example:
 > ubu-tahe: We go home (tura-tahe), see you next time!
+
+### 2026-11-30 09:18 UTC · General · 0.24.0+0b8657d
+<!-- feedback:d627d6a5-e6b3-40fa-99f9-f797428dd90f -->
+
+> Remove this hint: "No other word in the course is known to share this stem with a related meaning."
+>
+> In the list of similar words, also include the plural of nouns.
