@@ -57,11 +57,26 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await expect(panel).toContainText('Stem -ntu-');
   await expect(panel).toContainText(/is the prefix of noun class [12]: people/);
   await expect(panel.getByRole('listitem').first()).toContainText(/^ubuntu: .* ✓ learned$/);
-  await expect(panel).not.toContainText('ahantu');
+  // ahantu shares the stem by chance: not family, but a word not to confuse it with.
+  const family = panel.locator('ul').first();
+  await expect(family).not.toContainText('ahantu');
+  await expect(panel).toContainText('Don’t confuse with');
+  await expect(panel).toContainText('ahantu: place');
+  // And a memory bridge for the stem (decision 219).
+  await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
   await expect(panel).toContainText('Swahili mtu');
   // The same panel opens from About this word, and closes again.
   await page.getByRole('button', { name: '💡 About this word' }).click();
   await expect(panel).toHaveCount(0);
   await page.getByRole('button', { name: '💡 About this word' }).click();
   await expect(panel).toContainText('Same family');
+
+  // A miss keeps the card on screen with its notes open, until Next (decision 219).
+  await page.getByRole('button', { name: '💡 About this word' }).click();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: /I didn't/ }).click();
+  await expect(page.getByText('Missed. Have a look, then go on.')).toBeVisible();
+  await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByText('Missed. Have a look, then go on.')).toHaveCount(0);
 });

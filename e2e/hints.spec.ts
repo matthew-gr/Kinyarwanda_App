@@ -7,7 +7,7 @@ test('Debug mode lists every memory hint and word family, with a search', async 
   await page.getByRole('link', { name: 'Memory hints and word families' }).click();
   await expect(page).toHaveURL(/\/hints$/);
   await expect(page.getByRole('heading', { name: /^Hints \(\d+\)$/ })).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Search hints and families' }).fill('Schule');
+  await page.getByRole('searchbox', { name: 'Search hints and families' }).fill('colonial times');
   await expect(page.getByRole('heading', { name: 'Hints (1)' })).toBeVisible();
   await expect(page.getByText('German: From German Schule, from colonial times.')).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search hints and families' }).fill('gukina');

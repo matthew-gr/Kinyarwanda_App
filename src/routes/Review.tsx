@@ -51,6 +51,8 @@ export function Review() {
   const [view, setView] = useState<ReviewView | null>(null);
   const [flippedId, setFlippedId] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; good: boolean; id: number } | null>(null);
+  // A missed card with notes stays on screen, its notes open, until Next (decision 219).
+  const [held, setHeld] = useState<{ card: ReviewCard; view: ReviewView } | null>(null);
   const flipRef = useRef<HTMLButtonElement>(null);
   const gotRef = useRef<HTMLButtonElement>(null);
   const version = useProgressVersion();
@@ -94,9 +96,12 @@ export function Review() {
   }, [flipped]);
 
   // The front plays its audio, when it has any, unless the learner marked it wrong.
+  // While a missed card is held on screen, the next one waits to play.
+  const playing = held ? null : card;
   useEffect(() => {
-    if (card?.form.audio_path && !isAudioWrong(card.form.id)) playAudio(card.form.audio_path);
-  }, [card?.cardViewId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (playing?.form.audio_path && !isAudioWrong(playing.form.id))
+      playAudio(playing.form.audio_path);
+  }, [playing?.cardViewId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!note) return;
@@ -132,6 +137,7 @@ export function Review() {
   const undo = useCallback(async () => {
     if (!session) return;
     setUndoUntil(0);
+    setHeld(null);
     const ok = await session.undo();
     const next = session.view();
     setView(next);
@@ -157,7 +163,10 @@ export function Review() {
 
   const answer = useCallback(
     async (result: AnswerResult) => {
-      if (!session || !card || flippedId !== card.cardViewId) return;
+      if (!session || !card || !view || flippedId !== card.cardViewId) return;
+      const hold =
+        result === 'missed' && (shapeOf(card.item, card.form) !== null || hasWordNotes(card.item));
+      const before = view;
       actions.current++;
       let out;
       try {
@@ -166,6 +175,7 @@ export function Review() {
         actions.current++;
       }
       if (!out.counted || !out.schedule) return;
+      if (hold) setHeld({ card, view: before });
       setUndoUntil(Date.now() + UNDO_WINDOW_MS);
       setNote({
         text: noteFor(result, out.schedule, Date.now()),
@@ -174,13 +184,21 @@ export function Review() {
       });
       setView(session.view());
     },
-    [session, card, flippedId],
+    [session, card, view, flippedId],
   );
 
   // Space flips the card; Right Arrow is ✓ and Left Arrow is ✗ once it is flipped.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || !card) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (held) {
+        if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          setHeld(null);
+        }
+        return;
+      }
+      if (!card) return;
       if (e.key === ' ' && !flipped) {
         e.preventDefault();
         flip();
@@ -194,13 +212,25 @@ export function Review() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [card, flipped, flip, answer]);
+  }, [card, flipped, flip, answer, held]);
 
   return (
     <main className="screen screen-learn">
       <AppBar title="Review" onBack={() => navigate('/')} backLabel="Back to Home" />
 
-      {view === null ? null : card ? (
+      {held ? (
+        <ReviewCardArea
+          key={`held-${held.card.cardViewId}`}
+          card={held.card}
+          view={held.view}
+          flipped
+          flipRef={flipRef}
+          gotRef={gotRef}
+          onFlip={flip}
+          onAnswer={answer}
+          onContinue={() => setHeld(null)}
+        />
+      ) : view === null ? null : card ? (
         <ReviewCardArea
           card={card}
           view={view}
@@ -378,6 +408,8 @@ interface ReviewCardAreaProps {
   gotRef: React.RefObject<HTMLButtonElement | null>;
   onFlip: () => void;
   onAnswer: (r: AnswerResult) => Promise<void>;
+  /** Set for a missed card held on screen with its notes open: Next goes on (decision 219). */
+  onContinue?: () => void;
 }
 
 function ReviewCardArea({
@@ -388,12 +420,13 @@ function ReviewCardArea({
   gotRef,
   onFlip,
   onAnswer,
+  onContinue,
 }: ReviewCardAreaProps) {
   const { item, form } = card;
   const audio = form.audio_path;
   const audioCheck = useSyncExternalStore(onAudioChecks, () => audioCheckOf(form.id));
   // The card whose stem was tapped, for its panel under the card (decision 208).
-  const [stemOf, setStemOf] = useState<string | null>(null);
+  const [stemOf, setStemOf] = useState<string | null>(onContinue ? card.cardViewId : null);
   const shape = shapeOf(item, form);
   const stemOpen = flipped && stemOf === card.cardViewId;
   const round = view.round;
@@ -460,7 +493,20 @@ function ReviewCardArea({
       </p>
 
       <div className="learn-actions">
-        {flipped ? (
+        {onContinue ? (
+          <div className="grade">
+            <p className="learn-tip body-small">Missed. Have a look, then go on.</p>
+            <button
+              ref={gotRef}
+              type="button"
+              className="btn btn-primary"
+              onClick={onContinue}
+              autoFocus
+            >
+              Next
+            </button>
+          </div>
+        ) : flipped ? (
           <div className="grade" role="group" aria-label="Did you know it?">
             <button
               type="button"

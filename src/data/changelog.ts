@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.22.0',
+    date: '2026-11-30',
+    changes: [
+      'Memory bridges: a silly sentence linking a word’s stem to its meaning, in English, and in German if you choose it. The first hundred or so are in.',
+      'About this word also lists words that look alike but mean something else, so you learn to tell them apart.',
+      'Missed a word? Its notes now open by themselves before the next card.',
+    ],
+  },
+  {
     version: '0.21.0',
     date: '2026-11-27',
     changes: [

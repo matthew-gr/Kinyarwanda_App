@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { db } from '../data/db';
+import { BRIDGES } from '../data/bridges';
 import { FAMILIES, HINTS } from '../data/hints';
 import { useDebugMode } from './useDebugMode';
 
@@ -36,11 +37,20 @@ export function HintList() {
   const matches = (...texts: (string | undefined)[]) =>
     !q || texts.some((t) => t?.toLowerCase().includes(q));
   const words = useMemo(
-    () => Object.keys(HINTS).sort((a, b) => a.localeCompare(b, 'rw', { sensitivity: 'base' })),
+    () =>
+      [...new Set([...Object.keys(HINTS), ...Object.keys(BRIDGES)])].sort((a, b) =>
+        a.localeCompare(b, 'rw', { sensitivity: 'base' }),
+      ),
     [],
   );
   const shownWords = words.filter((w) =>
-    matches(w, meaning.get(w), ...LANGS.map(([k]) => HINTS[w]![k])),
+    matches(
+      w,
+      meaning.get(w),
+      BRIDGES[w]?.en,
+      BRIDGES[w]?.de,
+      ...LANGS.map(([k]) => HINTS[w]?.[k]),
+    ),
   );
   const shownFamilies = FAMILIES.filter((f) =>
     matches(...f.words, f.note, ...f.words.map((w) => meaning.get(w))),
@@ -58,8 +68,9 @@ export function HintList() {
       ) : (
         <section className="stack hint-list">
           <p className="body-small">
-            AI drafts, not yet checked by a native speaker: {words.length} words with hints and{' '}
-            {FAMILIES.length} word families (src/data/hints.ts).
+            AI drafts, not yet checked by a native speaker: {words.length} words with hints or
+            memory bridges, and {FAMILIES.length} word families (src/data/hints.ts and
+            src/data/bridges.ts).
           </p>
           <input
             className="field-input body"
@@ -79,8 +90,18 @@ export function HintList() {
                   </span>
                   <span className="body-small"> {meaning.get(w) ?? '(not in the course)'}</span>
                 </dt>
+                {BRIDGES[w]?.en ? (
+                  <dd className="body-small">
+                    Bridge: {BRIDGES[w]!.show}: {BRIDGES[w]!.en}
+                  </dd>
+                ) : null}
+                {BRIDGES[w]?.de ? (
+                  <dd className="body-small">
+                    Bridge, German: {BRIDGES[w]!.show}: {BRIDGES[w]!.de}
+                  </dd>
+                ) : null}
                 {LANGS.map(([k, name]) =>
-                  HINTS[w]![k] ? (
+                  HINTS[w]?.[k] ? (
                     <dd key={k} className="body-small">
                       {name}: {HINTS[w]![k]}
                     </dd>

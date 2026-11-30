@@ -114,6 +114,8 @@ function LearnDeck({ deck }: { deck: Deck }) {
   const [learned, setLearned] = useState<{ today: number; total: number } | null>(null);
   /** A batch of 20 answers has just finished: its screen shows until Another batch. */
   const [batchDone, setBatchDone] = useState(false);
+  // A missed card with notes, held on screen until Next (decision 219).
+  const [held, setHeld] = useState<CardView | null>(null);
   const flipRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const gotRef = useRef<HTMLButtonElement>(null);
@@ -198,6 +200,13 @@ function LearnDeck({ deck }: { deck: Deck }) {
       if (!session || !view || view.step.type !== 'test' || flippedKey !== view.key) return;
       actions.current++;
       const shown = view.form ? { text: view.form.text, en: view.form.en } : null;
+      // A missed word with notes stays on screen with them open, until Next (decision 219).
+      const hold =
+        result === 'missed' &&
+        view.item !== null &&
+        view.form !== null &&
+        (shapeOf(view.item, view.form) !== null || hasWordNotes(view.item));
+      const before = view;
       const out = await session.answer(view.step.cardViewId, result);
       actions.current++;
       if (!out.counted) return;
@@ -207,7 +216,9 @@ function LearnDeck({ deck }: { deck: Deck }) {
           id: Date.now(),
         });
       // Every 20 answers make a batch, a block on today's wall (decisions 204 and 213).
-      if (shown && recordLearnAnswer(result, shown, Date.now())) setBatchDone(true);
+      const batch = shown !== null && recordLearnAnswer(result, shown, Date.now()) !== null;
+      if (batch) setBatchDone(true);
+      else if (hold) setHeld(before);
       setView(session.view());
     },
     [session, view, flippedKey],
@@ -216,7 +227,15 @@ function LearnDeck({ deck }: { deck: Deck }) {
   // Space flips the card; Right Arrow is ✓ and Left Arrow is ✗ once it is flipped.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || step?.type !== 'test' || batchDone) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (held) {
+        if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          setHeld(null);
+        }
+        return;
+      }
+      if (step?.type !== 'test' || batchDone) return;
       if (e.key === ' ' && !flipped) {
         e.preventDefault();
         flip();
@@ -230,7 +249,7 @@ function LearnDeck({ deck }: { deck: Deck }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [step?.type, flipped, flip, answer, batchDone]);
+  }, [step?.type, flipped, flip, answer, batchDone, held]);
 
   const title = DECK_NAMES[deck];
 
@@ -291,6 +310,19 @@ function LearnDeck({ deck }: { deck: Deck }) {
             Back to Home
           </button>
         </section>
+      ) : held?.item ? (
+        <CardArea
+          key={`held-${held.key}`}
+          view={held}
+          flipped
+          flipRef={flipRef}
+          nextRef={nextRef}
+          gotRef={gotRef}
+          onFlip={flip}
+          onNext={next}
+          onAnswer={answer}
+          onContinue={() => setHeld(null)}
+        />
       ) : (
         <CardArea
           view={view}
@@ -325,6 +357,8 @@ interface CardAreaProps {
   onFlip: () => void;
   onNext: () => Promise<void>;
   onAnswer: (r: AnswerResult) => Promise<void>;
+  /** Set for a missed card held on screen with its notes open: Next goes on (decision 219). */
+  onContinue?: () => void;
 }
 
 /**
@@ -359,13 +393,16 @@ function CardArea({
   onFlip,
   onNext,
   onAnswer,
+  onContinue,
 }: CardAreaProps) {
   // The form switched to on this card, if any; a new card starts on the one it was dealt.
   const [switched, setSwitched] = useState<{ key: string; formId: string } | null>(null);
   // Re-renders when a recording is confirmed (decision 205).
   useSyncExternalStore(onAudioChecks, audioChecksVersion);
   // The form whose stem was tapped, for its panel under the card (decision 208).
-  const [stemOf, setStemOf] = useState<string | null>(null);
+  const [stemOf, setStemOf] = useState<string | null>(
+    onContinue && view.form ? `${view.key}:${view.form.id}` : null,
+  );
   const { item, step, choices } = view;
   const dealt = view.form;
   if (!item || !dealt || step.type === 'done') return null;
@@ -462,6 +499,13 @@ function CardArea({
           >
             Next
           </button>
+        ) : onContinue ? (
+          <div className="grade">
+            <p className="learn-tip body-small">Missed. Have a look, then go on.</p>
+            <button ref={gotRef} type="button" className="btn btn-primary" onClick={onContinue}>
+              Next
+            </button>
+          </div>
         ) : flipped ? (
           <div className="grade" role="group" aria-label="Did you know it?">
             <button

@@ -4,11 +4,30 @@ import { cardWord, learnUntilGraduation } from './helpers.ts';
 /** The Review row under Practice on Home (the module carousel has a Review card too). */
 const reviewRow = (page: Page) => page.locator('button.kn-practice', { hasText: 'Review' });
 
+/**
+ * After a miss, a word with notes stays on screen with them open until Next (decision 219).
+ * Waits for that, or for the card to go, and goes on.
+ */
+async function nextAfterMiss(page: Page, cardBefore?: string | null): Promise<void> {
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  const card = page.locator('[data-card]');
+  await expect
+    .poll(async () => {
+      if (await next.isVisible()) return 'next';
+      const now = (await card.count()) ? await card.first().getAttribute('data-card') : null;
+      return now !== cardBefore ? 'moved' : 'waiting';
+    })
+    .not.toBe('waiting');
+  if (await next.isVisible()) await next.click();
+}
+
 /** Flips the Review card and grades it, then waits for the screen to move on. */
 async function grade(page: Page, answer: 'got' | 'missed'): Promise<void> {
   await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
   const button = answer === 'got' ? /I knew it/ : /I didn't/;
+  const before = await page.locator('[data-card]').getAttribute('data-card');
   await page.getByRole('button', { name: button }).click();
+  if (answer === 'missed') await nextAfterMiss(page, before);
   await expect(page.locator('[data-card]')).toHaveCount(0);
 }
 
@@ -127,7 +146,9 @@ test('Rounds: a big pile is reviewed 20 at a time, and Learn suggests a round fi
   for (let i = 1; i <= 20; i++) {
     await expect(page.getByText(`${i} of 20`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
+    const before = await page.locator('[data-card]').getAttribute('data-card');
     await page.getByRole('button', { name: i % 5 === 0 ? /I didn't/ : /I knew it/ }).click();
+    if (i % 5 === 0) await nextAfterMiss(page, before);
   }
   await expect(page.getByRole('heading', { name: 'Round done' })).toBeVisible();
   await expect(page.getByText('20 reviewed, 16 known. 20 reviewed today.')).toBeVisible();
@@ -219,7 +240,9 @@ test('Undo takes back the last answer, and the wall predicts the rounds still to
   await expect(page.getByText('1 of 20', { exact: true })).toBeVisible();
   const first = await cardWord(page);
   await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
+  const before = await page.locator('[data-card]').getAttribute('data-card');
   await page.getByRole('button', { name: /I didn't/ }).click();
+  await nextAfterMiss(page, before);
   await expect(page.getByText('2 of 20', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Undo last answer/ }).click();
   await expect(page.getByText('1 of 20', { exact: true })).toBeVisible();

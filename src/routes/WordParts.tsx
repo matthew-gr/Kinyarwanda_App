@@ -73,14 +73,19 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
   }, [item]);
   const prefix = shape ? prefixOf(shape) : undefined;
   const hint = notes?.hint;
-  const hints = hint
-    ? [
-        hint.en,
-        langs.sw ? hint.sw : undefined,
-        langs.de ? hint.de : undefined,
-        langs.fr ? hint.fr : undefined,
-      ].filter((h): h is string => Boolean(h))
-    : [];
+  const bridge = notes?.bridge;
+  const hints = [
+    ...(bridge?.en ? [`${bridge.show}: ${bridge.en}`] : []),
+    ...(bridge?.de && langs.de ? [`${bridge.show}: ${bridge.de}`] : []),
+    ...(hint
+      ? [
+          hint.en,
+          langs.sw ? hint.sw : undefined,
+          langs.de ? hint.de : undefined,
+          langs.fr ? hint.fr : undefined,
+        ].filter((h): h is string => Boolean(h))
+      : []),
+  ];
   return (
     <div className="stem-panel body-small" aria-live="polite">
       {shape ? (
@@ -113,6 +118,19 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
         </>
       ) : notes && shape ? (
         <p>No other word in the course is known to share this stem with a related meaning.</p>
+      ) : null}
+      {notes && notes.lookAlikes.length > 0 ? (
+        <>
+          <p className="body-small-bold">Don’t confuse with</p>
+          <ul>
+            {notes.lookAlikes.map((w) => (
+              <li key={w.base}>
+                <span lang="rw">{w.base}</span>: {w.en}
+                {w.learned ? <span className="family-learned"> ✓ learned</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
       {hints.length > 0 ? (
         <>
