@@ -283,3 +283,16 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:1333a4e5-fdde-4a5d-8656-bc4b292327be -->
 
 > Add a search field to the list of words which with I should not confuse a word. I should be able to enter an English word there and it should show me the corresponding Kinyarwanda word. I should be able to say that I confused the current word with this one. Then, it should also be reviewed in the exercise for distinguisihing similar words. For example, when I get miss the word for "capital" by confusing it with the word for "a patient", I should be able to enter the word "patient" in the search field, it should propose the corresponding Kinyarwanda word, and I should be able to click it (or a button) to say that I confused "capital" with this word.
+
+### 2026-11-30 10:05 UTC · General · 0.26.0+98ca564
+<!-- feedback:89c25a62-0be6-4bb9-913a-d55b33521f28 -->
+
+> Remove this hint: "some words, like ibitaro, are only plural."
+>
+> Remove the example "patient" from the input for for a confused word.
+>
+> Die Ähnlichkeit von icyumba zu "chumba" (Swahili) wird nicht berücksichtigt. Ergänze sie und suche nach weiteren Ähnlichkeiten zu Swahili, die bisher übersehen wurden.
+>
+> Add a text box to let the user enter their own mnemonic bridge. If they enter one, this will show up instead of the preset ones.
+>
+> Evaluate the quality of the mnemonic bridges. In debug mode, show this quality next to the mnemoic bridge right next to it wherever it shows up.
