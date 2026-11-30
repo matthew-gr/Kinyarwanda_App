@@ -335,3 +335,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > On the home screen, highlight the exercise that you recommend doing next.
 >
 > Also allow to record a mnemonic bridge with the microphone. It should automatically play when the user gets the card wrong.
+
+### 2026-11-30 14:59 UTC · General · 0.30.0+b73bc34
+<!-- feedback:ef07a86a-763a-42a7-9ed1-02193d53f965 -->
+
+> Also allow audio cutting numbers.
+>
+> The recorded bridge does not play unless I reach the finish screen.
