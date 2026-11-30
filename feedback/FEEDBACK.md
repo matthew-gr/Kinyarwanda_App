@@ -322,3 +322,16 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:61070943-1965-4747-9c3f-dfed53401e0d -->
 
 > When I select the word that I mixed up, the other words should disappear (only one can be chosen).
+
+### 2026-11-30 14:03 UTC · General · 0.28.1+fd72df8
+<!-- feedback:1cce19ee-ae7c-4460-b857-40e2d0f5f72b -->
+
+> In debug mode, add a place to fix broken audio clips. There should be an editor that allows the user to cut it at the right places. It should show which marks have already been marked as correct and which as wrong.
+>
+> There is possibly a bug that the the review does not go to finish screen when an own bridge has been set for the last word.
+>
+> Only suggest to take a break directly after an exercise, not during it.
+>
+> On the home screen, highlight the exercise that you recommend doing next.
+>
+> Also allow to record a mnemonic bridge with the microphone. It should automatically play when the user gets the card wrong.
