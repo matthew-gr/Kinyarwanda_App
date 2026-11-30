@@ -447,6 +447,13 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Gone:** the line "No other word in the course is known to share this stem with a related meaning."
     - **What's new** opens at the top instead of where Profile was scrolled to.
 
+224. **Your own memory bridge, bridge quality in debug mode, and more Swahili links** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.27.0.
+    - **Your own bridge.** Under "To remember it" in the word panel, a box "Your own bridge": once saved, it shows ("Your bridge: …") instead of the app's bridges, with Change and Remove. Kept on this device by word (`src/data/ownBridges.ts`), up to 300 characters; the other hints (Swahili, German, French) still show.
+    - **Bridge quality.** Every bridge sentence, English and German, scored 1 to 5 by Claude in six batches (5: a close sound-alike tied to the meaning in a vivid picture; 3: usable, weak in one way; 1: of no help), in `src/data/bridges/quality.json`. English: 32 at 1, 495 at 2, 881 at 3, 614 at 4, 101 at 5; German: 39, 588, 885, 512, 87 (12 words have no German). The weak ones mostly repeat the word's sounds, only explain how it is built, or stretch the match; German is weaker more often. In debug mode the score shows next to the bridge in the word panel ("[quality 3/5]") and in the list of hints, which can now list the weakest first, to rewrite those first.
+    - **More Swahili.** icyumba ↔ chumba was missing; a word-by-word search of the course found 302 Swahili links (`src/data/swahili.ts`, merged into the hints): shared Bantu words (gukata, kukata; igitanda, kitanda; umugongo, mgongo) and shared loans (iduka, duka; ibaruwa, barua). False friends (umuti, Swahili mti, tree; umugeni, mgeni, guest) and loose matches were left out; a Swahili meaning that differs is given in brackets (umuryango, mlango, door). AI draft, to be checked.
+    - **Removed:** the line "some words, like ibitaro, are only plural" from class 8, and the example "patient" from the "Mixed it up" box.
+    - **Fixed:** typing a space in a text box under a missed card no longer moves on to the next card (Space, Enter and the arrows are left alone while typing).
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

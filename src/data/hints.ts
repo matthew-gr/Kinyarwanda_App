@@ -8,6 +8,8 @@
 // Families are words built on one stem whose meanings belong together; look-alikes with
 // unrelated meanings (itara lamp, intara province) are left out on purpose.
 
+import { SWAHILI } from './swahili';
+
 export interface WordHint {
   /** In English: a borrowing, or a sound-alike to remember the word by. */
   en?: string;
@@ -20,7 +22,7 @@ export interface WordHint {
 }
 
 /** By the word's dictionary form. */
-export const HINTS: Readonly<Record<string, WordHint>> = {
+const OWN_HINTS: Readonly<Record<string, WordHint>> = {
   // Borrowed words
   banki: {
     en: 'Like English bank.',
@@ -233,6 +235,14 @@ export const HINTS: Readonly<Record<string, WordHint>> = {
   kuvuga: { en: 'Speak in vogue: kuvuga.' },
   umutima: { en: 'The heart beats all the time: umutima.' },
 };
+
+/** The hints above, with the Swahili links of swahili.ts where a word has none yet. */
+export const HINTS: Readonly<Record<string, WordHint>> = (() => {
+  const all: Record<string, WordHint> = { ...OWN_HINTS };
+  for (const [base, sw] of Object.entries(SWAHILI))
+    all[base] = { ...all[base], sw: all[base]?.sw ?? sw };
+  return all;
+})();
 
 /** Words of one stem with related meanings, and what to notice about them. */
 export const FAMILIES: readonly { words: readonly string[]; note?: string }[] = [
