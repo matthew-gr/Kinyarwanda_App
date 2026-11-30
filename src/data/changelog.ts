@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.25.0',
+    date: '2026-11-30',
+    changes: [
+      'Every word and phrase now has a memory bridge, in English and German: a silly sentence linking its sound to its meaning. Find it under About this word, or after a miss.',
+    ],
+  },
+  {
     version: '0.24.0',
     date: '2026-11-30',
     changes: [

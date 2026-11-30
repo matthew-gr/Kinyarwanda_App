@@ -335,7 +335,7 @@ export const PART_3: Readonly<Record<string, Bridge>> = {
   },
   gufatanya: {
     show: 'gu-fatany-a',
-    en: 'Fat Tanya and friends work together (gufata = to hold).',
+    en: 'Fata and Tanya hold on and work together (gufata = to hold).',
     de: 'Fatanja und ihre Freunde arbeiten zusammen (gufata = halten).',
   },
   gusuhuza: {

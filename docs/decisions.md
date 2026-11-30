@@ -435,6 +435,12 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **The exercise**, the twelfth module: ten questions, "How do you write the child's house?", pick from the right form, the same without the -a dropped (or dropped before a consonant), and the link word of other classes; every third is an "and" question. After each, the rule in a line ("ya goes with amagambo (class 6). Before a vowel, it drops its a: ya + umuganga → y’umuganga."). The owned nouns are the learner's own, singular and plural; the owners are twelve people, God and Jesus. Opens at 6 learned nouns. Practice only, no cost.
     - **Left for later:** other elisions (nka, ni, the vowel changes across words in fast speech).
 
+222. **Memory bridges for every word and phrase** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.25.0.
+    - **All 2,123 live words and phrases** now have a memory bridge in English and German (decision 219's 96, plus 2,027 in `src/data/bridges/part-1.ts` to `part-5.ts`, merged in `bridges.ts`). They hang on the stem where a word has one, so they serve every form, and bring in family words where they help ("ubu-taha: we go home (tura-tahe), see you next time"). Phrases and proverbs hang on their most telling word; on a phrase card the button reads "About this phrase".
+    - **How they were made.** Drafted by Claude in five parallel batches from a list of each entry's stem split, meaning and family, with the learner's examples as the model, and checked by script (every entry present, the split spells the word, English under 160 characters). Then read over for anything unkind, crude or sensitive: two were rewritten plainly (ihohoterwa, abuse; igitutsi, insult, now shown unsplit so its stem isn't on screen), one reworded, and the genocide and faith words kept plain and respectful.
+    - **Quality.** AI drafts, uneven: many are good hooks, some are loose (grammar words, month names, long compounds, loanwords that just say what they sound like). All are in the debug list of hints, to be checked by a native speaker and improved over time.
+    - **Size.** The app's script grows to about 4.9 MB, inside the 6 MiB offline limit of decision 209.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.
