@@ -113,6 +113,12 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
       ) : shape && item.word_type === 'verb' ? (
         <p>The stem of the verb {item.base}, which its other forms are built on.</p>
       ) : null}
+      {notes?.origin ? (
+        <>
+          <p className="body-small-bold">How it’s built</p>
+          <p>{notes.origin}</p>
+        </>
+      ) : null}
       {notes && notes.family.length > 0 ? (
         <>
           <p className="body-small-bold">Same family</p>
@@ -127,17 +133,22 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
           {notes.familyNote ? <p>{notes.familyNote}</p> : null}
         </>
       ) : null}
-      {notes && notes.lookAlikes.length > 0 ? (
-        <>
-          <p className="body-small-bold">Don’t confuse with</p>
+      {/* One line until opened (learner feedback of 30 November, decision 225). */}
+      <details className="confused-details">
+        <summary className="body-small-bold">
+          {notes && notes.lookAlikes.length > 0
+            ? `Don’t confuse with ${notes.lookAlikes.map((w) => w.text).join(', ')}`
+            : 'Mixed it up with another word?'}
+        </summary>
+        {notes && notes.lookAlikes.length > 0 ? (
           <ul className="look-alikes">
             {notes.lookAlikes.map((w) => (
               <LookAlikeLine key={w.itemId} item={item} word={w} />
             ))}
           </ul>
-        </>
-      ) : null}
-      <ConfusedSearch item={item} />
+        ) : null}
+        <ConfusedSearch item={item} />
+      </details>
       <p className="body-small-bold">To remember it</p>
       {own ? <p className="own-bridge">Your bridge: {own}</p> : null}
       {hints.length > 0 ? (

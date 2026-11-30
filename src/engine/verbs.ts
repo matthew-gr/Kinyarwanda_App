@@ -12,7 +12,7 @@ import type { ContentSource, ContentStatus } from './types';
 export type Slot = 'who' | 'when' | 'whom' | 'action' | 'family' | 'ending';
 /** Persons, plus "it" for iki nouns (class 7) and "they" for ibi nouns (class 8). */
 export type WhoKey = '1sg' | '2sg' | '3sg' | '1pl' | '2pl' | '3pl' | 'it7' | 'it8';
-/** Recent is earlier today (nakinnye); past is before today (narakinnye), both at level 4. */
+/** Recent is recently (nakinnye); past is a long time ago (narakinnye), both at level 4 (decision 225). */
 export type WhenKey = 'now' | 'future' | 'narrative' | 'recent' | 'past';
 /**
  * A verb family's extension (level 5): ana is together or each other (gukinana), ira is for
@@ -91,8 +91,8 @@ export const WHEN_PIECES: Record<WhenKey, { piece: string; label: string }> = {
   now: { piece: 'ra', label: 'now' },
   future: { piece: 'za', label: 'tomorrow or later' },
   narrative: { piece: 'ka', label: 'and then' },
-  recent: { piece: 'a', label: 'earlier today' },
-  past: { piece: 'ara', label: 'before today' },
+  recent: { piece: 'a', label: 'recently' },
+  past: { piece: 'ara', label: 'a long time ago' },
 };
 export const WHOM_PIECES: Record<WhomKey | 'none', { piece: string; label: string }> = {
   none: { piece: '', label: 'no one' },

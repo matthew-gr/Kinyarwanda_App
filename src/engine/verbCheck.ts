@@ -81,7 +81,7 @@ export function checkVerbs(verbs: readonly Verb[], forms: readonly VerbForm[]): 
     const hasIt = own.some((f) => IT.includes(f.who));
     const subjects = hasIt ? [...PERSONS, ...IT] : PERSONS;
     const missing: string[] = [];
-    // The past comes as a pair: a verb with earlier today has before today too.
+    // The past comes as a pair: a verb with recently has a long time ago too.
     const hasPast = own.some((f) => f.when === 'recent' || f.when === 'past');
     const whens: WhenKey[] = [
       'now',

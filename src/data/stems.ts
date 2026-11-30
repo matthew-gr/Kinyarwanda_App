@@ -7,6 +7,7 @@ import type { Item } from '../engine/types';
 import { BRIDGES, type Bridge } from './bridges';
 import { db, type KinyaDb } from './db';
 import { familyOf, HINTS, type WordHint } from './hints';
+import { loadOrigins } from './origins';
 
 export interface FamilyWord {
   base: string;
@@ -20,6 +21,8 @@ export interface WordNotes {
   familyNote: string | null;
   hint: WordHint | null;
   bridge: Bridge | null;
+  /** How the word is built and where it comes from (decision 225). */
+  origin: string | null;
   /** Words that look like it but mean something else, to tell apart (decision 219). */
   lookAlikes: LookAlike[];
 }
@@ -45,15 +48,20 @@ const norm = (s: string) => s.toLowerCase().replaceAll('’', "'");
 
 export async function loadWordNotes(item: Item, d: KinyaDb = db): Promise<WordNotes> {
   const family = familyOf(item.base);
-  const [items, reviews, forms] = await Promise.all([
+  const [items, reviews, forms, origins] = await Promise.all([
     d.items.toArray(),
     d.review_items.toArray(),
     d.item_forms.toArray(),
+    loadOrigins(),
   ]);
   const learned = new Set(reviews.map((r) => r.item_id));
   const words = items.filter((i) => i.kind === 'word' && !i.retired);
   const byBase = new Map(words.map((i) => [i.base, i]));
-  const inFamily = new Set(family?.words ?? [item.base]);
+  // The hand-made family, then words sharing the root by derivation (decision 225).
+  const familyWords = [
+    ...new Set([...(family?.words ?? []), ...origins.related(item.base)]),
+  ].filter((b) => b !== item.base);
+  const inFamily = new Set([item.base, ...familyWords]);
   // A noun's plural counts too (learner feedback, 30 November): abana looks like abama.
   const plurals = new Map<string, { text: string; en: string }>();
   for (const f of forms)
@@ -88,15 +96,14 @@ export async function loadWordNotes(item: Item, d: KinyaDb = db): Promise<WordNo
   }
   lookAlikes.sort((a, b) => Number(b.learned) - Number(a.learned) || a.rank - b.rank);
   return {
-    family: (family?.words ?? [])
-      .filter((b) => b !== item.base)
-      .flatMap((b) => {
-        const i = byBase.get(b);
-        return i ? [{ base: b, en: i.en, learned: learned.has(i.id) }] : [];
-      }),
+    family: familyWords.flatMap((b) => {
+      const i = byBase.get(b);
+      return i ? [{ base: b, en: i.en, learned: learned.has(i.id) }] : [];
+    }),
     familyNote: family?.note ?? null,
     hint: HINTS[item.base] ?? null,
     bridge: BRIDGES[item.base] ?? null,
+    origin: origins.how(item.base),
     lookAlikes: lookAlikes
       .slice(0, MAX_LOOK_ALIKES)
       .map(({ itemId, text, en, learned: l }) => ({ itemId, text, en, learned: l })),

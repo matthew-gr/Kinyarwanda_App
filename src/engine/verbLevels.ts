@@ -55,7 +55,7 @@ export const LEVEL_INFO: Record<number, LevelInfo> = {
   4: {
     name: 'Past',
     title: "You've unlocked the past",
-    body: 'For earlier today, a goes after who and the verb takes its past ending: n + a + kin + nye is nakinnye, I played. For before today, add ra: narakinnye. Each verb has its own past ending, so learn it with the verb.',
+    body: 'For recently, a goes after who and the verb takes its past ending: n + a + kin + nye is nakinnye, I played. For a long time ago, add ra: narakinnye. Each verb has its own past ending, so learn it with the verb.',
   },
   5: {
     name: 'Families',
@@ -156,7 +156,7 @@ export function workedExamples(
       ['guseka', { who: '1sg', when: 'now', whom: '2sg' }],
       ['guseka', { who: '3sg', when: 'now', whom: '3pl' }],
     ],
-    // Earlier today, then before today straight after, as the spec's two lessons.
+    // Recently, then a long time ago straight after, as the spec's two lessons.
     4: [
       ['gukina', { who: '1sg', when: 'recent', whom: null }],
       ['gukina', { who: '1sg', when: 'past', whom: null }],

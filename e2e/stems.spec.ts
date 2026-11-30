@@ -78,6 +78,9 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await expect(page.getByText('Missed. Have a look, then go on.')).toBeVisible();
   await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
   // The word it was mixed up with, found by its English, is marked (decision 223)…
+  // Folded to one line until opened (decision 225).
+  await expect(panel.getByRole('searchbox')).toBeHidden();
+  await panel.getByText(/^Don’t confuse with ahantu/).click();
   await panel.getByRole('searchbox', { name: 'Mixed it up with another word?' }).fill('salt');
   await panel.getByRole('button', { name: 'I mixed up umuntu and umunyu' }).click();
   await expect(panel).toContainText('mixed up, in Sound Pairs');

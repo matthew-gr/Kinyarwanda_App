@@ -2121,3 +2121,17 @@ textarea.field-input {
   color: var(--text-secondary);
   white-space: nowrap;
 }
+
+.audio-check-answers {
+  display: inline-flex;
+  gap: var(--space-10);
+}
+
+/* Look-alikes and the mixed-up search, folded to one line (decision 225). */
+.confused-details summary {
+  cursor: pointer;
+}
+
+.confused-details[open] summary {
+  margin-bottom: var(--space-5);
+}

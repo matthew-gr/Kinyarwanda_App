@@ -86,8 +86,7 @@ async function sendRerecord(formId: string): Promise<void> {
 /**
  * Under a card with audio, front and back (decisions 205, 207 and 211): say whether the
  * recording sounds right, which turns its play button green, or wrong, which turns it red,
- * stops the clip playing by itself and asks for it to be made again, in the same tap; or just
- * ask for it to be made again.
+ * stops the clip playing by itself and asks for it to be made again, in the same tap.
  */
 export function AudioCheck({ form }: { form: ItemForm }) {
   const check = useSyncExternalStore(onAudioChecks, () => audioCheckOf(form.id));
@@ -130,37 +129,39 @@ export function AudioCheck({ form }: { form: ItemForm }) {
       ) : (
         <>
           <span>Does the recording say this?</span>
-          <button
-            type="button"
-            className="report-link body-small"
-            onClick={() => setAudioCheck(form.id, 'ok')}
-          >
-            Sounds right
-          </button>
-          <button
-            type="button"
-            className="report-link body-small"
-            onClick={() => {
-              setAudioCheck(form.id, 'wrong');
-              if (!sent && !busy) void rerecord();
-            }}
-          >
-            Sounds wrong
-          </button>
+          {/* The two answers side by side (learner feedback of 30 November, decision 225). */}
+          <span className="audio-check-answers">
+            <button
+              type="button"
+              className="report-link body-small"
+              onClick={() => setAudioCheck(form.id, 'ok')}
+            >
+              Sounds right
+            </button>
+            <button
+              type="button"
+              className="report-link body-small"
+              onClick={() => {
+                setAudioCheck(form.id, 'wrong');
+                if (!sent && !busy) void rerecord();
+              }}
+            >
+              Sounds wrong
+            </button>
+          </span>
         </>
       )}
-      {/* A request sent earlier stays shown at the card's next review (learner feedback). */}
-      <button
-        type="button"
-        className="report-link body-small"
-        disabled={busy || sent !== null}
-        onClick={() => void rerecord()}
-      >
-        {busy
-          ? 'Sending…'
-          : (sent ?? (failed ? 'Try the re-record request again' : 'Re-record audio'))}
-      </button>
-      {failed && !sent ? <span role="alert">{failed}</span> : null}
+      {/* Sounds wrong asks for it to be made again; a request sent earlier stays shown at the
+          card's next review (learner feedback). The separate Re-record button is gone. */}
+      {busy ? <span>Sending…</span> : sent ? <span>{sent}</span> : null}
+      {failed && !sent ? (
+        <>
+          <span role="alert">{failed}</span>
+          <button type="button" className="report-link body-small" onClick={() => void rerecord()}>
+            Try the re-record request again
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }
