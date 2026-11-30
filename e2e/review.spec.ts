@@ -358,8 +358,10 @@ test('Sounds wrong asks for a re-record in the same tap, still shown at the next
   // One tap marks it wrong and asks for a re-record (decision 211).
   await page.getByRole('button', { name: 'Sounds wrong' }).click();
   await expect(page.getByText('✗ You marked this recording wrong.')).toBeVisible();
-  const sent = page.getByRole('button', { name: 'Re-record requested; an admin will check it' });
-  await expect(sent).toBeDisabled();
+  // The request's state shows as text; the separate Re-record button is gone (decision 225).
+  const sent = page.getByText('Re-record requested; an admin will check it');
+  await expect(sent).toBeVisible();
+  await expect(page.getByRole('button', { name: /Re-record/ })).toHaveCount(0);
   await page.reload();
   await expect(sent).toBeVisible();
 });

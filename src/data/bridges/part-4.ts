@@ -32,7 +32,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   ivarisi: {
     show: 'i-varisi',
     en: 'My suitcase is full of various (varisi) things.',
-    de: 'Im Koffer liegen Varianten (varisi) von Socken.',
+    de: 'Valise (varisi) sagt man in der Schweiz zum Koffer: Ich packe meine Valise für die Reise.',
   },
   viza: {
     show: 'viza',
@@ -62,7 +62,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   inkoni: {
     show: 'in-koni',
     en: 'Old Connie (koni) walks with a stick.',
-    de: 'König Koni geht am Stock.',
+    de: 'Oma Conny (koni) geht mit ihrem Stock spazieren.',
   },
   ingobyi: {
     show: 'in-gobyi',
@@ -88,7 +88,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   igipimo: {
     show: 'igi-pimo',
     en: 'Pim measures (gupima) everything: a pimo test.',
-    de: 'Pim misst (gupima) alles: ein Test.',
+    de: 'Pi mal (pimo) Daumen? Nein, beim Test misst der Arzt ganz genau.',
   },
   ibitotsi: {
     show: 'ibi-totsi',
@@ -137,23 +137,23 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   umukorerabushake: {
     show: 'umu-korerabushake',
-    en: 'A volunteer works (gukorera) out of good will (ubushake), shaking (shake) hands.',
-    de: 'Ein Freiwilliger arbeitet (gukorera) aus gutem Willen (ubushake).',
+    en: 'Cora (kore) bakes a bush cake (bushake) for the village for free: a true volunteer.',
+    de: 'Freiwillig räumt Kora (kore) den Busch (bush) im Park auf, ganz ohne Lohn.',
   },
   umufatanyabikorwa: {
     show: 'umu-fatanyabikorwa',
-    en: 'Partners hold on together (gufatanya) to the work (ibikorwa).',
-    de: 'Partner packen gemeinsam an (gufatanya) bei den Arbeiten (ibikorwa).',
+    en: 'Fatima and Tanya (fa-tanya) are work partners: they run a bakery together.',
+    de: 'Fatima und Tanja (fa-tanya) sind Geschäftspartnerinnen: Sie führen zusammen eine Bäckerei.',
   },
   impuguke: {
     show: 'im-puguke',
-    en: 'The expert studies the pug (pugu) closely.',
+    en: 'The dog expert can tell a pug (pugu) from any breed: a true specialist.',
     de: 'Die Expertin schaut genau: „Pu, guck (puguke)!“',
   },
   umuvugizi: {
     show: 'umu-vugizi',
-    en: 'The spokesperson speaks (kuvuga) for everyone, in vogue (vugi).',
-    de: 'Der Sprecher spricht (kuvuga) für alle.',
+    en: 'The spokesperson speaks for the team, voice as loud as a vuvuzela (vugizi).',
+    de: 'Der Sprecher spricht für die Mannschaft, so laut wie eine Vuvuzela (vugizi).',
   },
   umuyoboke: {
     show: 'umu-yoboke',
@@ -197,8 +197,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   ikoranabuhanga: {
     show: 'i-koranabuhanga',
-    en: 'Technology: work (gukora) done with clever skill (ubuhanga).',
-    de: 'Technik: Arbeit (gukora) mit Können (ubuhanga).',
+    en: 'Technology: a Korean (korana) robot builds planes in a hangar (hanga).',
+    de: 'Technik: Ein koreanischer (korana) Roboter baut Flugzeuge im Hangar (hanga).',
   },
   interineti: {
     show: 'in-terineti',
@@ -227,7 +227,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   igikorwa: {
     show: 'igi-korwa',
-    en: 'A choir (kor) performs a good deed: work (gukora) in action.',
+    en: "A good deed: Cora (korwa) carries an old man's shopping home.",
     de: 'Ein Korb (korwa) voller guter Taten.',
   },
   irushanwa: {
@@ -366,11 +366,15 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
     en: 'Haleluya: hallelujah, sung in Kinyarwanda!',
     de: 'Haleluya: Halleluja!',
   },
-  uyu: { show: 'uyu', en: '"Ooh, you (uyu)!" This one here.', de: '„Huiuu (uyu)!“ Dieser hier.' },
+  uyu: {
+    show: 'uyu',
+    en: '"Ooh, you (uyu)!" This one here.',
+    de: 'Uiui, du (uyu)! Dieser hier ist gemeint.',
+  },
   ibi: {
     show: 'ibi',
     en: 'These (ibi) itty-bitty things here.',
-    de: 'Diese (ibi) Dinge hier, bitte!',
+    de: 'Ibis (ibi)! Diese Vögel hier, siehst du sie?',
   },
   ibyo: {
     show: 'ibyo',
@@ -385,8 +389,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   mbega: { show: 'mbega', en: 'Mbega! What a mega surprise!', de: 'Mbega! Was für ein Mega-Ding!' },
   ngombwa: {
     show: 'ngombwa',
-    en: 'It is necessary to ring the gong (ngo).',
-    de: 'Es ist notwendig, den Gong (ngo) zu schlagen.',
+    en: 'Necessary for the rainy season: gumboots (gombwa)!',
+    de: 'Notwendig in der Regenzeit: Gummistiefel (gombwa)!',
   },
   ingenzi: {
     show: 'ingenzi',
@@ -410,12 +414,12 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   'mu gihe': {
     show: 'mu gihe',
-    en: 'Mu gihe: in the time (igihe) when it happens.',
-    de: 'Mu gihe: in der Zeit (igihe), während es geschieht.',
+    en: 'While the cow says moo (mu), the geese (gihe) cross the road.',
+    de: 'Während die Kuh muht (mu), geht (gihe) die Gans über die Straße.',
   },
   bwite: {
     show: 'bwite',
-    en: 'My own bike: quite (bwite) personal!',
+    en: 'My own room, so I say: be white (bwite)! I paint it my personal way.',
     de: 'Mein eigenes, bitte (bwite)!',
   },
   televiziyo: {
@@ -451,7 +455,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   gucomeka: {
     show: 'gu-comek-a',
-    en: 'Plug in the TV and watch a comic (comek).',
+    en: 'Plug it in: the plug chomps (comek) into the socket and the TV lights up.',
     de: 'Steck den Fernseher ein, es läuft ein Comic (comek).',
   },
   kwidagadura: {
@@ -476,15 +480,19 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   agace: {
     show: 'aga-ce',
-    en: 'Che (ce) lives in this neighbourhood.',
-    de: 'Che (ce) wohnt in dieser Gegend.',
+    en: 'Ah, gotcha (agace)! You live in this neighbourhood too.',
+    de: 'Agathe (agace) wohnt in dieser Gegend, gleich um die Ecke.',
   },
   kaburimbo: {
     show: 'kaburimbo',
     en: 'Ka-boom (kaburimbo)! The tarmac road is rolled flat.',
     de: 'Kabumm (kaburimbo)! Die Teerstraße ist glatt gewalzt.',
   },
-  ubuso: { show: 'ubu-so', en: 'So (so) big a surface!', de: 'So (so) eine große Fläche!' },
+  ubuso: {
+    show: 'ubu-so',
+    en: 'A bus (buso) parks on the huge flat surface of the car park.',
+    de: 'Ein Bus (buso) steht auf der riesigen Fläche des Parkplatzes.',
+  },
   amajyaruguru: {
     show: 'ama-jyaruguru',
     en: 'Up north, the jaguar (jyaru) roams.',
@@ -523,13 +531,13 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   kanseri: {
     show: 'kanseri',
     en: 'Kanseri sounds like cancer.',
-    de: 'Kanseri klingt wie Krebs auf Englisch: cancer.',
+    de: 'Kanzerogen (kanseri) heißt krebserregend: Kanseri ist der Krebs.',
   },
   diyabete: { show: 'diyabete', en: 'Diyabete is diabetes.', de: 'Diyabete ist Diabetes.' },
   icyorezo: {
     show: 'icy-orezo',
     en: 'Epidemic! Oh, raise (orezo) the alarm!',
-    de: 'Seuche! Oh, Reso (orezo), schlag Alarm!',
+    de: 'Seuche: Der Arzt schreibt Rezept (rezo) um Rezept, die ganze Stadt ist krank.',
   },
   virusi: { show: 'virusi', en: 'Virusi is a virus.', de: 'Virusi ist ein Virus.' },
   SIDA: {
@@ -540,7 +548,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   uburozi: {
     show: 'ubu-rozi',
     en: 'A rosy (rozi) apple full of poison.',
-    de: 'Rosen (rozi) voller Gift.',
+    de: 'Rosig (rozi) leuchtet der Apfel der Hexe, doch er ist voller Gift.',
   },
   ubumuga: {
     show: 'ubu-muga',
@@ -575,12 +583,12 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   umutungo: {
     show: 'umu-tungo',
     en: 'A tongue (tungo) of land: my property.',
-    de: 'Ein zungenförmiges (tungo) Grundstück ist mein Besitz.',
+    de: 'Besitz: Mein Grundstück ist so groß, dort tanzen alle Tango (tungo).',
   },
   ubwishingizi: {
     show: 'ubw-ishingizi',
     en: 'Insurance for your fishing (ishingi) boat.',
-    de: 'Versicherung für dein Fisch (ishi)-Boot.',
+    de: 'Versicherung für die Schienen (shingi): Wenn der Zug entgleist, zahlt sie.',
   },
   uburiganya: {
     show: 'ubu-riganya',
@@ -610,12 +618,12 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   ubuziranenge: {
     show: 'ubu-ziranenge',
     en: 'Quality standard: zero (zira) defects.',
-    de: 'Qualität: null (zira) Fehler.',
+    de: 'Qualitätskontrolle: Sirenen (zirane) heulen, wenn ein Produkt schlecht ist.',
   },
   akamaro: {
     show: 'aka-maro',
-    en: 'A maroon (maro) bag is very useful.',
-    de: 'Maronen (maro) sind nützlich.',
+    en: 'A marrow (maro) is really useful: soup, stew and salad from one vegetable!',
+    de: 'Ein Marmor (maro)-Tisch ist nützlich und hält ewig.',
   },
   kugereranya: {
     show: 'ku-gererany-a',
@@ -650,7 +658,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   interuro: {
     show: 'in-teruro',
     en: 'Interrupt (interu) mid-sentence!',
-    de: 'Mitten im Satz unterbrochen (interu)!',
+    de: 'Im Unterricht (interu) schreibt jeder einen Satz an die Tafel.',
   },
   imvugo: {
     show: 'im-vugo',
@@ -685,7 +693,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   siyansi: { show: 'siyansi', en: 'Siyansi is science.', de: 'Siyansi ist Science, Wissenschaft.' },
   gusesengura: {
     show: 'gu-sesengur-a',
-    en: 'Analyse: sense (sese) every angle.',
+    en: 'Analyse: the sensei (sese) studies every move of the match.',
     de: 'Analysieren: Sesam (sese), öffne dich!',
   },
   gutoranya: {
@@ -706,7 +714,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   ubuhemu: {
     show: 'ubu-hemu',
     en: 'Betrayal: he moved (hemu) to the other side.',
-    de: 'Verrat am Hemd (hemu)-Händler!',
+    de: 'Verrat: Er hat keine Hemmung (hemu), seinen besten Freund zu verraten.',
   },
   inzika: {
     show: 'in-zika',
@@ -721,21 +729,21 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   ubwuzu: {
     show: 'ubw-uzu',
     en: 'Affection: a warm ooze (uzu) of love.',
-    de: 'Zuneigung: Uzu (uzu), mein Schatz!',
+    de: 'Zuneigung: Uschi (uzu) umarmt ihren Opa ganz herzlich.',
   },
   umuhate: {
     show: 'umu-hate',
     en: 'Determination: "I hate (hate) to give up!"',
-    de: 'Entschlossenheit: Hat er (hate) es geschafft? Ja!',
+    de: 'Entschlossenheit: hart (hate) arbeiten und niemals aufgeben.',
   },
   ubushishozi: {
     show: 'ubu-shishozi',
     en: 'Good judgement: she shows (shisho) wisdom.',
-    de: 'Urteilsvermögen: Sie schützt (shisho) sich klug.',
+    de: 'Urteilsvermögen: Der Schiedsrichter (shishozi) entscheidet klug und gerecht.',
   },
   inyangamugayo: {
     show: 'in-yangamugayo',
-    en: 'A person of integrity refuses (kwanga) everything blameworthy.',
+    en: 'A person of integrity would never steal even a mug (mugayo): honest through and through.',
     de: 'Ein rechtschaffener Mensch lehnt (kwanga) alles Tadelnswerte ab.',
   },
   amahane: {
@@ -755,8 +763,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   umwunganizi: {
     show: 'umw-unganizi',
-    en: 'The lawyer helps the young guy (ungani).',
-    de: 'Der Anwalt hilft dem Jungen (unga).',
+    en: 'Your lawyer is your organiser (unganizi) in court: she arranges your whole defence.',
+    de: 'Die Anwältin ist deine Organisatorin (unganizi) vor Gericht: Sie plant deine Verteidigung.',
   },
   umurage: {
     show: 'umu-rage',
@@ -790,8 +798,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   ubwenegihugu: {
     show: 'ubw-enegihugu',
-    en: 'Citizenship: you belong to the country (igihugu).',
-    de: 'Staatsbürgerschaft: Du gehörst zum Land (igihugu).',
+    en: 'Citizenship: Hugo (hugu) gets his passport from the country he belongs to.',
+    de: 'Staatsbürgerschaft: Hugo (hugu) bekommt den Pass seines Landes.',
   },
   ihame: {
     show: 'i-hame',
@@ -827,7 +835,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   ikimenyetso: {
     show: 'iki-menyetso',
-    en: 'A sign with many (menye) clues lets you know (kumenya).',
+    en: 'A sign of measles: the doctor counts many yet so (menyetso) small red spots.',
     de: 'Ein Zeichen: viele (menye) Hinweise zum Erkennen (kumenya).',
   },
   gushobora: {
@@ -838,14 +846,18 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   gukenera: {
     show: 'gu-kener-a',
     en: 'I need a kennel (kene) for my dog.',
-    de: 'Ich brauche einen Kenner (kene).',
+    de: 'Ich habe Durst, ich brauche eine Kanne (kene) Wasser!',
   },
-  hari: { show: 'hari', en: 'There is a hairy (hari) spider!', de: 'Da ist Harry (hari)!' },
+  hari: {
+    show: 'hari',
+    en: 'There is a hairy (hari) spider!',
+    de: 'Da gibt es eine haarige (hari) Spinne an der Wand!',
+  },
   gake: { show: 'gake', en: 'Rarely do I get cake (gake).', de: 'Selten gackert (gake) das Huhn.' },
   ukuntu: {
     show: 'ukuntu',
     en: 'How? Count to (kuntu) ten, that’s the way!',
-    de: 'Wie? So kunterbunt (kuntu)!',
+    de: 'Wie geht das? Der Kunde (kuntu) fragt, wie man die Maschine bedient.',
   },
   ntaho: {
     show: 'ntaho',
@@ -870,7 +882,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   urusika: {
     show: 'uru-sika',
     en: 'A partition: sick (sika) of the noise next door.',
-    de: 'Eine Trennwand: Sicher (sika) ist sicher.',
+    de: 'Eine Trennwand als Sichtschutz (sika) teilt das Zimmer.',
   },
   itiyo: {
     show: 'i-tiyo',
@@ -905,7 +917,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   guhanagura: {
     show: 'gu-hanagur-a',
-    en: 'Hana (hana) wipes the table.',
+    en: 'Hannah (hana) wipes the whole table with a big cloth until it shines.',
     de: 'Hanna (hana) wischt den Tisch.',
   },
   guhoma: {
@@ -915,8 +927,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   gutunganya: {
     show: 'gu-tungany-a',
-    en: 'Tidy up, Tonga (tunga) style!',
-    de: 'Aufräumen: Ordnung wie auf Tonga (tunga)!',
+    en: 'Tidy the toolbox: tongs (tunga) here, hammer there, all in order.',
+    de: 'Aufräumen: Alles in die Tonne (tung), dann ist Ordnung!',
   },
   gusakara: {
     show: 'gu-sakar-a',
@@ -930,8 +942,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   inyange: {
     show: 'in-yange',
-    en: 'The young (yange) egret is all white.',
-    de: 'Der junge (yange) Reiher ist ganz weiß.',
+    en: 'A snow-white egret perches in the orange (nyange) tree.',
+    de: 'Ein schneeweißer Reiher sitzt im Orangen (nyange)-Baum.',
   },
   igihunyira: {
     show: 'igi-hunyira',
@@ -945,19 +957,23 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   intashya: {
     show: 'in-tashya',
-    en: 'The swallow carries a tiny satchel (tashya).',
+    en: 'The swallow dashes (tashya) low over the lake, catching flies.',
     de: 'Die Schwalbe trägt eine Tasche (tashya).',
   },
   inkware: {
     show: 'in-kware',
-    en: 'The partridge squawks: "Kwa-re (kware)!"',
-    de: 'Das Rebhuhn quakt: „Kwa-re (kware)!“',
+    en: 'The wild partridge hides in a square (kware) of tall grass.',
+    de: 'Das Rebhuhn pickt am Quark (kwar), den jemand fallen ließ.',
   },
-  icyari: { show: 'icy-ari', en: 'A nest up in the air (ari).', de: 'Ein Nest mit Eiern (ari).' },
+  icyari: {
+    show: 'icy-ari',
+    en: 'A nest full of eggs in the cherry (cyari) tree.',
+    de: 'Ein Nest mit Eiern (ari).',
+  },
   ibaba: {
     show: 'i-baba',
-    en: 'Baba’s (baba) hat has a feather.',
-    de: 'Papa (baba) hat eine Feder am Hut.',
+    en: 'Ali Baba (baba) flies off on wings made of feathers.',
+    de: 'Ali Baba (baba) fliegt auf Flügeln aus Federn davon.',
   },
   umushwi: {
     show: 'umu-shwi',
@@ -991,7 +1007,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   isiganwa: {
     show: 'i-siganwa',
-    en: 'Seek (sig) the win in the race!',
+    en: 'A race: seagulls (sigan) race each other over the waves.',
     de: 'Beim Rennen: Wer siegt (sig)?',
   },
   inanga: {
@@ -1007,8 +1023,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   igishushanyo: {
     show: 'igi-shushanyo',
-    en: 'Shoo-shoo (shusha) draws a picture of a cat.',
-    de: 'Schuschu (shusha) zeichnet ein Bild.',
+    en: 'A drawing: sketch a shoe (shu) on paper, your first picture!',
+    de: 'Eine Zeichnung: Ein Schuh (shu) aufs Papier gemalt.',
   },
   kunganya: {
     show: 'ku-ngany-a',
@@ -1022,24 +1038,28 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   gusiganwa: {
     show: 'gu-siganw-a',
-    en: 'Race to seek (sig) the win, as in isiganwa (a race).',
+    en: 'Cigar-shaped (sigan) racing cars compete on the track.',
     de: 'Wettrennen: Wer siegt (sig)?',
   },
   ikirago: {
     show: 'iki-rago',
     en: 'A rag (rago) doll sleeps on the mat.',
-    de: 'Rago (rago), der Hund, schläft auf der Matte.',
+    de: 'Auf der Schlafmatte isst er noch Ragout (rago), dann schläft er ein.',
   },
   ikibiriti: {
     show: 'iki-biriti',
-    en: 'Matches: be ready (biriti) to light the fire.',
+    en: 'Brittany (biriti) strikes a match from the matchbox to light the candle.',
     de: 'Streichhölzer: bereit (biriti) zum Anzünden!',
   },
-  ihema: { show: 'i-hema', en: 'A tent with a hem (hema).', de: 'Ein Zelt aus Hemden (hema).' },
+  ihema: {
+    show: 'i-hema',
+    en: 'Pitch the tent and hammer (hema) the pegs into the ground.',
+    de: 'Das Zelt aufbauen: Hämmer (hema) die Heringe in den Boden!',
+  },
   ikizinga: {
     show: 'iki-zinga',
     en: 'A stain on the singer’s (zinga) shirt.',
-    de: 'Ein Fleck auf dem Hemd des Singers (zinga).',
+    de: 'Ein Fleck: Soße an der Zinke (zinga) der Gabel tropft aufs Hemd.',
   },
   nyakatsi: {
     show: 'nyakatsi',
@@ -1048,8 +1068,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   itegura: {
     show: 'i-tegura',
-    en: 'Roof tiles from the tiger’s (tegura) workshop.',
-    de: 'Dachziegel aus Tegel (tegu).',
+    en: 'In Latin a roof tile is a tegula (tegura): red tiles on every roof.',
+    de: 'Dachziegel heißt auf Latein tegula (tegura): rote Ziegel auf jedem Dach.',
   },
   umwanda: {
     show: 'umw-anda',
@@ -1073,7 +1093,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   gutashya: {
     show: 'gu-tashy-a',
-    en: 'Gather firewood in your satchel (tashy).',
+    en: 'Gather firewood: dash (tashy) into the forest and bring back an armful of sticks.',
     de: 'Brennholz sammeln, in die Tasche (tashy) damit.',
   },
   kwanduza: {
@@ -1118,18 +1138,18 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   ikinyabuzima: {
     show: 'iki-nyabuzima',
-    en: 'A creature full of life (ubuzima).',
+    en: 'A living creature: a busy (buzi) bee, full of life.',
     de: 'Ein Lebewesen voller Leben (ubuzima).',
   },
   umuhigi: {
     show: 'umu-higi',
     en: 'The hunter climbs higher (higi) up the tree.',
-    de: 'Der Jäger kichert: hihi (higi)!',
+    de: 'Der Jäger lauert mit dem Fernglas auf dem Hügel (higi).',
   },
   guhiga: {
     show: 'gu-hig-a',
-    en: 'Hunt higher (hig) up the hill.',
-    de: 'Jagen: hihi (hig), ich hab dich!',
+    en: 'Hunt high (hi) in the hills with a bow and arrow.',
+    de: 'Jagen: Der Jäger schleicht leise über den Hügel (hig).',
   },
   gutontoma: {
     show: 'gu-tontom-a',
@@ -1138,13 +1158,13 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   umunyonzi: {
     show: 'umu-nyonzi',
-    en: 'The bicycle taxi rider pedals (kunyonga) all day.',
+    en: 'The bicycle taxi rider pedals you over yonder (nyonzi), to the market.',
     de: 'Der Fahrradtaxi-Fahrer tritt (kunyonga) den ganzen Tag.',
   },
   umuyede: {
     show: 'umu-yede',
-    en: 'The labourer shouts "Yeah, deh (yede)!" and carries bricks.',
-    de: 'Der Handlanger ruft „Je, de (yede)!“ und trägt Ziegel.',
+    en: "The builder's labourer, strong as a Jedi (yede), carries bricks all day.",
+    de: 'Der Handlanger trägt jeden (yede) Ziegel auf die Baustelle.',
   },
   umupagasi: {
     show: 'umu-pagasi',
@@ -1159,7 +1179,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   umucuranzi: {
     show: 'umu-curanzi',
     en: 'The musician plays (gucuranga) in a chorus (cura).',
-    de: 'Der Musiker spielt (gucuranga) im Kurort (cura).',
+    de: 'Der Musiker spielt Geige im Kurorchester (cura).',
   },
   umufotozi: {
     show: 'umu-fotozi',
@@ -1178,13 +1198,13 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   umushyushyarugamba: {
     show: 'umu-shyushyarugamba',
-    en: 'The MC heats up (gushyushya) the crowd.',
-    de: 'Der Moderator heizt (gushyushya) die Menge an.',
+    en: 'The MC warms up the crowd: “Rumba (rugamba)!” and everyone dances.',
+    de: 'Der Moderator heizt ein: „Rumba (rugamba)!“, und alle tanzen.',
   },
   umusemuzi: {
     show: 'umu-semuzi',
     en: 'The interpreter says the same (semu) words in another language.',
-    de: 'Der Dolmetscher sagt mit Semmel (semu) im Mund alles noch mal.',
+    de: 'Der Dolmetscher übersetzt sämtliche (semu) Sätze in eine andere Sprache.',
   },
   gupagasa: {
     show: 'gu-pagas-a',
@@ -1194,11 +1214,11 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   gusemura: {
     show: 'gu-semur-a',
     en: 'Translate: say the same (semu) thing in another language.',
-    de: 'Übersetzen: Semmel (semu) heißt auf Englisch bread roll.',
+    de: 'Übersetzen: sämtliche (semu) Wörter in eine andere Sprache bringen.',
   },
   igicuma: {
     show: 'igi-cuma',
-    en: 'Chuma (cuma) drinks from a gourd.',
+    en: 'Chug, mmm (cuma)! Drinking milk from the round gourd.',
     de: 'Tschuma (cuma) trinkt aus der Kalebasse.',
   },
   inkeri: {
@@ -1210,7 +1230,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   sambusa: { show: 'sambusa', en: 'Sambusa is a samosa.', de: 'Sambusa ist eine Samosa.' },
   kawunga: {
     show: 'kawunga',
-    en: 'A car (ka) full of maize flour: kawunga!',
+    en: 'Maize flour: a cow (kaw) sniffs the big sack of maize flour.',
     de: 'Kau (ka) den Brei aus Maismehl: kawunga!',
   },
   divayi: {
@@ -1240,8 +1260,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   umuheha: {
     show: 'umu-heha',
-    en: 'Hee-ha (heha)! Slurp through the straw.',
-    de: 'Hehe (heha)! Durch den Strohhalm schlürfen.',
+    en: 'Hee-haw (heha)! The donkey sips juice through a drinking straw.',
+    de: 'I-a, hehe (heha)! Der Esel trinkt mit einem Strohhalm.',
   },
   umusemburo: {
     show: 'umu-semburo',
@@ -1291,12 +1311,12 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   kwemeza: {
     show: 'kw-emez-a',
     en: 'Amaze (emez) me and I’ll agree (kwemera)!',
-    de: 'Überzeug mich, Emma (ema)!',
+    de: 'Bestätigt: Die Ameise (emeza) kann wirklich das Zehnfache tragen!',
   },
   kurota: {
     show: 'ku-rot-a',
-    en: 'I dream of a rotating (rot) world.',
-    de: 'Ich träume ganz in Rot (rot).',
+    en: 'In my dream, a helicopter rotor (rota) lifts me to the clouds.',
+    de: 'Ich träume von einem roten (rot) Ballon, der zum Mond fliegt.',
   },
   inzozi: { show: 'in-zozi', en: 'Dreams: zzz… (zozi).', de: 'Träume: zzz… (zozi).' },
   ikosa: { show: 'i-kosa', en: 'A mistake costs (kosa) a lot.', de: 'Ein Fehler kostet (kosa).' },
@@ -1323,12 +1343,12 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   kumenyesha: {
     show: 'ku-menyesh-a',
     en: 'Let me know (kumenya): send many (menye) messages!',
-    de: 'Sag mir Bescheid (kumenya): viele (menye) Nachrichten!',
+    de: 'Bescheid sagen: „Menschen (menyesh), hört her, ich habe Neuigkeiten!“',
   },
   kuburira: {
     show: 'ku-burir-a',
     en: 'A burr (buri) in your sock: I warned you!',
-    de: 'Vorsicht, Burri (buri)! Ich warne dich.',
+    de: 'Der Bauer (buri) warnt: „Vorsicht, der Bulle kommt!“',
   },
   gusezera: {
     show: 'gu-sezer-a',
@@ -1337,8 +1357,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   kwisegura: {
     show: 'kw-isegur-a',
-    en: 'Saying sorry is a secure (isegur) cure for quarrels.',
-    de: 'Sich entschuldigen ist eine Sicherung (isegur) gegen Streit.',
+    en: 'Apologise: “I seek your (isegu) pardon,” he says with a bow.',
+    de: 'Entschuldigen: „Ich seh’s gut (isegu) ein, verzeih mir!“',
   },
   gutuka: {
     show: 'gu-tuk-a',
@@ -1350,11 +1370,15 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
     en: 'From gutuka, to insult: an insult is what gutuka throws.',
     de: 'Von gutuka, beleidigen: eine Beleidigung ist, was gutuka wirft.',
   },
-  ikinyoma: { show: 'iki-nyoma', en: 'Lies about Grandma (nyoma)!', de: 'Lügen über Oma (nyoma)!' },
+  ikinyoma: {
+    show: 'iki-nyoma',
+    en: 'A lie: “No, Ma (nyoma), I didn’t eat the cake!” with crumbs on his face.',
+    de: 'Lügen über Oma (nyoma)!',
+  },
   ibanga: {
     show: 'i-banga',
-    en: 'A secret: bang (banga)! Don’t tell!',
-    de: 'Ein Geheimnis: Bang (banga)! Nicht verraten!',
+    en: 'A secret note hidden inside her bangle (banga).',
+    de: 'Ein Geheimnis: Ganz bange (banga) flüstert er es ihr ins Ohr.',
   },
   impaka: {
     show: 'im-paka',
@@ -1388,8 +1412,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   amase: {
     show: 'ama-se',
-    en: 'Cow dung: see (se) where you step!',
-    de: 'Kuhfladen: Seh (se) hin, wo du trittst!',
+    en: 'Cow dung: what a mess (mase) on the path to the field!',
+    de: 'Kuhfladen: Was für eine Masse (mase) auf dem Weg zur Weide!',
   },
   umutiba: {
     show: 'umu-tiba',
@@ -1433,7 +1457,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   fagitire: {
     show: 'fagitire',
-    en: 'Fagitire: a bill, like the French facture.',
+    en: 'The factory (fagitire) sends its bill: an invoice for a thousand boxes!',
     de: 'Fagitire klingt wie Faktura, die Rechnung.',
   },
   ikimina: {
@@ -1510,7 +1534,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   kubora: {
     show: 'ku-bor-a',
-    en: 'Bored (bor) fruit goes rotten into compost (imborera).',
+    en: 'In the heat of Bora Bora (bora), fruit goes bad fast.',
     de: 'Borke (bor) verfault zu Kompost (imborera).',
   },
   gukonjesha: {
@@ -1525,8 +1549,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   bikaranze: {
     show: 'bikaranze',
-    en: 'Fried bacon (bika) and orange (ranze)? Odd fried things!',
-    de: 'Gebraten: Bikas Ranzen (bika-ranze) voller Pommes.',
+    en: "Fried things: Karen's (karan) chips sizzle in the pan.",
+    de: 'Gebratenes: Karin (karan) brät Kartoffeln in der Pfanne.',
   },
   bisharira: {
     show: 'bisharira',
@@ -1541,8 +1565,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   imborera: {
     show: 'im-borera',
-    en: 'Compost: what rots (kubora) becomes soil, it’s boring (bore) but useful.',
-    de: 'Kompost: Was verfault (kubora), wird Erde.',
+    en: 'Compost: borer (borer) worms turn kitchen scraps into rich soil.',
+    de: 'Kompost: Bohrer (borer)-Würmer machen aus Küchenabfall gute Erde.',
   },
   icyonnyi: {
     show: 'icy-onnyi',
@@ -1563,13 +1587,13 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   ihwa: { show: 'i-hwa', en: 'A thorn! "Whoa (hwa)!"', de: 'Ein Dorn! „Hwa (hwa)!“' },
   kumera: {
     show: 'ku-mer-a',
-    en: 'The seeds sprout merrily (mer).',
-    de: 'Samen keimen am Meer (mer).',
+    en: 'A time-lapse camera (kumera) films the seed as it sprouts.',
+    de: 'Die Kamera (kumera) filmt im Zeitraffer, wie der Samen keimt.',
   },
   kurabya: {
     show: 'ku-raby-a',
-    en: 'Rabbits (raby) love blooming flowers (ururabo).',
-    de: 'Raben (raby) sitzen in blühenden Blumen (ururabo).',
+    en: 'In Arabia (rabya), the desert flowers bloom after the rain.',
+    de: 'In Arabien (rabya) blüht die Wüste nach dem Regen.',
   },
   gutonora: {
     show: 'gu-tonor-a',
@@ -1583,7 +1607,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   kwanika: {
     show: 'kw-anik-a',
-    en: 'Annie (ani) spreads the beans out to dry.',
+    en: 'Annika (anika) spreads the beans out on a mat to dry in the sun.',
     de: 'Anika (anik) legt die Bohnen zum Trocknen aus.',
   },
   kurunda: {
@@ -1608,8 +1632,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   kwigana: {
     show: 'kw-igan-a',
-    en: 'Iggy (iga) imitates everyone.',
-    de: 'Iggy (iga) macht alle nach.',
+    en: 'The iguana (igana) imitates every move you make.',
+    de: 'Ein Igel (iga) macht alles nach, was du tust.',
   },
   guhangana: {
     show: 'gu-hangan-a',
@@ -1648,8 +1672,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   ubufatanye: {
     show: 'ubu-fatanye',
-    en: 'Cooperation: we all hold on together (gufatanya).',
-    de: 'Zusammenarbeit: gemeinsam anpacken (gufatanya).',
+    en: 'Cooperation: Fatima and Tanya (fatanye) carry the heavy table together.',
+    de: 'Zusammenarbeit: Fatima und Tanja (fatanye) tragen zusammen den schweren Tisch.',
   },
   umubano: {
     show: 'umu-bano',
@@ -1668,7 +1692,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   'ubutumwa bugufi': {
     show: 'ubutumwa bugufi',
-    en: 'A short (bugufi) message (ubutumwa): ping!',
+    en: 'A short text message (ubutumwa bugufi) full of goofy (gufi) emoji.',
     de: 'Eine kurze (bugufi) Nachricht (ubutumwa): ping!',
   },
   amakuru: { show: 'ama-kuru', en: 'Cool (kuru) news!', de: 'Coole (kuru) Neuigkeiten!' },
@@ -1719,8 +1743,8 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   guhinduka: {
     show: 'gu-hinduk-a',
-    en: 'In hindsight (hindu), everything changed.',
-    de: 'Ein Hindernis (hindu), und alles ändert sich.',
+    en: 'Nothing can hinder (hindu) the caterpillar: it changes and becomes a butterfly.',
+    de: 'Nichts hindert (hindu) die Raupe: Sie ändert sich und wird ein Schmetterling.',
   },
   guhindura: {
     show: 'gu-hindur-a',
@@ -1849,7 +1873,7 @@ export const PART_4: Readonly<Record<string, Bridge>> = {
   },
   iriba: {
     show: 'iri-ba',
-    en: 'Bah (ba)! The bucket fell into the well.',
+    en: 'The well reaches a river (riba) deep underground: pull up the water!',
     de: 'Bah (ba)! Der Eimer fiel in den Brunnen.',
   },
   icyuzi: {

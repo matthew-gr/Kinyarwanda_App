@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.28.0',
+    date: '2026-11-30',
+    changes: [
+      'How it’s built: every word now says what it is made of and where it comes from, such as byoroshye from koroha, to be easy, or urubyiruko, the young, from kwiruka, to run. Related words join its family.',
+      'Better memory bridges: 865 weak ones rewritten. Average quality, out of 5: English 3.12 before, 3.49 now; German 3.01 before, 3.38 now.',
+      'The two pasts are now “recently” (nakinnye) and “a long time ago” (narakinnye).',
+      'Don’t confuse with is folded into one line; tap it to see the words and the search.',
+      'Sounds right and Sounds wrong sit side by side; the separate Re-record button is gone, as Sounds wrong already asks for a new recording.',
+    ],
+  },
+  {
     version: '0.27.0',
     date: '2026-11-30',
     changes: [

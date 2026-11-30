@@ -56,6 +56,9 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   const panel = page.locator('.stem-panel');
   await expect(panel).toContainText('Stem -ntu-');
   await expect(panel).toContainText(/is the prefix of noun class [12]: people/);
+  // How it is built, and where it comes from (decision 225).
+  await expect(panel).toContainText('How it’s built');
+  await expect(panel).toContainText('the old Bantu word for person');
   await expect(panel.getByRole('listitem').first()).toContainText(/^ubuntu: .* ✓ learned$/);
   // ahantu shares the stem by chance: not family, but a word not to confuse it with.
   const family = panel.locator('ul').first();
@@ -63,7 +66,9 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await expect(panel).toContainText('Don’t confuse with');
   await expect(panel).toContainText('ahantu: place');
   // And a memory bridge for the stem (decision 219).
-  await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
+  await expect(panel).toContainText(
+    'umu-ntu: Ubuntu says a person (umu-ntu) is a person through other people.',
+  );
   await expect(panel).toContainText('Swahili mtu');
   // The same panel opens from About this word, and closes again.
   await page.getByRole('button', { name: '💡 About this word' }).click();
@@ -76,7 +81,9 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await expect(panel).toHaveCount(0);
   await page.getByRole('button', { name: /I didn't/ }).click();
   await expect(page.getByText('Missed. Have a look, then go on.')).toBeVisible();
-  await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
+  await expect(panel).toContainText(
+    'umu-ntu: Ubuntu says a person (umu-ntu) is a person through other people.',
+  );
   // The word it was mixed up with, found by its English, is marked (decision 223)…
   // Folded to one line until opened (decision 225).
   await expect(panel.getByRole('searchbox')).toBeHidden();
@@ -92,10 +99,12 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await expect(page.getByText('Missed. Have a look, then go on.')).toBeVisible();
   await panel.getByRole('button', { name: 'Save bridge' }).click();
   await expect(panel).toContainText('Your bridge: A man is a person.');
-  await expect(panel).not.toContainText('umu-ntu: A person walks into');
+  await expect(panel).not.toContainText('umu-ntu: Ubuntu says');
   await expect(panel).toContainText('Swahili mtu');
   await panel.getByRole('button', { name: 'Remove it' }).click();
-  await expect(panel).toContainText('umu-ntu: A person walks into (n-tu) the room.');
+  await expect(panel).toContainText(
+    'umu-ntu: Ubuntu says a person (umu-ntu) is a person through other people.',
+  );
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('Missed. Have a look, then go on.')).toHaveCount(0);
 
