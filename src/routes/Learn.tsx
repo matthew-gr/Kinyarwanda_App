@@ -540,7 +540,7 @@ function CardArea({
             aria-expanded={stemOpen}
             onClick={() => setStemOf(stemOpen ? null : stemKey)}
           >
-            💡 About this word
+            💡 About this {item.kind === 'phrase' ? 'phrase' : 'word'}
           </button>
         ) : null}
         {!isMyWord(item) ? <AudioCheck form={form} /> : null}

@@ -6,6 +6,12 @@
 // AI DRAFT, by Claude, starting with the most common words (decision 219); the three marked
 // "learner" are the learner's own examples. Shown under About this word, and after a miss.
 
+import { PART_1 } from './bridges/part-1';
+import { PART_2 } from './bridges/part-2';
+import { PART_3 } from './bridges/part-3';
+import { PART_4 } from './bridges/part-4';
+import { PART_5 } from './bridges/part-5';
+
 export interface Bridge {
   /** The word split where its stem starts, as the sentence uses it: "in-zu". */
   show: string;
@@ -13,8 +19,8 @@ export interface Bridge {
   de?: string;
 }
 
-/** By the word's dictionary form. */
-export const BRIDGES: Readonly<Record<string, Bridge>> = {
+/** The first hundred, by the word's dictionary form; the rest are in bridges/ (decision 222). */
+const FIRST: Readonly<Record<string, Bridge>> = {
   muraho: { show: 'muraho', en: 'Moor a hoe and say hello.', de: 'Mura, ho! So grüßt man: Hallo.' },
   murakoze: { show: 'murakoze', en: 'More a coat, sir? Thank you!', de: 'Mehr Rakete? Danke!' },
   yego: { show: 'yego', en: 'Yay, go! Yes!', de: 'Ja, geh, Go! Ja!' },
@@ -156,4 +162,14 @@ export const BRIDGES: Readonly<Record<string, Bridge>> = {
     en: 'In Jana, my cow, is a calf.',
     de: 'In Jana, meiner Kuh, ist ein Kalb.',
   },
+};
+
+/** Every bridge, by the word's or phrase's dictionary form. */
+export const BRIDGES: Readonly<Record<string, Bridge>> = {
+  ...PART_1,
+  ...PART_2,
+  ...PART_3,
+  ...PART_4,
+  ...PART_5,
+  ...FIRST,
 };

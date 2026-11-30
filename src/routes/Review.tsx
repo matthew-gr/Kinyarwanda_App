@@ -543,7 +543,7 @@ function ReviewCardArea({
             aria-expanded={stemOpen}
             onClick={() => setStemOf(stemOpen ? null : card.cardViewId)}
           >
-            💡 About this word
+            💡 About this {item.kind === 'phrase' ? 'phrase' : 'word'}
           </button>
         ) : null}
         {item.source !== 'learner' ? <AudioCheck form={form} /> : null}

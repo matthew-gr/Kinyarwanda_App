@@ -4,11 +4,13 @@ import { BRIDGES } from './bridges';
 import { FAMILIES, HINTS } from './hints';
 
 const words = new Set(bundledItems.filter((i) => i.kind === 'word').map((i) => i.base));
+/** Bridges also cover phrases (decision 222). */
+const entries = new Set(bundledItems.filter((i) => !i.retired).map((i) => i.base));
 
 describe('memory hints and word families (decision 211)', () => {
   it('name only words in the course', () => {
     expect(Object.keys(HINTS).filter((b) => !words.has(b))).toEqual([]);
-    expect(Object.keys(BRIDGES).filter((b) => !words.has(b))).toEqual([]);
+    expect(Object.keys(BRIDGES).filter((b) => !entries.has(b))).toEqual([]);
     expect(FAMILIES.flatMap((f) => f.words).filter((b) => !words.has(b))).toEqual([]);
   });
 
