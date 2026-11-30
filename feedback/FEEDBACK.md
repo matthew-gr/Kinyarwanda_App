@@ -273,3 +273,8 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Remove this hint: "No other word in the course is known to share this stem with a related meaning."
 >
 > In the list of similar words, also include the plural of nouns.
+
+### 2026-11-30 09:25 UTC · Review · 0.24.0+04bd85f
+<!-- feedback:5d274e5b-b73d-45ba-88dc-ce22d2546032 -->
+
+> For each word in the lists of similar words, add a button that I can click if I confused the current word with this one. If that happens, review these words in the exercise for distinguishing similar words.
