@@ -301,3 +301,12 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:187d0dd7-540f-4df1-90c9-7b82eb6c67b7 -->
 
 > If possible, add information about the word's etymology to the hints. For example, I am wondering whether the word byoroshye has anything in common with another word or if it is just a random sequence of letters. Anything that helps to understand its structure and meaning by looking at it would be helpful the hint for any word.
+
+### 2026-11-30 10:36 UTC · General · 0.27.0+df1ed2b
+<!-- feedback:500dbea4-4cbb-44c0-b64e-537cebafb169 -->
+
+> Calculate the average quality of the hints for each language. Then increase the average quality as much as you can. Save the initial and resulting qualities in the changelog.
+>
+> Make the part for confusing words expandable. Show only one line per default that the user can expand when they confused the word to clean up the UI.
+>
+> Correct this: -ara- = a long time ago; -a- = recently
