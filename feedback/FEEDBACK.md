@@ -296,3 +296,8 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Add a text box to let the user enter their own mnemonic bridge. If they enter one, this will show up instead of the preset ones.
 >
 > Evaluate the quality of the mnemonic bridges. In debug mode, show this quality next to the mnemoic bridge right next to it wherever it shows up.
+
+### 2026-11-30 10:17 UTC · General · 0.26.0+98ca564
+<!-- feedback:187d0dd7-540f-4df1-90c9-7b82eb6c67b7 -->
+
+> If possible, add information about the word's etymology to the hints. For example, I am wondering whether the word byoroshye has anything in common with another word or if it is just a random sequence of letters. Anything that helps to understand its structure and meaning by looking at it would be helpful the hint for any word.
