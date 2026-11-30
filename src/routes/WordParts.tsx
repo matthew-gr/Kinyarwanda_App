@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getHintLanguages, onHintLanguages } from '../data/hintLanguages';
-import { addConfusion, isConfused, onConfusions } from '../data/confusions';
+import { addConfusion, confusionsVersion, isConfused, onConfusions } from '../data/confusions';
 import { bridgeQuality } from '../data/bridgeQuality';
 import { getOwnBridge, MAX_OWN_BRIDGE, onOwnBridges, setOwnBridge } from '../data/ownBridges';
 import { findByMeaning, loadWordNotes, type LookAlike, type WordNotes } from '../data/stems';
@@ -69,6 +69,7 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
   const [notes, setNotes] = useState<WordNotes | null>(null);
   const langs = useSyncExternalStore(onHintLanguages, getHintLanguages);
   const own = useSyncExternalStore(onOwnBridges, () => getOwnBridge(item.id));
+  useSyncExternalStore(onConfusions, confusionsVersion);
   const debug = useDebugMode();
   useEffect(() => {
     let alive = true;
@@ -142,7 +143,7 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
         </summary>
         {notes && notes.lookAlikes.length > 0 ? (
           <ul className="look-alikes">
-            {notes.lookAlikes.map((w) => (
+            {chosen(item, notes.lookAlikes).map((w) => (
               <LookAlikeLine key={w.itemId} item={item} word={w} />
             ))}
           </ul>
@@ -234,6 +235,15 @@ function OwnBridge({ item, own }: { item: Item; own: string | undefined }) {
   );
 }
 
+/**
+ * Once the learner has said which word they mixed this one up with, only that word stays in the
+ * list (learner feedback of 30 November, decision 226): the others disappear.
+ */
+function chosen(item: Item, words: LookAlike[]): LookAlike[] {
+  const marked = words.filter((w) => isConfused(item.id, w.itemId));
+  return marked.length > 0 ? marked : words;
+}
+
 /** A look-alike or a search result, with a button to say it was confused with the card's word. */
 function LookAlikeLine({ item, word }: { item: Item; word: LookAlike }) {
   const marked = useSyncExternalStore(onConfusions, () => isConfused(item.id, word.itemId));
@@ -263,6 +273,7 @@ function LookAlikeLine({ item, word }: { item: Item; word: LookAlike }) {
  */
 function ConfusedSearch({ item }: { item: Item }) {
   const [query, setQuery] = useState('');
+  useSyncExternalStore(onConfusions, confusionsVersion);
   const [found, setFound] = useState<LookAlike[]>([]);
   useEffect(() => {
     let alive = true;
@@ -287,7 +298,7 @@ function ConfusedSearch({ item }: { item: Item }) {
       {query.trim().length >= 2 ? (
         found.length > 0 ? (
           <ul className="look-alikes">
-            {found.map((w) => (
+            {chosen(item, found).map((w) => (
               <LookAlikeLine key={w.itemId} item={item} word={w} />
             ))}
           </ul>

@@ -11,6 +11,11 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.28.1',
+    date: '2026-11-30',
+    changes: ['Once you pick the word you mixed up, the other words leave the list.'],
+  },
+  {
     version: '0.28.0',
     date: '2026-11-30',
     changes: [

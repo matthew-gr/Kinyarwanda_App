@@ -462,6 +462,8 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Don't confuse with** is folded into one line ("Don't confuse with abana, ahantu", or "Mixed it up with another word?"); tapping it shows the list and the search.
     - **Recording check.** Sounds right and Sounds wrong sit side by side. The separate "Re-record audio" button is gone: Sounds wrong already asks for a new recording, and the request's state still shows.
 
+226. **Only the word mixed up stays** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.28.1. Once a word under Don't confuse with, or found by its English, is marked "I mixed them up", the other words leave that list; only one is meant to be chosen. The pair is kept as before (decision 223).
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

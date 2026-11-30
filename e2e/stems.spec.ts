@@ -91,6 +91,11 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await panel.getByRole('searchbox', { name: 'Mixed it up with another word?' }).fill('salt');
   await panel.getByRole('button', { name: 'I mixed up umuntu and umunyu' }).click();
   await expect(panel).toContainText('mixed up, in Sound Pairs');
+  // Only the word chosen stays in the lists (decision 226).
+  for (const list of await panel.locator('.look-alikes').all()) {
+    await expect(list).not.toContainText('ahantu');
+    await expect(list).toContainText('umunyu');
+  }
   // The learner's own bridge stands in for the app's, until they remove it (decision 224).
   // Typed key by key: a space in a text box mustn't move on to the next card.
   await panel
