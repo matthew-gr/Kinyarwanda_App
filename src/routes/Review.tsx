@@ -28,6 +28,7 @@ import {
   waitInWords,
 } from './cardText';
 import { FreezeLine } from './FreezeLine';
+import { playBridgeAudio } from '../data/bridgeAudio';
 import { hasWordNotes } from '../data/stems';
 import { WordNotesPanel, WordParts } from './WordParts';
 import { RoundWall } from './RoundWall';
@@ -177,6 +178,8 @@ export function Review() {
       }
       if (!out.counted || !out.schedule) return;
       if (hold) setHeld({ card, view: before });
+      // The learner's spoken bridge plays by itself after a miss (decision 227).
+      if (result === 'missed') void playBridgeAudio(card.item.id);
       setUndoUntil(Date.now() + UNDO_WINDOW_MS);
       setNote({
         text: noteFor(result, out.schedule, Date.now()),

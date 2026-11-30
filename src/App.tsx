@@ -34,6 +34,7 @@ import { SpeedSpeaking } from './routes/SpeedSpeaking';
 import { Stories, StoryReader } from './routes/Stories';
 import { DebugDot } from './routes/DebugMode';
 import { BreakReminder } from './routes/BreakReminder';
+import { PractiseTracker } from './routes/PractiseTracker';
 import { Changelog } from './routes/Changelog';
 import { Placement } from './routes/Placement';
 import { StreakFreezeNotice } from './routes/StreakFreezeNotice';
@@ -86,9 +87,10 @@ export function App() {
     <>
       <UpdateBanner />
       <DebugDot />
-      <BreakReminder />
       <AccessGate>
         <BrowserRouter>
+          <BreakReminder />
+          <PractiseTracker />
           <Routes>
             <Route element={<TabsLayout />}>
               <Route index element={<Home />} />

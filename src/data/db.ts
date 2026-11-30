@@ -239,6 +239,14 @@ export interface Profile {
   dirty?: boolean;
 }
 
+/** The learner's own memory bridge for a word, spoken (decision 227). Kept on this device. */
+export interface BridgeAudioRow {
+  item_id: string;
+  blob: Blob;
+  /** When it was recorded, epoch milliseconds. */
+  at: number;
+}
+
 export class KinyaDb extends Dexie {
   items!: EntityTable<Item, 'id'>;
   item_forms!: EntityTable<ItemForm, 'id'>;
@@ -257,6 +265,7 @@ export class KinyaDb extends Dexie {
   my_words!: EntityTable<MyWordRow, 'id'>;
   my_word_media!: EntityTable<MyWordMediaRow, 'path'>;
   activity!: EntityTable<ActivityRow, 'key'>;
+  bridge_audio!: EntityTable<BridgeAudioRow, 'item_id'>;
 
   constructor(name = 'kinyarwanda') {
     super(name);
@@ -311,6 +320,8 @@ export class KinyaDb extends Dexie {
       my_word_media: 'path, word_id, uploaded, deleted',
       activity: 'key, day, dirty',
     });
+    // Decision 227: the learner's spoken memory bridges.
+    this.version(10).stores({ bridge_audio: 'item_id' });
   }
 }
 

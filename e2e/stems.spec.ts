@@ -132,3 +132,22 @@ test('The changelog opens at the top', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Version / }).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test('A round ends on its finish screen after a bridge is written for the last word', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('button.kn-practice', { hasText: 'Review' })).toContainText(
+    'Opens when you learn your first word',
+  );
+  await seedDue(page, ['umuntu', 'inzu'], ['umuntu', 'inzu']);
+  await page.goto('/review');
+  await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
+  await page.getByRole('button', { name: /I knew it/ }).click();
+  await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
+  await page.getByRole('button', { name: /I didn't/ }).click();
+  await page.getByRole('textbox', { name: 'Your own bridge' }).pressSequentially('My own one');
+  await page.getByRole('button', { name: 'Save bridge' }).click();
+  await page.keyboard.press(' ');
+  await expect(page.getByRole('heading', { name: 'Round done' })).toBeVisible();
+});

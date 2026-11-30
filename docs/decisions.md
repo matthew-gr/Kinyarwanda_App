@@ -464,6 +464,12 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
 
 226. **Only the word mixed up stays** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.28.1. Once a word under Don't confuse with, or found by its English, is marked "I mixed them up", the other words leave that list; only one is meant to be chosen. The pair is kept as before (decision 223).
 
+227. **What to do next, spoken bridges, and a break reminder that waits** (Jonathan, 30 November 2026; learner feedback of 30 November). Version 0.29.0.
+    - **Next on Home.** One module card has a ring and a badge, "Next · 12 due", and the carousel scrolls to it. The rule (`src/engine/recommend.ts`): Review while cards are due and a round can start; Learn until today's goal is met; Stories when one is due to be read again; then, among the exercises open now (`src/data/practised.ts` asks each drill's own opening rule), the one opened longest ago, those never opened first, in Home's order.  Which drills are open is worked out only when the first three have nothing waiting, and kept for 10 minutes, as it reads every word (it blocked taps for a moment when done on every Home visit). When each module was last opened is kept on this device, noted as its screen opens.
+    - **Spoken bridges.** Under "To remember it", "Or say your bridge" records up to 10 seconds with the same recorder as My words. The recording is kept on this device (IndexedDB, table `bridge_audio`, by item); like a typed bridge (decision 224) it shows instead of the app's bridges, and it plays by itself after a miss, in Review and Learn. Record again and Remove recording work as in My words.
+    - **The break reminder** (27 November) no longer appears in the middle of an exercise: on an exercise's screen it waits for its finish (or start) screen, checked every 3 seconds; elsewhere it shows as before.
+    - **A round that didn't finish** after a bridge was written for its last word could not be reproduced: in Review, with the bridge typed, saved before, or after About this word, and going on with Next, Space or Enter, the round ends on its finish screen. A test now covers it; if it happens again, the steps that lead to it would help.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

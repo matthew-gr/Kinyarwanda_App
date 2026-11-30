@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.29.0',
+    date: '2026-11-30',
+    changes: [
+      'Home marks what to do next: Review when cards are due, then Learn until today’s goal, then a story to read again, then the exercise you haven’t done for longest.',
+      'Say your memory bridge: record it under About this word. It shows instead of the app’s bridges and plays by itself when you miss the word.',
+      'The break reminder waits until you finish an exercise.',
+    ],
+  },
+  {
     version: '0.28.1',
     date: '2026-11-30',
     changes: ['Once you pick the word you mixed up, the other words leave the list.'],

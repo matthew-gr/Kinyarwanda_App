@@ -6,10 +6,18 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getHintLanguages, onHintLanguages } from '../data/hintLanguages';
 import { addConfusion, confusionsVersion, isConfused, onConfusions } from '../data/confusions';
 import { bridgeQuality } from '../data/bridgeQuality';
+import {
+  bridgeAudioVersion,
+  hasBridgeAudio,
+  loadBridgeAudio,
+  onBridgeAudio,
+  saveBridgeAudio,
+} from '../data/bridgeAudio';
 import { getOwnBridge, MAX_OWN_BRIDGE, onOwnBridges, setOwnBridge } from '../data/ownBridges';
 import { findByMeaning, loadWordNotes, type LookAlike, type WordNotes } from '../data/stems';
 import { CLASS_MEANINGS, type WordShape } from '../engine/morphology';
 import type { Item } from '../engine/types';
+import { Recorder } from './Recorder';
 import { useDebugMode } from './useDebugMode';
 
 export function WordParts({
@@ -70,6 +78,8 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
   const langs = useSyncExternalStore(onHintLanguages, getHintLanguages);
   const own = useSyncExternalStore(onOwnBridges, () => getOwnBridge(item.id));
   useSyncExternalStore(onConfusions, confusionsVersion);
+  useSyncExternalStore(onBridgeAudio, bridgeAudioVersion);
+  const spoken = hasBridgeAudio(item.id);
   const debug = useDebugMode();
   useEffect(() => {
     let alive = true;
@@ -81,7 +91,7 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
   const prefix = shape ? prefixOf(shape) : undefined;
   const hint = notes?.hint;
   // The learner's own bridge, when they wrote one, stands in for the app's (decision 224).
-  const bridge = own ? null : notes?.bridge;
+  const bridge = own || spoken ? null : notes?.bridge;
   const quality = debug && bridge ? bridgeQuality(item.base) : undefined;
   const rated = (text: string, score: number | undefined) =>
     score ? `${text} [quality ${score}/5]` : text;
@@ -160,6 +170,38 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
         </ul>
       ) : null}
       <OwnBridge item={item} own={own} />
+      <SpokenBridge item={item} />
+    </div>
+  );
+}
+
+/**
+ * The learner's bridge, recorded with the microphone (decision 227): like a typed one it shows
+ * instead of the app's bridges, and it plays by itself after a miss.
+ */
+function SpokenBridge({ item }: { item: Item }) {
+  useSyncExternalStore(onBridgeAudio, bridgeAudioVersion);
+  const has = hasBridgeAudio(item.id);
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let made: string | null = null;
+    if (has)
+      void loadBridgeAudio(item.id).then((blob) => {
+        if (!alive || !blob) return;
+        made = URL.createObjectURL(blob);
+        setUrl(made);
+      });
+    else setUrl(null);
+    return () => {
+      alive = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [item.id, has]);
+  return (
+    <div className="confused-search">
+      <p className="body-small-bold">{has ? 'Your bridge, spoken' : 'Or say your bridge'}</p>
+      <Recorder url={url} onChange={(blob) => void saveBridgeAudio(item.id, blob)} />
     </div>
   );
 }

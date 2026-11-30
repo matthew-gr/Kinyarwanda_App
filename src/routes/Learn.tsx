@@ -22,6 +22,7 @@ import type { AnswerResult, Deck } from '../engine/learn';
 import type { Item, ItemForm } from '../engine/types';
 import { placeLabel } from '../engine/vocabulary';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
+import { playBridgeAudio } from '../data/bridgeAudio';
 import { hasWordNotes } from '../data/stems';
 import { WordNotesPanel, WordParts } from './WordParts';
 import { audioCheckOf, audioChecksVersion, isAudioWrong, onAudioChecks } from '../data/audioChecks';
@@ -220,6 +221,8 @@ function LearnDeck({ deck }: { deck: Deck }) {
       const batch = shown !== null && recordLearnAnswer(result, shown, Date.now()) !== null;
       if (batch) setBatchDone(true);
       else if (hold) setHeld(before);
+      // The learner's spoken bridge plays by itself after a miss (decision 227).
+      if (result === 'missed' && view.item) void playBridgeAudio(view.item.id);
       setView(session.view());
     },
     [session, view, flippedKey],

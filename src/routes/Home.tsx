@@ -6,6 +6,8 @@ import { PracticeRow } from '../components/PracticeRow';
 import { ProgressBar } from '../components/ProgressBar';
 import { SectionHeader } from '../components/SectionHeader';
 import { recallOpen } from '../data/drills';
+import { lastPractised, openDrills } from '../data/practised';
+import { recommendNext } from '../engine/recommend';
 import { loadStories, storiesStatus } from '../data/stories';
 import { loadHomeStats, type HomeStats } from '../data/repo';
 import { OPEN_AT_IN_REVIEW } from '../engine/quickRecall';
@@ -104,6 +106,7 @@ export function Home() {
   const navigate = useNavigate();
   const [stats, setStats] = useState<HomeStats | null>(null);
   const [stories, setStories] = useState<StoriesInfo | null>(null);
+  const [drills, setDrills] = useState<string[] | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const version = useProgressVersion();
 
@@ -144,7 +147,34 @@ export function Home() {
   const learned = stats ? stats.words.learned + stats.phrases.learned : 0;
   const total = stats ? stats.words.total + stats.phrases.total : 0;
 
-  const modules: ModuleCard[] = [
+  // What to do next (decision 227), once everything it depends on is known. Which drills are
+  // open takes a while to work out, so it is only asked when Review, Learn and Stories have
+  // nothing waiting.
+  const input =
+    stats && stories
+      ? {
+          due,
+          roundOpen: stats.gate.open,
+          learnedToday: today,
+          dailyGoal: goal,
+          storiesDue: stories.due,
+          lastPractised: lastPractised(),
+        }
+      : null;
+  const first = input ? recommendNext({ ...input, openDrills: [] }) : null;
+  const needDrills = input !== null && first === null;
+  const recall = stats?.recall;
+  useEffect(() => {
+    if (!needDrills || !recall) return;
+    let alive = true;
+    void openDrills(recall).then((d) => alive && setDrills(d));
+    return () => {
+      alive = false;
+    };
+  }, [needDrills, recall]);
+  const next = first ?? (input && drills ? recommendNext({ ...input, openDrills: drills }) : null);
+
+  const cards: ModuleCard[] = [
     {
       title: 'Learn',
       description: 'New words and phrases, until each one sticks.',
@@ -220,6 +250,8 @@ export function Home() {
       onClick: () => navigate('/drills/elision'),
     },
   ];
+
+  const modules = cards.map((c) => (c.title === next?.title ? { ...c, next: next.why } : c));
 
   return (
     <div className="stack">
