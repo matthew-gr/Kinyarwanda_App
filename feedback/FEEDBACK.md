@@ -310,3 +310,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Make the part for confusing words expandable. Show only one line per default that the user can expand when they confused the word to clean up the UI.
 >
 > Correct this: -ara- = a long time ago; -a- = recently
+
+### 2026-11-30 10:57 UTC · General · 0.27.0+df1ed2b
+<!-- feedback:5ba91f3f-f73a-43e3-b34a-a9b3030baab8 -->
+
+> The English bridge for the word byiruko already recognizes that -iruk- means to run (which is what young people do). However, the similar words do not take this into account yet. Look for this kind of similar words and add them to the lists, even if they seem far fetched, as long as they make sense.
+>
+> Remove the button for "re-request recording" because it is redundant. Place the button for "Sounds right" and "Sounds wrong" right next to each other.
