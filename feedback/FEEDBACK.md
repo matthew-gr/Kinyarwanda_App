@@ -236,3 +236,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:added-by-request-2026-11-27-hint-list -->
 
 > In debug mode, there should be a list accessible of the currently present mnemonic bridges and hints for each word.
+
+### 2026-11-30 08:14 UTC · General · 0.21.0+a90451f
+<!-- feedback:8e50e8b5-5b5e-4c60-b589-80cd359076bb -->
+
+> Add an elision exercise.
+>
+> In the conversation training, add a proverb and an evangelist mode.
