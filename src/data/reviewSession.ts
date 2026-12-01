@@ -128,7 +128,13 @@ export class ReviewSession {
     this.d = deps.db;
   }
 
-  static async open(deps: { rng?: Rng; clock?: Clock; db?: KinyaDb } = {}): Promise<ReviewSession> {
+  /**
+   * `keepFinishedRound` is for reading the session again during the same visit, after a sync or
+   * a course update: a round that just ended keeps its finish screen (decision 230).
+   */
+  static async open(
+    deps: { rng?: Rng; clock?: Clock; db?: KinyaDb; keepFinishedRound?: boolean } = {},
+  ): Promise<ReviewSession> {
     const d = deps.db ?? db;
     const [{ reviews, items, forms, session }, profile] = await Promise.all([
       loadReview(d),
@@ -141,7 +147,7 @@ export class ReviewSession {
     });
     s.pace = await loadReviewPace(s.clock.now(), d);
     // A round finished on an earlier visit is over: coming back starts a new one.
-    if (s.session.round && s.remaining(s.clock.now()).length === 0) {
+    if (!deps.keepFinishedRound && s.session.round && s.remaining(s.clock.now()).length === 0) {
       s.session = { ...s.session, round: null };
     }
     await s.advance();

@@ -62,11 +62,15 @@ export function Review() {
   // Bumped as each answer starts and ends.
   const actions = useRef(0);
 
+  // The first read of this visit; later ones follow a sync or a course update (decision 230).
+  const opened = useRef(false);
   useEffect(() => {
     let alive = true;
+    const keepFinishedRound = opened.current;
+    opened.current = true;
     const open = () => {
       const at = actions.current;
-      void ReviewSession.open().then((s) => {
+      void ReviewSession.open({ keepFinishedRound }).then((s) => {
         if (!alive) return;
         // A sync can land mid-answer. A session read while an answer was saving would show the
         // answered card again, and answering it twice fails, so it is read again after.

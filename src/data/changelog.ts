@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.30.2',
+    date: '2026-12-01',
+    changes: [
+      'Fixed: a Review round sometimes skipped its finish screen, when a course update arrived just as it ended, for example while you wrote a bridge for its last word.',
+    ],
+  },
+  {
     version: '0.30.1',
     date: '2026-11-30',
     changes: [

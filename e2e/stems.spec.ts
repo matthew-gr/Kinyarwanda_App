@@ -89,7 +89,7 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await expect(panel.getByRole('searchbox')).toBeHidden();
   await panel.getByText(/^Don’t confuse with ahantu/).click();
   await panel.getByRole('searchbox', { name: 'Mixed it up with another word?' }).fill('salt');
-  await panel.getByRole('button', { name: 'I mixed up umuntu and umunyu' }).click();
+  await panel.getByRole('button', { name: 'I mixed up umuntu and umunyu' }).first().click();
   await expect(panel).toContainText('mixed up, in Sound Pairs');
   // Only the word chosen stays in the lists (decision 226).
   for (const list of await panel.locator('.look-alikes').all()) {

@@ -480,6 +480,11 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Play under a spoken bridge** (decision 227) kept the address of the first recording, so after Record again it played the old one. The panel now loads the recording again with every new one. (The bridge after a miss already played the latest.)
     - **Numbers.** Fix recordings (decision 228) lists the number drills' recordings under "Numbers", by level; the same editor cuts them, and saving points the number phrase at the cut (admins may already change numbers). Numbers have no right or wrong marks, so they are listed apart from the words.
 
+230. **A round keeps its finish screen through a course update** (Jonathan, 1 December 2026; learner feedback of 30 November, and CI). Version 0.30.2.
+    - **The bug.** A course download or a sync that changes something tells the screens progress has changed, and Review reads its session again. A fresh read drops a round that has ended ("coming back starts a new one"), so when one landed while the round's last card was held, or on its finish screen, the finish screen never came. Writing or recording a bridge for the last word takes long enough for one to land, which is how it was found; CI, which downloads the live course during the tests, hit it too.
+    - **The fix.** Reads after the first one of a visit keep a round that has ended (`ReviewSession.open({ keepFinishedRound })`); only a new visit to Review starts a new round, as before. A test lands a course update while the last card is held.
+    - **Tests and the live course.** Locally the test browser can't reach the server, so the tests ran on the course built into the app; on CI they also download the live one. A test that assumed the built-in course was made independent of it.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.
