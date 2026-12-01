@@ -34,9 +34,12 @@ export const SESSION_QUESTIONS = 10;
 /** Families with a learned word the drill needs before it opens. */
 export const MIN_FAMILIES = 5;
 
-/** Families the drill can ask about: a learned word, and another word to find. */
+/**
+ * Families the drill can ask about: two learned words, one shown and one to find. Only words the
+ * learner knows are used (learner feedback of 1 December, decision 241).
+ */
 export const usableFamilies = (families: readonly WordFamily[]) =>
-  families.filter((f) => f.words.length >= 2 && f.words.some((w) => w.learned));
+  families.filter((f) => f.words.filter((w) => w.learned).length >= 2);
 
 /**
  * Whether a word might belong to the family after all: its stem starts with a family stem's
@@ -68,16 +71,17 @@ function question(family: WordFamily, all: readonly FamilyWord[], rng: Rng): Fam
     family.words.filter((w) => w.learned),
     rng,
   );
-  const rest = family.words.filter((w) => w !== target);
-  const learnedRest = rest.filter((w) => w.learned);
-  const answer = pickOne(learnedRest.length > 0 ? learnedRest : rest, rng);
+  const answer = pickOne(
+    family.words.filter((w) => w !== target && w.learned),
+    rng,
+  );
   const inFamily = new Set(family.words.map((w) => w.base));
   const stems = family.words.flatMap((w) => (w.stem ? [w.stem] : []));
   // Best look-alikes first, in a random order within each level.
-  const wrong = shuffle(
-    all.filter((w) => !inFamily.has(w.base) && !mightBelong(w, stems)),
-    rng,
-  )
+  const outside = all.filter((w) => !inFamily.has(w.base) && !mightBelong(w, stems));
+  // The wrong options are known words too, as long as there are enough of them.
+  const known = outside.filter((w) => w.learned);
+  const wrong = shuffle(known.length >= 3 ? known : outside, rng)
     .map((w) => ({ w, score: likeness(w, stems) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)

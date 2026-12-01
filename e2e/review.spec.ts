@@ -317,10 +317,10 @@ test('A recording confirmed as right turns the play button green', async ({ page
   await giveAudio(page);
   await page.reload();
   await reviewRow(page).click();
-  await expect(page.locator('.kn-flash-speak-unchecked').first()).toBeVisible();
+  await expect(page.locator('.kn-flash-speak-unchecked:visible').first()).toBeVisible();
   await page.getByRole('button', { name: 'Sounds right' }).click();
   await expect(page.getByText('✓ You confirmed this recording.')).toBeVisible();
-  await expect(page.locator('.kn-flash-speak-ok').first()).toBeVisible();
+  await expect(page.locator('.kn-flash-speak-ok:visible').first()).toBeVisible();
   // Kept on this device.
   await page.reload();
   await expect(page.getByText('✓ You confirmed this recording.')).toBeVisible();
@@ -331,9 +331,9 @@ test('A recording confirmed as right turns the play button green', async ({ page
   await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
   await page.getByRole('button', { name: 'Sounds wrong' }).click();
   await expect(page.getByText('✗ You marked this recording wrong.')).toBeVisible();
-  await expect(page.locator('.kn-flash-speak-wrong').first()).toBeVisible();
+  await expect(page.locator('.kn-flash-speak-wrong:visible').first()).toBeVisible();
   await page.reload();
-  await expect(page.locator('.kn-flash-speak-wrong').first()).toBeVisible();
+  await expect(page.locator('.kn-flash-speak-wrong:visible').first()).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(0);
   // Tapping it still plays it.
   await page.getByRole('button', { name: 'Play pronunciation' }).first().click();

@@ -90,6 +90,11 @@ export function playAudio(path: string): void {
   });
 }
 
+/** Stops whatever the shared player is playing (decision 241: a new prompt silences the last). */
+export function stopAudio(): void {
+  if (shared && !shared.paused) shared.pause();
+}
+
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
 /** A wait to a tenth of a day from a day up ("3.4 days"), for FSRS's own waits (decision 206). */

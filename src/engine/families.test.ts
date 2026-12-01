@@ -37,8 +37,16 @@ const FAMILIES = [
 ];
 
 describe('Word Families (decision 213)', () => {
-  it('asks only about families with a learned word', () => {
+  it('asks only about families with two learned words (decision 241)', () => {
+    // gukina's family has two learned (gukina, umukinnyi); gusoma's two; umwana's none.
     expect(usableFamilies(FAMILIES)).toHaveLength(2);
+    expect(usableFamilies([family('gukina', 'umukino')])).toHaveLength(0);
+  });
+
+  it('uses only known words, the answer and the wrong options alike', () => {
+    for (let seed = 1; seed < 30; seed++)
+      for (const q of buildFamilySession(FAMILIES, ALL, createSeededRng(seed)))
+        expect(q.options.every((o) => o.learned)).toBe(true);
   });
 
   it('asks about a learned word, with one family member and look-alikes from outside it', () => {

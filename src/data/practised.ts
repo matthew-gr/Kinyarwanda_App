@@ -104,16 +104,22 @@ async function findOpenDrills(recall: RecallStatus, learned: number): Promise<st
     loadElisionNouns(),
   ]);
   const usable = usablePairs(pairs);
-  return [
-    ['Conversations', !wordGate('Conversations', learned)],
-    ['Verb Builder', !wordGate('Verb Builder', learned)],
-    ['Speed Speaking', drillsOpen(numbers)],
-    ['Number Listening', drillsOpen(numbers)],
-    ['Quick Recall', recallOpen(recall)],
-    ['Sound Pairs', usable.length >= MIN_PAIRS || usable.some((p) => p.confused)],
-    ['Noun Classes', classes.length >= CLASS_NOUNS],
-    ['Word Families', usableFamilies(families.families).length >= MIN_FAMILIES],
-    ['Elision', elision.length >= ELISION_NOUNS],
-    ['Nyamirambo Walk', !wordGate('Nyamirambo Walk', learned)],
-  ].flatMap(([t, open]) => (open ? [t as string] : []));
+  return (
+    (
+      [
+        ['Conversations', true],
+        ['Verb Builder', true],
+        ['Speed Speaking', drillsOpen(numbers)],
+        ['Number Listening', drillsOpen(numbers)],
+        ['Quick Recall', recallOpen(recall)],
+        ['Sound Pairs', usable.length >= MIN_PAIRS || usable.some((p) => p.confused)],
+        ['Noun Classes', classes.length >= CLASS_NOUNS],
+        ['Word Families', usableFamilies(families.families).length >= MIN_FAMILIES],
+        ['Elision', elision.length >= ELISION_NOUNS],
+        ['Nyamirambo Walk', true],
+      ] as [string, boolean][]
+    )
+      // Each also waits for its number of words (decision 242).
+      .flatMap(([t, open]) => (open && !wordGate(t, learned) ? [t] : []))
+  );
 }

@@ -10,6 +10,7 @@ import { familyOf, HINTS, type WordHint } from './hints';
 import { loadOrigins } from './origins';
 
 export interface FamilyWord {
+  itemId: string;
   base: string;
   en: string;
   learned: boolean;
@@ -98,7 +99,7 @@ export async function loadWordNotes(item: Item, d: KinyaDb = db): Promise<WordNo
   return {
     family: familyWords.flatMap((b) => {
       const i = byBase.get(b);
-      return i ? [{ base: b, en: i.en, learned: learned.has(i.id) }] : [];
+      return i ? [{ itemId: i.id, base: b, en: i.en, learned: learned.has(i.id) }] : [];
     }),
     familyNote: family?.note ?? null,
     hint: HINTS[item.base] ?? null,

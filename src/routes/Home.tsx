@@ -348,9 +348,9 @@ export function Home() {
           <p className="body-bold">Welcome! Start with Learn.</p>
           <p>
             Learn ten new words a day; Review brings them back just before you would forget them.
-            The other exercises open one after another as you learn: Conversations at 10 words, the
-            Verb Builder at 25, the Nyamirambo Walk at 50 and Stories at 100. Home marks what to do
-            next.
+            The other exercises open one after another as you learn, no more than three in each
+            hundred words: Conversations at 50 words, Stories at 100, the Verb Builder at 150, up to
+            the Nyamirambo Walk at 600. Home marks what to do next.
           </p>
         </section>
       ) : null}

@@ -122,7 +122,7 @@ test('Quick Recall opens at 20 in Review, runs a session and leaves Review alone
   const card = page.getByRole('list', { name: 'Modules' }).getByRole('button', {
     name: /^Quick Recall/,
   });
-  await expect(card).toContainText('0 of 20 in Review');
+  await expect(card).toContainText('Opens at 250 words learned (0 so far)');
 
   // 20 in Review, but none well known yet: still closed.
   await putInReview(page, 20, 1);
@@ -214,7 +214,7 @@ test('Quick Recall counts a right answer in time as the review of a word due tod
   // The course is loaded before words are put in Review.
   await expect(
     page.getByRole('list', { name: 'Modules' }).getByRole('button', { name: /^Quick Recall/ }),
-  ).toContainText('0 of 20 in Review');
+  ).toContainText('Opens at 250 words learned (0 so far)');
   // 20 well-known words, all due a minute ago.
   await putInReview(page, 20, 3, -60_000);
   await page.goto('/drills/recall');

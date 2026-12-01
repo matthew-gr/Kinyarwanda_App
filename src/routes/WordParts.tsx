@@ -2,7 +2,7 @@
 // a noun's class prefix in its class's colour, and the stem underlined, to tap for the words
 // that share it and what the prefix says.
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { getHintLanguages, onHintLanguages } from '../data/hintLanguages';
 import { addConfusion, confusionsVersion, isConfused, onConfusions } from '../data/confusions';
 import { bridgeQuality } from '../data/bridgeQuality';
@@ -73,7 +73,34 @@ const prefixOf = (shape: WordShape) => shape.parts.find((p) => p.role === 'prefi
  * Under the card once its stem or Hints is tapped (decisions 208 and 211): what the prefix is,
  * the other words of its family, and memory hints, in Swahili, German and French too when chosen.
  */
+/**
+ * The word marked as mixed up with this card's, this time it is shown (decision 241): one per
+ * card, so once marked, the other words lose their button.
+ */
+const MixedUp = createContext<{ marked: string | null; mark: (id: string) => void }>({
+  marked: null,
+  mark: () => undefined,
+});
+
 export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape | null }) {
+  const [marked, setMarked] = useState<string | null>(null);
+  return (
+    <MixedUp.Provider
+      value={{
+        marked,
+        mark: (id) => {
+          addConfusion(item.id, id);
+          setMarked(id);
+        },
+      }}
+    >
+      <WordNotesBody item={item} shape={shape} />
+    </MixedUp.Provider>
+  );
+}
+
+function WordNotesBody({ item, shape }: { item: Item; shape: WordShape | null }) {
+  const { marked } = useContext(MixedUp);
   const [notes, setNotes] = useState<WordNotes | null>(null);
   const langs = useSyncExternalStore(onHintLanguages, getHintLanguages);
   const own = useSyncExternalStore(onOwnBridges, () => getOwnBridge(item.id));
@@ -134,11 +161,13 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
         <>
           <p className="body-small-bold">Same family</p>
           <ul>
+            {/* Family words can be mixed up too (decision 241). */}
             {notes.family.map((w) => (
-              <li key={w.base}>
-                <span lang="rw">{w.base}</span>: {w.en}
-                {w.learned ? <span className="family-learned"> ✓ learned</span> : null}
-              </li>
+              <LookAlikeLine
+                key={w.base}
+                item={item}
+                word={{ itemId: w.itemId, text: w.base, en: w.en, learned: w.learned }}
+              />
             ))}
           </ul>
           {notes.familyNote ? <p>{notes.familyNote}</p> : null}
@@ -153,7 +182,7 @@ export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape |
         </summary>
         {notes && notes.lookAlikes.length > 0 ? (
           <ul className="look-alikes">
-            {chosen(item, notes.lookAlikes).map((w) => (
+            {chosen(marked, notes.lookAlikes).map((w) => (
               <LookAlikeLine key={w.itemId} item={item} word={w} />
             ))}
           </ul>
@@ -282,29 +311,32 @@ function OwnBridge({ item, own }: { item: Item; own: string | undefined }) {
  * Once the learner has said which word they mixed this one up with, only that word stays in the
  * list (learner feedback of 30 November, decision 226): the others disappear.
  */
-function chosen(item: Item, words: LookAlike[]): LookAlike[] {
-  const marked = words.filter((w) => isConfused(item.id, w.itemId));
-  return marked.length > 0 ? marked : words;
+function chosen(marked: string | null, words: LookAlike[]): LookAlike[] {
+  return marked ? words.filter((w) => w.itemId === marked) : words;
 }
 
 /** A look-alike or a search result, with a button to say it was confused with the card's word. */
 function LookAlikeLine({ item, word }: { item: Item; word: LookAlike }) {
-  const marked = useSyncExternalStore(onConfusions, () => isConfused(item.id, word.itemId));
+  const { marked, mark } = useContext(MixedUp);
+  const before = useSyncExternalStore(onConfusions, () => isConfused(item.id, word.itemId));
   return (
     <li>
       <span lang="rw">{word.text}</span>: {word.en}
       {word.learned ? <span className="family-learned"> ✓ learned</span> : null}{' '}
-      {marked ? (
+      {marked === word.itemId ? (
         <span className="body-small look-alike-marked">· mixed up, in Sound Pairs</span>
-      ) : (
-        <button
-          type="button"
-          className="report-link body-small"
-          aria-label={`I mixed up ${item.base} and ${word.text}`}
-          onClick={() => addConfusion(item.id, word.itemId)}
-        >
-          I mixed them up
-        </button>
+      ) : marked ? null : (
+        <>
+          {before ? <span className="body-small look-alike-marked">· mixed up before </span> : null}
+          <button
+            type="button"
+            className="report-link body-small"
+            aria-label={`I mixed up ${item.base} and ${word.text}`}
+            onClick={() => mark(word.itemId)}
+          >
+            I mixed them up
+          </button>
+        </>
       )}
     </li>
   );
@@ -315,6 +347,7 @@ function LookAlikeLine({ item, word }: { item: Item; word: LookAlike }) {
  * Pairs asks about them (decision 223; learner feedback of 30 November).
  */
 function ConfusedSearch({ item }: { item: Item }) {
+  const { marked } = useContext(MixedUp);
   const [query, setQuery] = useState('');
   useSyncExternalStore(onConfusions, confusionsVersion);
   const [found, setFound] = useState<LookAlike[]>([]);
@@ -341,7 +374,7 @@ function ConfusedSearch({ item }: { item: Item }) {
       {query.trim().length >= 2 ? (
         found.length > 0 ? (
           <ul className="look-alikes">
-            {chosen(item, found).map((w) => (
+            {chosen(marked, found).map((w) => (
               <LookAlikeLine key={w.itemId} item={item} word={w} />
             ))}
           </ul>

@@ -88,6 +88,10 @@
     "how": "ibuye, stone + rya-garagaye, that has shown itself + nti-ri-ba, no longer + ri-kishe, breaks (kwica) + isuka, hoe.",
     "related": ["ibuye", "isuka", "ku mugaragaro"]
   },
+  "Iby’ejo bibara ab’ejo.": {
+    "how": "iby’ejo, the things of tomorrow (ejo) + bibara, are told (kubara, to count, to tell) + ab’ejo, by those of tomorrow.",
+    "related": ["ejo", "kubara"]
+  },
   "Icyongereza": {
     "how": "Icy- (iki-, class 7, languages, before a vowel) + -ongereza, from Swahili Kiingereza, English."
   },
@@ -420,6 +424,10 @@
   "Ubugande": {
     "how": "ubu- marks a country or land (class 14) + -gande, the Ganda people (as in Buganda): the land of the Ganda, Uganda."
   },
+  "Ubumwe bugira imbaraga.": {
+    "how": "ubumwe, unity (ubu- + -mwe, one) + bugira, has (it has) + imbaraga, strength.",
+    "related": ["ubumwe", "imbaraga"]
+  },
   "Ubunani": {
     "how": "From French bonne année, Happy New Year, reshaped as an ubu- (class 14) noun."
   },
@@ -527,6 +535,10 @@
   "Uwanga kumva ntiyanga kubona.": {
     "how": "uwanga, one who refuses (kwanga) + kumva, to listen + nti-y-anga, doesn't refuse + kubona, to see.",
     "related": ["kwanga", "kumva", "kubona"]
+  },
+  "Uwiteze imvura ntiyicwa n’inyota.": {
+    "how": "uwiteze, the one who waits for (kwitega) + imvura, rain + ntiyicwa, is not killed (from kwica, to kill: not, passive) + n’inyota, by thirst.",
+    "related": ["kwitega", "imvura", "inyota"]
   },
   "Uyu ni inshuti yanjye": {
     "how": "uyu, this (person) + ni, is + inshuti, friend + yanjye, my (class 9 form, agreeing with inshuti).",

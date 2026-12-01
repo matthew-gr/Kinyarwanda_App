@@ -22,7 +22,7 @@ import {
 import { createAppRng } from '../engine/random';
 import { createCountdown, markCard, type CountdownState } from '../engine/speedSpeaking';
 import type { NumberPhrase } from '../engine/types';
-import { playAudio } from './cardText';
+import { playAudio, stopAudio } from './cardText';
 import { DrillHeader, DrillLocked, DrillStart } from './DrillParts';
 import { secondsText, useNow } from './drillTime';
 import { nounPicture } from './numberPictures';
@@ -176,6 +176,9 @@ function Card({
   useEffect(() => {
     if (!revealed && left === 0) onReveal();
   }, [revealed, left, onReveal]);
+
+  // A new prompt silences the last answer's recording, which would confuse the next answer.
+  useEffect(() => stopAudio(), [card]);
 
   // The answer plays as it appears.
   useEffect(() => {

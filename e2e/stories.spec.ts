@@ -136,7 +136,7 @@ test('Stories open at 100 words; a story reads, explains words, asks questions a
   const card = page.getByRole('list', { name: 'Modules' }).getByRole('button', {
     name: /^Stories/,
   });
-  await expect(card).toContainText('0 of 100 words learned');
+  await expect(card).toContainText('Opens at 100 words learned (0 so far)');
   await card.click();
   await expect(page.getByRole('heading', { name: 'Stories open at 100 words' })).toBeVisible();
 
@@ -282,7 +282,7 @@ test('Translate a text: limits, the cost question, and reading the translation',
   await page.goto('/');
   await expect(
     page.getByRole('list', { name: 'Modules' }).getByRole('button', { name: /^Stories/ }),
-  ).toContainText('0 of 100 words learned');
+  ).toContainText('Opens at 100 words learned (0 so far)');
   await learnHundredWords(page);
   await page.goto('/stories');
 

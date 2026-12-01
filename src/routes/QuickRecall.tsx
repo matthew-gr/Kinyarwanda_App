@@ -72,6 +72,7 @@ export function QuickRecall() {
   const [scores, setScores] = useState<DrillScore[]>([]);
   const [pool, setPool] = useState<RecallPool | null>(null);
   const [phase, setPhase] = useState<Phase>({ type: 'levels' });
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -93,8 +94,18 @@ export function QuickRecall() {
 
   const start = useCallback(
     async (level: number) => {
-      const p = await loadRecallPool();
-      if (p.prompts.length === 0) return;
+      const all = await loadRecallPool();
+      // By ear (level 2): only words with a recording confirmed as right (decision 241).
+      const p = level === 2 ? { ...all, prompts: all.prompts.filter((x) => x.audio_path) } : all;
+      if (p.prompts.length === 0) {
+        setNotice(
+          level === 2
+            ? 'By ear needs words whose recording you marked as right: tap Sounds right under a card in Review.'
+            : 'No words to ask about yet.',
+        );
+        return;
+      }
+      setNotice('');
       setPool(p);
       setPhase({
         type: 'question',
@@ -173,7 +184,14 @@ export function QuickRecall() {
       {!status ? null : !recallOpen(status) ? (
         <RecallLocked status={status} />
       ) : phase.type === 'levels' ? (
-        <LevelList scores={scores} onPick={(level) => void start(level)} />
+        <>
+          <LevelList scores={scores} onPick={(level) => void start(level)} />
+          {notice ? (
+            <p className="body-small" role="status">
+              {notice}
+            </p>
+          ) : null}
+        </>
       ) : phase.type === 'done' ? (
         <Results
           phase={phase}

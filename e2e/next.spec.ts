@@ -11,7 +11,7 @@ test('Home marks the module to do next', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Welcome' })).toContainText('Start with Learn');
   const modules = page.getByRole('list', { name: 'Modules' });
   await expect(modules.getByRole('button', { name: /^Conversations/ })).toContainText(
-    '🔒 Opens at 10 words learned (0 so far)',
+    '🔒 Opens at 50 words learned (0 so far)',
   );
   await expect(modules.getByRole('button', { name: /^Review/ })).toContainText(
     '🔒 Opens with your first word learned',

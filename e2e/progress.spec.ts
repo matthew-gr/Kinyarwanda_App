@@ -57,7 +57,8 @@ test('Home, History and Profile show progress from learning, and the goal can ch
   await expect(badges.getByRole('listitem')).toHaveCount(6);
   await expect(badges.getByRole('listitem').first()).toContainText('9 to go');
 
-  await page.getByLabel(/Daily goal/).selectOption('5');
+  await page.getByLabel(/Daily goal/).fill('5');
+  await page.getByLabel(/Daily goal/).press('Enter');
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByText('1 of 5 new items learned today')).toBeVisible();
 });

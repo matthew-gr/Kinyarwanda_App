@@ -2,6 +2,7 @@
 // sessions with their personal bests. A finished session is saved on this device first and
 // uploads on the next sync.
 
+import { isAudioOk } from './audioChecks';
 import { personalBest, type DrillKind, type DrillScore } from '../engine/drill';
 import { MIX_LEVEL, openListeningLevels } from '../engine/numberListening';
 import {
@@ -125,7 +126,9 @@ async function coursePrompts(d: KinyaDb): Promise<RecallPrompt[]> {
         kind: i.kind,
         text: f?.text ?? i.base,
         en: i.en,
-        audio_path: f?.audio_path ?? null,
+        // Only a recording the learner confirmed as right is played (decision 241): one not
+        // heard yet, or marked wrong, could teach the wrong sound.
+        audio_path: f && isAudioOk(f.id) ? f.audio_path : null,
       };
     }),
   ];

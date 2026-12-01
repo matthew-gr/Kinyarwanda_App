@@ -17,8 +17,8 @@ test('Verb Builder: opening screen, guided rounds, a free round, and a reload', 
   await page.goto('/');
   const card = page.getByRole('listitem').filter({ hasText: 'Verb Builder' });
   // A first visit stores the whole course before Home can count it. The Verb Builder opens at
-  // 25 words (decision 240), but can be looked at before.
-  await expect(card).toContainText('Opens at 25 words learned', { timeout: 20_000 });
+  // 150 words (decision 242), but can be looked at before.
+  await expect(card).toContainText('Opens at 150 words learned', { timeout: 20_000 });
   await card.getByRole('button').click();
   await expect(page).toHaveURL(/\/verbs$/);
 
@@ -88,7 +88,7 @@ test('Verb Builder: opening screen, guided rounds, a free round, and a reload', 
 async function setVerbLevel(page: Page, level: number) {
   await page.goto('/');
   await expect(page.getByRole('listitem').filter({ hasText: 'Verb Builder' })).toContainText(
-    'Opens at 25 words learned',
+    'Opens at 150 words learned',
     { timeout: 20_000 },
   );
   await page.evaluate(

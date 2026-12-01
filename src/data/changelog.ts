@@ -11,6 +11,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.35.0',
+    date: '2026-12-01',
+    changes: [
+      'Type your daily goal as any number.',
+      'The back of a card no longer shows anything mirrored, and has its own play button; a big picture no longer pushes a card’s text over its example.',
+      'Speed Speaking stops the last answer’s recording when the next prompt comes.',
+      'Quick Recall by ear plays only recordings you marked as right.',
+      'Word Families uses only words you know.',
+      'I mixed them up: also for words of the same family, and once per card.',
+      'The exercises open by words learned, no more than three in each hundred: Conversations at 50, Stories at 100, Number Listening at 130, the Verb Builder at 150, Noun Classes at 200, Quick Recall at 250, Sound Pairs at 280, Speed Speaking at 300, Word Families at 350, Elision at 400 and the Nyamirambo Walk at 600.',
+      'Three new proverbs: Uwiteze imvura ntiyicwa n’inyota, Iby’ejo bibara ab’ejo, and Ubumwe bugira imbaraga.',
+    ],
+  },
+  {
     version: '0.34.0',
     date: '2026-12-01',
     changes: [

@@ -19,6 +19,15 @@ test('Word Families asks which word shares a learned word’s family', async ({ 
     'kubaza',
     'umwana',
     'umuntu',
+    // A family needs two known words (decision 241): one shown, one to find.
+    'umukino',
+    'isomo',
+    'urukundo',
+    'urugendo',
+    'umukozi',
+    'ibiryo',
+    'ikibazo',
+    'ubuntu',
   ];
   await page.evaluate(
     (bases) =>

@@ -59,7 +59,7 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   // How it is built, and where it comes from (decision 225).
   await expect(panel).toContainText('How it’s built');
   await expect(panel).toContainText('the old Bantu word for person');
-  await expect(panel.getByRole('listitem').first()).toContainText(/^ubuntu: .* ✓ learned$/);
+  await expect(panel.getByRole('listitem').first()).toContainText(/^ubuntu: .* ✓ learned/);
   // ahantu shares the stem by chance: not family, but a word not to confuse it with.
   const family = panel.locator('ul').first();
   await expect(family).not.toContainText('ahantu');
@@ -85,12 +85,16 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
     'umu-ntu: Ubuntu says a person (umu-ntu) is a person through other people.',
   );
   // The word it was mixed up with, found by its English, is marked (decision 223)…
+  // A family word can be marked as mixed up too (decision 241).
+  await expect(panel.getByRole('button', { name: 'I mixed up umuntu and ubuntu' })).toBeVisible();
   // Folded to one line until opened (decision 225).
   await expect(panel.getByRole('searchbox')).toBeHidden();
   await panel.getByText(/^Don’t confuse with ahantu/).click();
   await panel.getByRole('searchbox', { name: 'Mixed it up with another word?' }).fill('salt');
   await panel.getByRole('button', { name: 'I mixed up umuntu and umunyu' }).first().click();
   await expect(panel).toContainText('mixed up, in Sound Pairs');
+  // One mix-up a card: the other words lose their button, the family's too (decision 241).
+  await expect(panel.getByRole('button', { name: /^I mixed up/ })).toHaveCount(0);
   // Only the word chosen stays in the lists (decision 226).
   for (const list of await panel.locator('.look-alikes').all()) {
     await expect(list).not.toContainText('ahantu');

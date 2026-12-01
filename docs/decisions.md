@@ -530,6 +530,19 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - Conversations open at 10 words and phrases learned, the Verb Builder at 25, the Nyamirambo Walk at 50 (`src/engine/unlocks.ts`); the others keep their own rules (Review at the first word, the number drills at numbers 1 to 5, Quick Recall, Stories at 100, Sound Pairs, Noun Classes, Word Families and Elision by what they need).
     - On Home a module still to open is dimmed, with 🔒 and what it waits for ("Opens at 25 words learned (12 so far)"); it can still be looked at. One that opens after the first visit to Home carries "New" until it is opened. A learner with nothing learned yet gets a welcome: start with Learn, and what opens when. What to do next (decision 227) only suggests open modules.
 
+241. **Small fixes across the app** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.35.0.
+    - **Daily goal** is typed as a number, 1 to 200, saved when the field is left or Enter is pressed.
+    - **The back of a card** is shown flat, not as the far side of a turned card (some browsers drew parts of it mirrored); it turns in with a short animation, none for reduced motion.
+    - **A card's example** sits in the flow at its foot instead of over it, so a big picture or a long meaning no longer pushes the text onto it; the card scrolls if it must. A picture is kept to 64 px high, and the centre starts higher when there is one.
+    - **Speed Speaking** stops the last answer's recording when the next prompt comes.
+    - **Quick Recall by ear** (level 2) asks only about words whose recording the learner marked as right (decision 205), and says so when there are none.
+    - **Word Families** asks only about families with two learned words, and takes its answer and, where there are enough, its wrong options from learned words.
+    - **I mixed them up** (decision 223) is on the family's words too, and once per showing of a card: after one, the other words lose the button, and only that word stays in the look-alikes and the search. A word marked before shows "mixed up before", and can be marked again on another card.
+
+242. **When the exercises open** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.35.0. Replaces decision 240's thresholds, at the learner's numbers and the rule of at most three opening in each hundred words learned: Learn and Review at once, Conversations 50, Stories 100, Number Listening 130, Verb Builder 150, Noun Classes 200, Quick Recall 250, Sound Pairs 280, Speed Speaking 300, Word Families 350, Elision 400, Nyamirambo Walk 600. A module's own rule still applies on top (numbers 1 to 5; 20 in Review; enough fitting words). A test keeps every hundred at three or fewer.
+
+243. **Three proverbs** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.35.0. Uwiteze imvura ntiyicwa n'inyota (who waits for the rain doesn't die of thirst), Iby'ejo bibara ab'ejo (tomorrow's things are told by tomorrow's people), Ubumwe bugira imbaraga (unity has strength), as phrases 126 to 128 (migration `20261201160000_three_proverbs`), with how each is built; AI-drafted glosses, no audio yet. Buhoro buhoro ni ko bigenda was not added: the course keeps Buhoro buhoro ni rwo rugendo, the better-known form as far as can be told, for a native speaker to confirm.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

@@ -55,7 +55,7 @@ test('the drills open after numbers 1 to 5, run a session and save a score', asy
   // Locked until numbers 1 to 5 are learned.
   const modules = page.getByRole('list', { name: 'Modules' });
   const speaking = modules.getByRole('button', { name: /^Speed Speaking/ });
-  await expect(speaking).toContainText('0 of 5 numbers learned');
+  await expect(speaking).toContainText('Opens at 300 words learned');
   await speaking.click();
   await expect(page.getByRole('heading', { name: 'Learn numbers 1 to 5 first' })).toBeVisible();
 

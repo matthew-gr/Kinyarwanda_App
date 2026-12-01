@@ -30,7 +30,37 @@ import { waitInWords } from './cardText';
 import { lastPlacement } from '../data/placement';
 import { useProgressVersion } from './useProgressVersion';
 
-const GOALS = [5, 10, 15, 20, 30];
+/** The daily goal's range, in new items a day. */
+const MIN_GOAL = 1;
+const MAX_GOAL = 200;
+
+/** The daily goal as a number; saved once it is a whole number in range and the field is left. */
+function GoalInput({ goal, onChange }: { goal: number; onChange: (g: number) => void }) {
+  const [text, setText] = useState(String(goal));
+  const n = Number(text);
+  const ok = Number.isInteger(n) && n >= MIN_GOAL && n <= MAX_GOAL;
+  const save = () => {
+    if (ok && n !== goal) onChange(n);
+    else if (!ok) setText(String(goal));
+  };
+  return (
+    <input
+      className="field-input body"
+      type="number"
+      inputMode="numeric"
+      min={MIN_GOAL}
+      max={MAX_GOAL}
+      step={1}
+      value={text}
+      aria-invalid={!ok || undefined}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') save();
+      }}
+    />
+  );
+}
 const TONES = ['orange', 'green', 'blue'] as const;
 const EARNED = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
@@ -113,20 +143,8 @@ function Progress() {
         </h2>
         <label className="field">
           <span className="body-bold">Daily goal: new items to learn each day</span>
-          <select
-            className="field-input field-select body"
-            value={stats.dailyGoal}
-            onChange={(e) => void changeGoal(Number(e.target.value))}
-          >
-            {(GOALS.includes(stats.dailyGoal)
-              ? GOALS
-              : [...GOALS, stats.dailyGoal].sort((a, b) => a - b)
-            ).map((g) => (
-              <option key={g} value={g}>
-                {g} a day
-              </option>
-            ))}
-          </select>
+          {/* Any number, typed (learner feedback of 1 December, decision 241). */}
+          <GoalInput key={stats.dailyGoal} goal={stats.dailyGoal} onChange={changeGoal} />
         </label>
         <p className="body-small">
           The goal is shown on Home. It never stops you learning more or reviewing.

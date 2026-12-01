@@ -301,8 +301,27 @@
   transform-style: preserve-3d;
   transition: transform 0.25s;
 }
-.kn-flash.is-back .kn-flash-inner {
-  transform: rotateY(180deg);
+/* The back shown flat, not as the far side of a turned card: some browsers drew parts of a
+   turned back mirrored (learner feedback of 1 December, decision 241). It turns in instead. */
+.kn-flash.is-back .kn-flash-front {
+  visibility: hidden;
+}
+.kn-flash.is-back .kn-flash-back {
+  transform: none;
+  animation: kn-flash-turn-in 0.25s ease-out;
+}
+@keyframes kn-flash-turn-in {
+  from {
+    transform: rotateY(90deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kn-flash.is-back .kn-flash-back {
+    animation: none;
+  }
 }
 .kn-flash-face {
   position: absolute;
@@ -470,6 +489,8 @@
 .kn-flash-emoji {
   font-size: 56px;
   line-height: 1.1;
+  max-height: 64px;
+  overflow: hidden;
 }
 .kn-flash-rule {
   display: block;
@@ -503,12 +524,16 @@
   margin-top: 8px;
 }
 .kn-flash-notes {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 20px;
+  /* In the flow at the foot, not over it: a big picture or a long meaning pushed the centre
+     down onto it (learner feedback of 1 December, decision 241). The face scrolls instead. */
+  margin: auto 20px 20px;
+  padding-top: 12px;
+  flex: none;
   text-align: center;
   color: var(--ink);
+}
+.kn-flash-has-notes .kn-flash-face {
+  overflow-y: auto;
 }
 .kn-flash-notes p {
   margin: 0;
@@ -932,4 +957,8 @@
 }
 .kn-flash .flash-translation.kn-fit-3 {
   font-size: 17px;
+}
+/* A picture takes room: the centre starts higher (decision 241). */
+.kn-flash-has-notes .kn-flash-center:has(.kn-flash-picture) {
+  margin-top: 40px;
 }
