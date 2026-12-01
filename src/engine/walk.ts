@@ -1,0 +1,198 @@
+// Walk through Nyamirambo (decision 231; learner feedback of 1 December): a street-view walk
+// round a square of four roads, with people at the roadside to greet and talk to. Pure: no
+// React, no storage, no clock.
+//
+// The square, north up. Twelve checkpoints, clockwise from S1: S1, S2, SW, W1, W2, NW, N1, N2,
+// NE, E1, E2, SE. They sit on a grid, so walking is a step to the next checkpoint in the
+// direction faced, if there is one:
+//
+//   NW(0,3) — N1(1,3) — N2(2,3) — NE(3,3)
+//     |                             |
+//   W2(0,2)                       E1(3,2)
+//     |                             |
+//   W1(0,1)                       E2(3,1)
+//     |                             |
+//   SW(0,0) — S2(1,0) — S1(2,0) — SE(3,0)
+
+export type Dir = 'N' | 'E' | 'S' | 'W';
+export const DIRS: readonly Dir[] = ['N', 'E', 'S', 'W'];
+export const DIR_NAMES: Readonly<Record<Dir, string>> = {
+  N: 'north',
+  E: 'east',
+  S: 'south',
+  W: 'west',
+};
+const STEP: Readonly<Record<Dir, [number, number]>> = {
+  N: [0, 1],
+  E: [1, 0],
+  S: [0, -1],
+  W: [-1, 0],
+};
+
+export const CHECKPOINTS = [
+  'S1',
+  'S2',
+  'SW',
+  'W1',
+  'W2',
+  'NW',
+  'N1',
+  'N2',
+  'NE',
+  'E1',
+  'E2',
+  'SE',
+] as const;
+export type Checkpoint = (typeof CHECKPOINTS)[number];
+
+export const POSITION: Readonly<Record<Checkpoint, [number, number]>> = {
+  S1: [2, 0],
+  S2: [1, 0],
+  SW: [0, 0],
+  W1: [0, 1],
+  W2: [0, 2],
+  NW: [0, 3],
+  N1: [1, 3],
+  N2: [2, 3],
+  NE: [3, 3],
+  E1: [3, 2],
+  E2: [3, 1],
+  SE: [3, 0],
+};
+
+/** Walking from one checkpoint to the next takes this long, in the walk's time. */
+export const MINUTES_PER_STEP = 3;
+
+export interface Place {
+  at: Checkpoint;
+  facing: Dir;
+}
+
+/** The walk starts at S1, facing west, along the road, clockwise. */
+export const START: Place = { at: 'S1', facing: 'W' };
+
+/** The checkpoint ahead, if a road leads that way. */
+export function ahead(p: Place): Checkpoint | null {
+  const [x, y] = POSITION[p.at];
+  const [dx, dy] = STEP[p.facing];
+  return CHECKPOINTS.find((c) => POSITION[c][0] === x + dx && POSITION[c][1] === y + dy) ?? null;
+}
+
+export const forward = (p: Place): Place | null => {
+  const next = ahead(p);
+  return next ? { ...p, at: next } : null;
+};
+
+const turnBy = (d: Dir, by: number): Dir => DIRS[(DIRS.indexOf(d) + by + 4) % 4]!;
+export const turnLeft = (p: Place): Place => ({ ...p, facing: turnBy(p.facing, -1) });
+export const turnRight = (p: Place): Place => ({ ...p, facing: turnBy(p.facing, 1) });
+export const turnAround = (p: Place): Place => ({ ...p, facing: turnBy(p.facing, 2) });
+
+/** Who sits at a checkpoint's roadside, and on which side, by the direction to face them. */
+export interface Scene {
+  at: Checkpoint;
+  people: 1 | 2;
+  /** Dressed as many Muslims in Nyamirambo are: a kufi cap and a kanzu. */
+  muslim: boolean;
+  side: Dir;
+}
+
+/**
+ * The people of the walk, fixed so the photos made for them stay right: everyone but the start
+ * has someone. One man at six, two at five (about half each); three of the eleven, about 30%,
+ * look Muslim; the others show no religion. They sit on the side of the road away from the road
+ * ahead, to be turned to.
+ */
+export const SCENES: readonly Scene[] = [
+  { at: 'S2', people: 1, muslim: false, side: 'S' },
+  { at: 'SW', people: 2, muslim: false, side: 'W' },
+  { at: 'W1', people: 1, muslim: true, side: 'W' },
+  { at: 'W2', people: 2, muslim: false, side: 'E' },
+  { at: 'NW', people: 1, muslim: false, side: 'N' },
+  { at: 'N1', people: 2, muslim: true, side: 'N' },
+  { at: 'N2', people: 1, muslim: false, side: 'S' },
+  { at: 'NE', people: 2, muslim: false, side: 'E' },
+  { at: 'E1', people: 1, muslim: false, side: 'E' },
+  { at: 'E2', people: 2, muslim: true, side: 'W' },
+  { at: 'SE', people: 1, muslim: false, side: 'S' },
+];
+
+export const sceneAt = (c: Checkpoint): Scene | null => SCENES.find((s) => s.at === c) ?? null;
+
+/** Where the people are from where the learner stands: ahead, right, behind or left. */
+export function sideOf(p: Place, s: Scene): 'ahead' | 'right' | 'behind' | 'left' {
+  const turns = (DIRS.indexOf(s.side) - DIRS.indexOf(p.facing) + 4) % 4;
+  return (['ahead', 'right', 'behind', 'left'] as const)[turns]!;
+}
+
+export type Period = 'morning' | 'afternoon' | 'evening';
+
+/** The part of the day at a time in minutes after midnight. */
+export function periodAt(minutes: number): Period {
+  const h = Math.floor((((minutes % 1440) + 1440) % 1440) / 60);
+  return h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+}
+
+/** What the people say first as the learner arrives: good morning, or good afternoon/evening. */
+export const greetingAt = (minutes: number) =>
+  periodAt(minutes) === 'morning' ? 'Mwaramutse.' : 'Mwiriwe.';
+
+/** "09:05" from minutes after midnight. */
+export function clockText(minutes: number): string {
+  const m = ((Math.floor(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/** Minutes after midnight from "09:05"; null when it isn't a time. */
+export function parseClock(text: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? h * 60 + min : null;
+}
+
+/**
+ * The walk's clock: it runs in real time from the start time chosen, jumps MINUTES_PER_STEP for
+ * every step walked, and stops while the learner writes a missing answer.
+ */
+export interface WalkClock {
+  /** The walk's time, in minutes after midnight, when it was last started or stopped. */
+  base: number;
+  /** When it last started running, epoch ms; null while stopped. */
+  since: number | null;
+}
+
+export const startClock = (minutes: number, now: number): WalkClock => ({
+  base: minutes,
+  since: now,
+});
+export const clockAt = (c: WalkClock, now: number) =>
+  c.base + (c.since === null ? 0 : (now - c.since) / 60_000);
+export const stopClock = (c: WalkClock, now: number): WalkClock => ({
+  base: clockAt(c, now),
+  since: null,
+});
+export const runClock = (c: WalkClock, now: number): WalkClock =>
+  c.since === null ? { ...c, since: now } : c;
+export const addMinutes = (c: WalkClock, minutes: number): WalkClock => ({
+  ...c,
+  base: c.base + minutes,
+});
+
+/**
+ * The prompt for Gemini to put the people into the photo of a checkpoint facing them: Rwandan
+ * locals sitting on the sidewalk, in the photo's own light and perspective.
+ */
+export function scenePrompt(s: Scene): string {
+  const who = s.people === 1 ? 'one Rwandan man' : 'two Rwandan men';
+  const dress = s.muslim
+    ? `${s.people === 1 ? 'He wears' : 'They wear'} a white kufi cap and a long kanzu, as many Muslim men in Nyamirambo do`
+    : `${s.people === 1 ? 'He wears' : 'They wear'} everyday clothes, with nothing that shows a religion`;
+  return [
+    `Edit this street photo from Nyamirambo, Kigali (checkpoint ${s.at}, facing ${DIR_NAMES[s.side]}).`,
+    `Add ${who}, local residents, sitting on the edge of the sidewalk close to the camera, relaxed and friendly, looking towards the viewer as if about to greet them.`,
+    `${dress}.`,
+    'Match the photo’s light, shadows, colours and perspective so they look photographed there; realistic, natural proportions; keep everything else in the photo unchanged.',
+  ].join(' ');
+}

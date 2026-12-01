@@ -37,6 +37,7 @@ import { BreakReminder } from './routes/BreakReminder';
 import { PractiseTracker } from './routes/PractiseTracker';
 import { AudioEditor } from './routes/AudioEditor';
 import { Changelog } from './routes/Changelog';
+import { Walk } from './routes/Walk';
 import { Placement } from './routes/Placement';
 import { StreakFreezeNotice } from './routes/StreakFreezeNotice';
 import { Topics } from './routes/Topics';
@@ -114,6 +115,7 @@ export function App() {
             <Route path="drills/families" element={<WordFamilies />} />
             <Route path="drills/elision" element={<Elision />} />
             <Route path="conversations" element={<Conversations />} />
+            <Route path="walk" element={<Walk />} />
             <Route path="hints" element={<HintList />} />
             <Route path="audio" element={<AudioEditor />} />
             <Route path="stories" element={<Stories />} />

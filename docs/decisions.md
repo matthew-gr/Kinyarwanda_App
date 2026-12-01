@@ -485,6 +485,15 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **The fix.** Reads after the first one of a visit keep a round that has ended (`ReviewSession.open({ keepFinishedRound })`); only a new visit to Review starts a new round, as before. A test lands a course update while the last card is held.
     - **Tests and the live course.** Locally the test browser can't reach the server, so the tests ran on the course built into the app; on CI they also download the live one. A test that assumed the built-in course was made independent of it.
 
+231. **Walk through Nyamirambo, steps a and b** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.31.0. The thirteenth module.
+    - **The square.** Twelve checkpoints clockwise, S1, S2, SW, W1, W2, NW, N1, N2, NE, E1, E2, SE, on a 4 × 4 grid (`src/engine/walk.ts`); the walk starts at S1 facing west. Forward walks to the next checkpoint in the direction faced, where a road leads; turn left, right and around. Arrow keys work too. A small map shows where the learner is.
+    - **The clock.** The learner says when they go out; the clock runs in real time from then, jumps 3 minutes for each step, and stops while a missing reply is written. Its part of the day sets the greeting: Mwaramutse before noon, Mwiriwe after.
+    - **The people.** Fixed per checkpoint, so photos made for them stay right: everyone but the start has someone; one man at six, two at five; three of eleven (about 30%) dressed as many Muslims in Nyamirambo are, kufi and kanzu; the others show no religion. They sit beside the road, to be turned to, and greet as the learner arrives.
+    - **Photos.** Placeholders, one per checkpoint and direction, named for the photo that goes there ("Photo S2 · facing south"); where people sit in view, a Gemini prompt to add them, with a Copy button. The 48 photos come from Jonathan.
+    - **Talking.** Turned to them, the learner types and taps 💬. The reply comes from their rules (`src/engine/walkRules.ts`): a tolerant match ignores capitals, punctuation and accents, takes a typo in a word of four letters or more, and lets extra words through (Mwiriwe neza fits Mwiriwe, Nitwa Jonathan fits Nitwa); the closest fit wins, and a rule for this time of day beats one for any time. With none, the clock stops and asks for the reply, which becomes a rule. Walking on ends the conversation.
+    - **Rules** are kept on this device and listed under Your rules, to add, change or remove. A first walk starts from 18 drafts, marked draft, to be checked by a native speaker: greetings by time of day (Mwaramutse in the afternoon is answered Mwiriwe), Amakuru?, Ni meza, where are you going, the market and the mosque, names, thanks, goodbye. Typing only: the browser's speech recognition has no Kinyarwanda (step c).
+    - **No cost.** Nothing calls a paid service.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

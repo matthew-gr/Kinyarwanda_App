@@ -28,6 +28,7 @@ const BY_PATH: ReadonlyArray<[RegExp, string]> = [
   [/^\/drills\/classes/, 'Noun Classes'],
   [/^\/drills\/families/, 'Word Families'],
   [/^\/drills\/elision/, 'Elision'],
+  [/^\/walk/, 'Nyamirambo Walk'],
 ];
 
 export function lastPractised(): Record<string, number> {
@@ -79,5 +80,6 @@ async function findOpenDrills(recall: RecallStatus): Promise<string[]> {
     ['Noun Classes', classes.length >= CLASS_NOUNS],
     ['Word Families', usableFamilies(families.families).length >= MIN_FAMILIES],
     ['Elision', elision.length >= ELISION_NOUNS],
+    ['Nyamirambo Walk', true],
   ].flatMap(([t, open]) => (open ? [t as string] : []));
 }

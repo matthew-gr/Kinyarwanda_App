@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.31.0',
+    date: '2026-12-01',
+    changes: [
+      'Nyamirambo Walk: walk round a square of streets on a clock from the time you go out. People by the road greet you; turn to them and talk. They answer by your own rules, and when none fits, the clock stops and you write their reply. Photos come later; for now, placeholders and a prompt to make them.',
+    ],
+  },
+  {
     version: '0.30.2',
     date: '2026-12-01',
     changes: [
