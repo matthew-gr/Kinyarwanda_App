@@ -364,3 +364,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > They also should have a spiritual openness from 0 - 100%. 0% means that they ignore anything spiritual that I say and just go on with a common conversation. 100% means that they always start asking me a spiritual question like "Do you preach the Bible?" (in Kinyarwanda) whenever I say something spiritual. Anything in between is the chance that they ask this question instead of going on with a common conversation. The rule editor should allow marking an answer and a reply as "common" or "spiritual".
 >
 > When I ask them to speak slower or repeat themselves (in Kinyarwanda), they should do it.
+
+### 2026-12-01 10:53 UTC · General · 0.31.0+a2a2770
+<!-- feedback:291071d9-09ca-4fa0-865c-ea574e7ebdc4 -->
+
+> How do I get an admin account for cutting the audio?
+>
+> I currently only can make a recording shorter. What should I do if something was cut off and I want to get it back?
