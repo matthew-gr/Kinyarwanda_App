@@ -176,7 +176,15 @@ async function speakPindo(
  * What happened to an item: its clip, an error, or `pending`, meaning its takes didn't agree
  * and it should ride in the caller's next batch (decision 173).
  */
-export type Spoken = { bytes: Uint8Array; type: string } | { error: string } | { pending: true };
+/** The whole take a clip was cut from, and where in it (decision 247), to fix a cut later. */
+export interface Take {
+  bytes: Uint8Array;
+  start: number;
+  end: number;
+}
+
+export type Spoken =
+  { bytes: Uint8Array; type: string; take?: Take } | { error: string } | { pending: true };
 
 /** One item on its own. Running out of credit isn't a failed item: it ends the run. */
 const one = (voice: Voice, text: string, count: Count): Promise<Spoken> =>
@@ -319,8 +327,16 @@ async function oneTake(
     return texts.map(() => null);
   }
   count.notes.push(`${label}: ${texts.length - fit.doubtful.length} of ${texts.length} cut`);
+  // The whole take goes with each clip, the same bytes for all, to be kept once.
+  const whole = writeWav(pcm!);
   return fit.clips.map((c, i) =>
-    fit.doubtful.includes(i) ? null : { bytes: writeWav(c), type: 'audio/wav' },
+    fit.doubtful.includes(i)
+      ? null
+      : {
+          bytes: writeWav(c),
+          type: 'audio/wav',
+          take: { bytes: whole, start: fit.spans[i]![0], end: fit.spans[i]![1] },
+        },
   );
 }
 

@@ -24,6 +24,8 @@ export interface Fit {
   ratios: number[];
   /** Indexes of clips whose length is far from expected; they are best voiced again alone. */
   doubtful: number[];
+  /** Where each clip, padded, starts and ends in the take, in seconds (decision 247). */
+  spans: [number, number][];
 }
 
 /** Loudness per 10 ms frame, and which frames are quiet (breaths and clicks count as quiet). */
@@ -135,11 +137,15 @@ export function fitCuts(
   const doubtful = ratios
     .map((r, k) => (r > DOUBT_RATIO || r < 1 / DOUBT_RATIO ? k : -1))
     .filter((k) => k >= 0);
+  const spans = bounds.map(([a, b]): [number, number] => [
+    (Math.max(0, a - pad) * frame) / pcm.rate,
+    (Math.min(frames, b + pad) * frame) / pcm.rate,
+  ]);
   const clips = bounds.map(([a, b]) => ({
     rate: pcm.rate,
     samples: pcm.samples.slice(Math.max(0, a - pad) * frame, Math.min(frames, b + pad) * frame),
   }));
-  return { bounds, clips, ratios, doubtful };
+  return { bounds, clips, ratios, doubtful, spans };
 }
 
 /** Two takes' clips of one item agree when their lengths are within this ratio. */

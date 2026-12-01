@@ -25,6 +25,10 @@ describe('fitting cuts to the expected word lengths', () => {
     const fit = fitCuts(recording([300, 80, 280, 80, 280, 80, 300]), [4, 8, 4], 0);
     expect('reason' in fit).toBe(false);
     if ('reason' in fit) return;
+    // Where each clip sits in the take, in seconds (decision 247): in order, inside the take.
+    expect(fit.spans).toHaveLength(3);
+    expect(fit.spans[0]![0]).toBeCloseTo(0.2, 1);
+    for (let i = 1; i < 3; i++) expect(fit.spans[i]![0]).toBeGreaterThan(fit.spans[i - 1]![1]);
     // In 10 ms frames from the start of speech: 300 | 80 | 280 80 280 | 80 | 300.
     expect(fit.bounds.map(([a, b]) => (b - a) * 10)).toEqual([300, 640, 300]);
     expect(fit.doubtful).toEqual([]);
@@ -45,6 +49,7 @@ describe('checking two takes against each other', () => {
   const fit = (ratios: number[], doubtful: number[] = []) => ({
     bounds: [],
     clips: [],
+    spans: [],
     ratios,
     doubtful,
   });

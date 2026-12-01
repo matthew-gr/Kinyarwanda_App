@@ -124,6 +124,7 @@ async function throughIntro(page: Page) {
 for (const [level, title, example, slot] of [
   [4, "You've unlocked the past", 'nakinnye', 'Ending'],
   [5, "You've unlocked verb families", 'turakinana', 'Family'],
+  [6, "You've unlocked wishes and helper verbs", 'dukine', 'When'],
 ] as const) {
   test(`Verb Builder level ${level}: its opening screen and a guided round with ${slot}`, async ({
     page,
@@ -131,7 +132,7 @@ for (const [level, title, example, slot] of [
     await setVerbLevel(page, level);
     await page.goto('/verbs');
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    await expect(page.locator('.verb-level-tag')).toHaveText(`Level ${level} of 5`);
+    await expect(page.locator('.verb-level-tag')).toHaveText(`Level ${level} of 6`);
     const add = page.getByRole('button', { name: 'Add the next piece' });
     while (await add.isVisible()) await add.click();
     await expect(page.locator('.verb-example-word')).toContainText(example);

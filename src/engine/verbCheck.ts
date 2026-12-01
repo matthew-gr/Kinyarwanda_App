@@ -3,6 +3,7 @@
 // right, which is what native review is for.
 
 import {
+  HELPER_WHENS,
   WHOM_ORDER,
   type Verb,
   type VerbForm,
@@ -25,6 +26,7 @@ const IT: WhoKey[] = ['it7', 'it8'];
  * other times at 2, else 1.
  */
 export function levelOf(form: Pick<VerbForm, 'when' | 'whom' | 'family'>): number {
+  if (form.when === 'wish' || HELPER_WHENS.includes(form.when)) return 6;
   if (form.family) return 5;
   if (form.when === 'recent' || form.when === 'past') return 4;
   if (form.whom) return 3;
@@ -66,12 +68,20 @@ export function checkVerbs(verbs: readonly Verb[], forms: readonly VerbForm[]): 
         out.push({ verbId: v.id, formId: f.id, message: `${k} should be level ${levelOf(f)}.` });
       }
       const past = f.when === 'recent' || f.when === 'past';
-      if (past === (f.ending === 'a')) {
+      const wish = f.when === 'wish';
+      if (wish ? f.ending !== 'e' : past === (f.ending === 'a')) {
         out.push({
           verbId: v.id,
           formId: f.id,
-          message: past ? `${k} needs its past ending.` : `${k} should end in a.`,
+          message: wish
+            ? `${k} should end in e.`
+            : past
+              ? `${k} needs its past ending.`
+              : `${k} should end in a.`,
         });
+      }
+      if (HELPER_WHENS.includes(f.when) && !f.word.endsWith(` ${v.infinitive}`)) {
+        out.push({ verbId: v.id, formId: f.id, message: `${k} should end with ${v.infinitive}.` });
       }
       if (f.whom && samePerson(f.who, f.whom)) {
         out.push({ verbId: v.id, formId: f.id, message: `${k} needs a reflexive form.` });

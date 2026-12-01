@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.37.0',
+    date: '2026-12-01',
+    changes: [
+      'Verb Builder level 6: wishes and “let’s” (dukine, let’s play) and the helper verbs ndaza, ngiye and namaze (ndaza gukina, I’m about to play; ngiye gukina, I’m going to play; namaze gukina, I’ve finished playing).',
+      'Fix recordings (for reviewers): a recording cut off at the start or end can be cut again from the clips beside it, or, for new recordings, from the whole batch it was spoken in.',
+    ],
+  },
+  {
     version: '0.36.0',
     date: '2026-12-01',
     changes: [

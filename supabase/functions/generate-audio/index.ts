@@ -123,6 +123,20 @@ Deno.serve(async (req) => {
         const folder = table === 'number_phrases' ? 'numbers' : 'forms';
         const owner = table === 'number_phrases' ? 'number_phrase_id' : 'form_id';
         const done = [];
+        // Each batch's whole take is kept once, beside its clips (decision 247).
+        const takes = new Map<Uint8Array, string>();
+        const keepTake = async (bytes: Uint8Array) => {
+          const known = takes.get(bytes);
+          if (known) return known;
+          const path = `batches/${crypto.randomUUID()}.wav`;
+          const up = await service.storage
+            .from('audio')
+            .upload(path, bytes, { contentType: 'audio/wav' });
+          if (up.error) throw up.error;
+          const url = service.storage.from('audio').getPublicUrl(path).data.publicUrl;
+          takes.set(bytes, url);
+          return url;
+        };
         const failed: { id: string; error: string }[] = [];
         const pending: { id: string; tries: number }[] = [];
         const said = await speakMany(
@@ -141,7 +155,8 @@ Deno.serve(async (req) => {
             failed.push({ id: r.id, error: one.error });
             continue;
           }
-          const { bytes, type } = one;
+          const { bytes, type, take } = one;
+          const takePath = take ? await keepTake(take.bytes) : null;
           const clipId = crypto.randomUUID();
           const path = `${folder}/${r.id}/${clipId}.${extension(type)}`;
           const up = await service.storage.from('audio').upload(path, bytes, { contentType: type });
@@ -154,6 +169,9 @@ Deno.serve(async (req) => {
             path: url,
             source,
             created_by: who.user?.id ?? null,
+            ...(take && takePath
+              ? { take_path: takePath, take_start: take.start, take_end: take.end }
+              : {}),
           });
           if (clip.error) throw clip.error;
           const upd = await service

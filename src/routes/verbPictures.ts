@@ -20,6 +20,10 @@ const WHEN: Record<WhenKey, string> = {
   narrative: '➡️',
   recent: '🕘',
   past: '⏮️',
+  wish: '🙏',
+  soon: '⏩',
+  going: '🚶',
+  done: '✅',
 };
 
 const FAMILY: Record<FamilyKey | 'none', string> = {

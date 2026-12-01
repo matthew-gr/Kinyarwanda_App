@@ -14,8 +14,8 @@ import {
   type VerbState,
 } from './verbs';
 
-/** Levels with screens so far. Level 6 (advanced) comes later. */
-export const LEVELS_BUILT = 5;
+/** Levels with screens so far: all six (level 6, wishes and helper verbs: decision 248). */
+export const LEVELS_BUILT = 6;
 /** Rounds after an opening screen that show hints and do not count toward mastery. */
 export const GUIDED_ROUNDS = 3;
 
@@ -61,6 +61,11 @@ export const LEVEL_INFO: Record<number, LevelInfo> = {
     name: 'Families',
     title: "You've unlocked verb families",
     body: 'One root, new meanings. A piece after the root changes what the verb says: an for together or each other (turakinana, we play together), ir for someone (arakorera, he or she works for), ish for making someone do it or using it (arakoresha, he or she uses).',
+  },
+  6: {
+    name: 'Wishes and helpers',
+    title: "You've unlocked wishes and helper verbs",
+    body: "For a wish or \"let's\", leave out the time piece and end in e: dukine, let's play; ukine, you should play. Then three helpers go before the dictionary form: ndaza gukina, I'm about to play; ngiye gukina, I'm going to play; namaze gukina, I've finished playing.",
   },
 };
 
@@ -167,8 +172,13 @@ export function workedExamples(
       ['gukora', { who: '3sg', when: 'now', whom: null, family: 'ira' }],
       ['gukora', { who: '3sg', when: 'now', whom: null, family: 'isha' }],
     ],
+    6: [
+      ['gukina', { who: '1pl', when: 'wish', whom: null }],
+      ['gukina', { who: '1sg', when: 'going', whom: null }],
+      ['gukina', { who: '1sg', when: 'done', whom: null }],
+    ],
   };
-  const wanted = EXAMPLES[Math.min(Math.max(level, 1), 5)]!;
+  const wanted = EXAMPLES[Math.min(Math.max(level, 1), LEVELS_BUILT)]!;
   const out: VerbForm[] = [];
   for (const [inf, want] of wanted) {
     const id = verbId(inf);

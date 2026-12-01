@@ -1,6 +1,6 @@
 # Verb Builder level 6: advanced (plan)
 
-The product spec gives level 6 one line: "Subjunctive and ongoing actions, then a closing session on helper verbs: ndaza gukina, ngiye gukina, namaze gukina." This plan turns that into lessons. Nothing here is built yet, and every form is an AI draft until a native speaker checks it.
+The product spec gives level 6 one line: "Subjunctive and ongoing actions, then a closing session on helper verbs: ndaza gukina, ngiye gukina, namaze gukina." This plan turns that into lessons. Lessons 1 and 3 (wishes, and the spec's three helpers) are built, in version 0.37.0 (decision 248); lesson 2 and the extra helpers wait for the questions below. Every form is an AI draft until a native speaker checks it.
 
 ## Where levels 1 to 5 leave a learner
 

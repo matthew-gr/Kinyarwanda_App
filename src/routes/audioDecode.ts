@@ -36,3 +36,35 @@ export function playPart(clip: Decoded, from: number, to: number): void {
 }
 
 export const stopPlaying = () => playing?.stop();
+
+/**
+ * Several recordings decoded and joined in order, as one (decision 247): a clip with the ones
+ * before and after it in its batch. `starts` is where each begins, in seconds. A recording at
+ * another rate is stretched to the first's, simply, as these are only for cutting by ear.
+ */
+export async function decodeJoined(
+  urls: readonly string[],
+): Promise<Decoded & { starts: number[] }> {
+  const parts = await Promise.all(urls.map(decode));
+  const rate = parts[0]!.rate;
+  const fitted = parts.map((p) => {
+    if (p.rate === rate) return p.samples;
+    const n = Math.round((p.samples.length * rate) / p.rate);
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++)
+      out[i] = p.samples[Math.min(p.samples.length - 1, Math.floor((i * p.rate) / rate))]!;
+    return out;
+  });
+  const total = fitted.reduce((n, s) => n + s.length, 0);
+  const samples = new Float32Array(total);
+  const starts: number[] = [];
+  let at = 0;
+  for (const s of fitted) {
+    starts.push(at / rate);
+    samples.set(s, at);
+    at += s.length;
+  }
+  const buffer = audioContext().createBuffer(1, total, rate);
+  buffer.copyToChannel(samples, 0);
+  return { samples, rate, buffer, starts };
+}

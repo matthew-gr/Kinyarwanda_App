@@ -15,14 +15,17 @@ import {
 } from '../data/audioChecks';
 import {
   listRecordings,
+  loadCutSources,
   loadEditHistory,
+  type CutFrom,
+  type CutSources,
   restoreOriginal,
   saveCut,
   type EditHistory,
   type Recording,
 } from '../data/audioEdits';
 import { cut, peaks, soundBounds, wav } from '../engine/trim';
-import { audioContext, decode, type Decoded } from './audioDecode';
+import { audioContext, decodeJoined, type Decoded } from './audioDecode';
 import { useDebugMode } from './useDebugMode';
 
 type Filter = 'wrong' | 'ok' | 'unchecked' | 'numbers' | 'all';
@@ -174,7 +177,7 @@ function ClipEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [clip, setClip] = useState<Decoded | null>(null);
+  const [clip, setClip] = useState<(Decoded & { starts?: number[] }) | null>(null);
   const [error, setError] = useState('');
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
@@ -183,6 +186,12 @@ function ClipEditor({
   const [current, setCurrent] = useState(rec.audioPath);
   /** The original it was cut from, and the part kept (decision 235). */
   const [history, setHistory] = useState<EditHistory | null>(null);
+  /** What else it can be cut from (decision 247), and what it is cut from now. */
+  const [sources, setSources] = useState<CutSources | null>(null);
+  const [from, setFrom] = useState<{ cutFrom: CutFrom; paths: string[] }>({
+    cutFrom: 'clip',
+    paths: [],
+  });
   const [note, setNote] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null);
   const dragging = useRef<'start' | 'end' | null>(null);
@@ -193,12 +202,17 @@ function ClipEditor({
     // Always the original: a cut is made from it again, so nothing cut off is lost.
     loadEditHistory({ formId: rec.formId, audioPath: rec.audioPath })
       .then(async (h) => {
-        const d = await decode(h.original);
+        // A cut made from the clip's neighbours or its take opens on them again.
+        const paths = h.cutFrom !== 'clip' && h.cutPaths?.length ? h.cutPaths : [h.original];
+        const d = await decodeJoined(paths);
         if (!alive) return;
         setHistory(h);
+        setFrom({ cutFrom: paths.length > 1 || h.cutFrom === 'take' ? h.cutFrom : 'clip', paths });
         setClip(d);
         setStart(h.cut?.start ?? 0);
         setEnd(h.cut?.end ?? d.samples.length / d.rate);
+        const s = await loadCutSources(h.original).catch(() => null);
+        if (alive) setSources(s);
       })
       .catch((e) => alive && setError(errorText(e)));
     return () => {
@@ -228,6 +242,9 @@ function ClipEditor({
       const bh = Math.max(1, p * (h - 4));
       g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 0.5), bh);
     });
+    // Where joined clips meet (decision 247).
+    g.fillStyle = dim;
+    for (const at of clip.starts?.slice(1) ?? []) g.fillRect((at / length) * w, 0, 1, h);
     g.fillStyle = '#d33';
     for (const at of [start, end]) g.fillRect((at / length) * w - 1, 0, 2, h);
   }, [bars, clip, start, end, length]);
@@ -259,9 +276,13 @@ function ClipEditor({
     try {
       const file = wav(cut(clip.samples, clip.rate, start, end), clip.rate);
       const original = history?.original ?? current;
-      const url = await saveCut({ ...rec, audioPath: current }, original, { start, end }, file);
+      const cutPaths = from.cutFrom === 'clip' ? null : from.paths;
+      const url = await saveCut({ ...rec, audioPath: current }, original, { start, end }, file, {
+        cutFrom: from.cutFrom,
+        cutPaths,
+      });
       setCurrent(url);
-      setHistory({ original, cut: { start, end } });
+      setHistory({ original, cut: { start, end }, cutFrom: from.cutFrom, cutPaths });
       // The cut is a new recording: it needs hearing again.
       setAudioCheck(rec.formId, null);
       setNote('Saved. Every device gets the cut recording; it becomes MP3 within the hour.');
@@ -273,15 +294,49 @@ function ClipEditor({
     }
   };
 
+  /**
+   * Cuts from the clip alone, from it with the clips made just before and after it in its
+   * batch, or from the batch's whole take (decision 247), with the clip itself marked.
+   */
+  const switchTo = async (cutFrom: CutFrom) => {
+    if (!history) return;
+    const original = history.original;
+    const paths =
+      cutFrom === 'take' && sources?.take
+        ? [sources.take.path]
+        : cutFrom === 'neighbours'
+          ? [sources?.before, original, sources?.after].filter((p): p is string => !!p)
+          : [original];
+    setBusy(true);
+    try {
+      const d = await decodeJoined(paths);
+      setClip(d);
+      setFrom({ cutFrom, paths });
+      if (cutFrom === 'take' && sources?.take) {
+        setStart(sources.take.start);
+        setEnd(sources.take.end);
+      } else {
+        const i = paths.indexOf(original);
+        const a = d.starts[i] ?? 0;
+        const b = d.starts[i + 1] ?? d.samples.length / d.rate;
+        setStart(a);
+        setEnd(b);
+      }
+    } catch (e) {
+      setNote(`Couldn’t load it: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const restore = async () => {
     if (!history) return;
     setBusy(true);
     try {
       await restoreOriginal({ ...rec, audioPath: current }, history.original);
       setCurrent(history.original);
-      setHistory({ original: history.original, cut: null });
-      setStart(0);
-      setEnd(length);
+      setHistory({ original: history.original, cut: null, cutFrom: 'clip', cutPaths: null });
+      void switchTo('clip');
       setAudioCheck(rec.formId, null);
       setNote('The original recording is back, whole.');
       onSaved();
@@ -308,6 +363,37 @@ function ClipEditor({
         <p className="body-small">Loading the recording…</p>
       ) : (
         <>
+          {sources && (sources.take || sources.before || sources.after) ? (
+            <div className="mywords-tags" role="group" aria-label="Cut from">
+              {(
+                [
+                  ['clip', 'This clip', true],
+                  ['neighbours', 'With the clips beside it', !!(sources.before || sources.after)],
+                  ['take', 'The whole batch', !!sources.take],
+                ] as const
+              ).map(([key, label, ok]) =>
+                ok ? (
+                  <button
+                    key={key}
+                    type="button"
+                    className={cx('mywords-tag', from.cutFrom === key && 'mywords-tag-on')}
+                    aria-pressed={from.cutFrom === key}
+                    disabled={busy}
+                    onClick={() => void switchTo(key)}
+                  >
+                    {label}
+                  </button>
+                ) : null,
+              )}
+            </div>
+          ) : null}
+          {from.cutFrom !== 'clip' ? (
+            <p className="body-small">
+              {from.cutFrom === 'take'
+                ? 'The whole recording this word was cut from: move the cuts to take back what was cut off.'
+                : 'This clip with the ones made just before and after it, joined (thin lines): a piece cut off this word may be at the end of one or the start of the other.'}
+            </p>
+          ) : null}
           <canvas
             ref={canvas}
             className="audio-wave"

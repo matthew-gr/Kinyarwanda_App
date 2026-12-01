@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createSeededRng } from '../engine/random';
 import { checkVerbs } from '../engine/verbCheck';
+import { workedExamples } from '../engine/verbLevels';
 import {
   answerRound,
   createVerbState,
   familyPiece,
   nextRound,
   slotsForLevel,
+  tilesFor,
   type VerbRound,
 } from '../engine/verbs';
 import { bundledVerbForms as forms, bundledVerbs as verbs } from './verbSeed';
@@ -56,9 +58,9 @@ describe('the drafted verb table', () => {
       'guhamagara',
       'gukora',
     ]);
-    expect(forms).toHaveLength(931);
+    expect(forms).toHaveLength(1381);
     const atLevel = (n: number) => forms.filter((f) => f.level === n).length;
-    expect([1, 2, 3, 4, 5].map(atLevel)).toEqual([128, 256, 168, 256, 123]);
+    expect([1, 2, 3, 4, 5, 6].map(atLevel)).toEqual([128, 256, 168, 256, 123, 450]);
     expect(forms.every((f) => f.status === 'ai_draft')).toBe(true);
     expect(forms.every((f) => ['high', 'medium', 'low'].includes(f.confidence))).toBe(true);
   });
@@ -92,8 +94,37 @@ describe('the drafted verb table', () => {
     expect(word('kwicara', '3sg', 'recent')).toBe('yicaye');
     expect(word('kwicara', '3pl', 'past')).toBe('baricaye');
     const gukina = verbs.find((v) => v.infinitive === 'gukina')!;
-    const endings = forms.filter((f) => f.verb_id === gukina.id).map((f) => f.ending);
+    const endings = forms
+      .filter((f) => f.verb_id === gukina.id && f.level < 6)
+      .map((f) => f.ending);
     expect(new Set(endings)).toEqual(new Set(['a', 'nye']));
+  });
+
+  it('drafts level 6: wishes end in e, helpers go before the dictionary form (decision 248)', () => {
+    expect(word('gukina', '1pl', 'wish')).toBe('dukine');
+    expect(word('kugenda', '1pl', 'wish')).toBe('tugende');
+    expect(word('gukina', '1sg', 'wish')).toBe('nkine');
+    expect(word('kubona', '1sg', 'wish')).toBe('mbone');
+    expect(word('kureba', '1sg', 'wish')).toBe('ndebe');
+    expect(word('gufasha', '1sg', 'wish')).toBe('mfashe');
+    expect(word('kwicara', '1pl', 'wish')).toBe('twicare');
+    expect(word('kwicara', '3pl', 'wish')).toBe('bicare');
+    expect(word('gukina', '1sg', 'soon')).toBe('ndaza gukina');
+    expect(word('gukina', '1sg', 'going')).toBe('ngiye gukina');
+    expect(word('gukina', '3sg', 'done')).toBe('yamaze gukina');
+    expect(word('kuza', '1sg', 'soon')).toBeUndefined();
+    const sixes = forms.filter((f) => f.level === 6);
+    expect(sixes.every((f) => f.source === 'ai:claude' && !f.whom && !f.family)).toBe(true);
+    expect(workedExamples(6, verbs, forms).map((f) => f.word)).toEqual([
+      'dukine',
+      'ngiye gukina',
+      'namaze gukina',
+    ]);
+    // The ending tiles offer e beside a once wishes are known.
+    const target = forms.find((f) => f.word === 'dukine')!;
+    const tiles = tilesFor('ending', target, forms, verbs, createSeededRng(1));
+    expect(tiles.map((t) => t.value)).toContain('e');
+    expect(tiles.find((t) => t.value === 'e')?.label).toBe('wish');
   });
 
   it('drafts the spec’s verb family, and together only for more than one person', () => {

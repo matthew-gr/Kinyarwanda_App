@@ -86,20 +86,31 @@ async function pointAt(rec: Pick<Recording, 'formId' | 'table'>, url: string, d:
  * Where a recording was cut from (decision 235): the original, and the part of it kept now.
  * Without an edit, or for someone who may not read edits, the recording is its own original.
  */
+/** What a cut is made from (decision 247): the clip, it with its batch neighbours, or the take. */
+export type CutFrom = 'clip' | 'neighbours' | 'take';
+
 export interface EditHistory {
   original: string;
-  /** The part of the original kept, in seconds; null when it is whole. */
+  /** The part kept, in seconds of what it was cut from; null when the original is whole. */
   cut: { start: number; end: number } | null;
+  cutFrom: CutFrom;
+  /** The recordings joined to cut from, in order, when not just the original. */
+  cutPaths: string[] | null;
 }
 
 export async function loadEditHistory(
   rec: Pick<Recording, 'formId' | 'audioPath'>,
 ): Promise<EditHistory> {
-  const whole = { original: rec.audioPath, cut: null };
+  const whole: EditHistory = {
+    original: rec.audioPath,
+    cut: null,
+    cutFrom: 'clip',
+    cutPaths: null,
+  };
   if (!supabase) return whole;
   const { data, error } = await supabase
     .from('audio_edits')
-    .select('original_path, after_path, cut_start, cut_end')
+    .select('original_path, after_path, cut_start, cut_end, cut_from, cut_paths')
     .eq('target_id', rec.formId)
     .order('created_at', { ascending: false })
     .limit(1);
@@ -109,6 +120,8 @@ export async function loadEditHistory(
         after_path: string;
         cut_start: number | null;
         cut_end: number | null;
+        cut_from: CutFrom | null;
+        cut_paths: string[] | null;
       }
     | undefined;
   // Only an edit that made the recording it has now counts; a change since starts afresh.
@@ -119,7 +132,62 @@ export async function loadEditHistory(
       last.cut_start !== null && last.cut_end !== null
         ? { start: last.cut_start, end: last.cut_end }
         : null,
+    cutFrom: last.cut_from ?? 'clip',
+    cutPaths: last.cut_paths ?? null,
   };
+}
+
+/** What else a recording can be cut from (decision 247); admins only, as clips are theirs. */
+export interface CutSources {
+  /** The batch's whole take, and where in it this clip sits, in seconds. */
+  take: { path: string; start: number; end: number } | null;
+  /** The clips made just before and after it in the same run, for clips older than takes. */
+  before: string | null;
+  after: string | null;
+}
+
+/** Clips of one run follow each other within this many seconds. */
+const RUN_GAP_S = 60;
+
+export async function loadCutSources(original: string): Promise<CutSources> {
+  const none: CutSources = { take: null, before: null, after: null };
+  if (!supabase) return none;
+  const { data: rows } = await supabase
+    .from('audio_clips')
+    .select('created_at, source, take_path, take_start, take_end')
+    .eq('path', original)
+    .limit(1);
+  const clip = (rows ?? [])[0] as
+    | {
+        created_at: string;
+        source: string | null;
+        take_path: string | null;
+        take_start: number | null;
+        take_end: number | null;
+      }
+    | undefined;
+  if (!clip) return none;
+  const take =
+    clip.take_path && clip.take_start !== null && clip.take_end !== null
+      ? { path: clip.take_path, start: clip.take_start, end: clip.take_end }
+      : null;
+  const at = Date.parse(clip.created_at);
+  const near = async (ascending: boolean) => {
+    const bound = new Date(at + (ascending ? 1 : -1) * RUN_GAP_S * 1000).toISOString();
+    let q = supabase!
+      .from('audio_clips')
+      .select('path')
+      .eq('source', clip.source ?? '')
+      .order('created_at', { ascending })
+      .limit(1);
+    q = ascending
+      ? q.gt('created_at', clip.created_at).lt('created_at', bound)
+      : q.lt('created_at', clip.created_at).gt('created_at', bound);
+    const { data } = await q;
+    return ((data ?? [])[0] as { path: string } | undefined)?.path ?? null;
+  };
+  const [before, after] = await Promise.all([near(false), near(true)]);
+  return { take, before, after };
 }
 
 /** Notes an edit, so the next one starts from the original. */
@@ -129,6 +197,7 @@ async function logEdit(
   before: string,
   after: string,
   cut: { start: number; end: number } | null,
+  from: { cutFrom: CutFrom; cutPaths: string[] | null } = { cutFrom: 'clip', cutPaths: null },
 ): Promise<void> {
   const { error } = await client()
     .from('audio_edits')
@@ -140,6 +209,8 @@ async function logEdit(
       after_path: after,
       cut_start: cut?.start ?? null,
       cut_end: cut?.end ?? null,
+      cut_from: from.cutFrom,
+      cut_paths: from.cutPaths,
     });
   if (error) throw error;
 }
@@ -153,10 +224,11 @@ export async function saveCut(
   original: string,
   cut: { start: number; end: number },
   file: Uint8Array,
+  from: { cutFrom: CutFrom; cutPaths: string[] | null } = { cutFrom: 'clip', cutPaths: null },
   d: KinyaDb = db,
 ): Promise<string> {
   const url = await saveCutRecording(rec, file, d);
-  await logEdit(rec, original, rec.audioPath, url, cut);
+  await logEdit(rec, original, rec.audioPath, url, cut, from);
   return url;
 }
 

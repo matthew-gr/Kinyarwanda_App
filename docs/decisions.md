@@ -554,6 +554,16 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **The plural or the singular**, as before. The question "which class is it in?" is no longer asked.
     - **Misleading prefixes** (d): nouns in classes 9 and 10, 11, 5 with its plural in 6, 14, and those with no prefix have two tickets in the draw.
 
+247. **Cut-off recordings** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.37.0. A clip cut too short could only be trimmed further, because the editor cuts from the clip's own original. Now:
+    - **New batches keep their take**: generate-audio uploads the whole spoken batch once (`batches/<uuid>.wav`) and stores on each clip where it came from (`audio_clips.take_path`, `take_start`, `take_end`, migration `20261201200000_audio_takes`), with the fitted spans padded as before.
+    - **Fix recordings** offers "Cut from": this clip, the clips beside it (the clips just before and after from the same batch, within 60 seconds, joined with their seams marked), or the whole batch where its take is kept. The cut is saved as before; `audio_edits.cut_from` and `cut_paths` record what it was cut from, and Restore goes back to the clip alone. Older clips have no take, so for them the neighbours are the way to reach a lost start or end.
+
+248. **Verb Builder level 6: wishes and helper verbs** (Jonathan, 1 December 2026; learner feedback of 1 December; plan in `docs/verb-level-6-plan.md`). Version 0.37.0. One opening screen and three worked examples (dukine, ngiye gukina, namaze gukina). The when tile gains four values:
+    - **Wish** (🙏, no piece): who + root + e, ending e: nkine, ukine, akine, dukine, mukine, bakine; tu becomes du before a voiceless consonant (dukine, tugende), n changes before r, b, f and h (ndebe, mbone, mfashe, mpagarare), vowel roots join (twicare, bicare). The ending tiles offer e (wish) beside a and the past endings.
+    - **About to** (⏩, ndaza, uraza …), **going to** (🚶, ngiye, ugiye …) and **finished** (✅, namaze, wamaze, yamaze …), each before the dictionary form: ndaza gukina. The pieces shown (raza ku, giye ku, amaze ku) differ from the spoken words, as the builder already notes for sound changes. Not "ndaza kuza".
+    - 450 forms for the 19 verbs, AI drafts (`source ai:claude`, medium confidence where a sound change is involved), only in the Verb Builder; no recordings yet, so no audio cost. Persons only, no objects or families.
+    - **Left for later**: ongoing actions (ndi or ndimo gukina, for the reviewer to choose), want, can and must, negatives, and object plus wish (mumfashe). Placement still stops at level 3. Re-running `scripts/draft-verbs.ts` would drop these forms; they were added to `verbs.json` directly.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

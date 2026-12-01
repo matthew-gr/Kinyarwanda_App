@@ -24,9 +24,35 @@ function toneWav(): Buffer {
 }
 
 test('Debug mode lists recordings by their marks and cuts one in the editor', async ({ page }) => {
-  await page.route('**/test-audio/clip.wav', (route) =>
+  await page.route('**/test-audio/*.wav', (route) =>
     route.fulfill({ status: 200, contentType: 'audio/wav', body: toneWav() }),
   );
+  // The clip's row, and the clips made just before and after it in its batch (decision 247).
+  await page.route('**/rest/v1/audio_clips?**', (route) => {
+    const url = route.request().url();
+    const body = url.includes('path=eq.')
+      ? [
+          {
+            created_at: '2026-11-26T21:29:13Z',
+            source: 'ai:pindo',
+            take_path: null,
+            take_start: null,
+            take_end: null,
+          },
+        ]
+      : [
+          {
+            path: url.includes('created_at=gt.')
+              ? '/test-audio/after.wav'
+              : '/test-audio/before.wav',
+          },
+        ];
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+  });
   await page.goto('/profile');
   await expect(page.getByRole('link', { name: 'Fix recordings' })).toHaveCount(0);
   await page.getByLabel(/Debug mode/).check();
@@ -88,6 +114,12 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
   await expect(editor.getByText(/^Keeps 1\.[12]\d s of 3\.00 s\.$/)).toBeVisible();
   await expect(editor.getByText(/^Start 0\.9\d s$/)).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/audio-editor.png` });
+  // Joined with the clips beside it, the word's own part marked, to take back what was cut off.
+  await editor.getByRole('button', { name: 'With the clips beside it' }).click();
+  await expect(editor.getByText('Keeps 3.00 s of 9.00 s.')).toBeVisible();
+  await expect(editor.getByText(/^Start 3\.00 s$/)).toBeVisible();
+  await editor.getByRole('button', { name: 'This clip' }).click();
+  await expect(editor.getByText('Keeps 3.00 s of 3.00 s.')).toBeVisible();
   // The number drills' recordings are there too (decision 229).
   await page.getByRole('button', { name: 'Numbers (1)' }).click();
   await expect(rows).toHaveCount(1);

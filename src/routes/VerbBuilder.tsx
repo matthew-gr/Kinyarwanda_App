@@ -245,7 +245,7 @@ function LevelIntro({ level, verbs, forms, audioFor, onStart }: LevelIntroProps)
           <ol className="verb-example-steps">
             {pieces.slice(0, shown).map((p, i) => (
               <li key={i} className="verb-example-step">
-                <span className="verb-piece">{p.piece}</span>
+                <span className="verb-piece">{p.piece || '–'}</span>
                 <span className="body-small">{p.label}</span>
               </li>
             ))}
@@ -520,14 +520,14 @@ function Feedback({ view, feedback, verbs, audio, onNext }: FeedbackProps) {
         {unlocked ? (
           <p className="body-bold verb-unlocked">
             Level {unlocked - 1} done! You&apos;ve unlocked level {unlocked}:{' '}
-            {LEVEL_INFO[unlocked]?.name.toLowerCase()}. Learn and Review can now show these forms
-            too.
+            {LEVEL_INFO[unlocked]?.name.toLowerCase()}.
+            {unlocked < 6 ? ' Learn and Review can now show these forms too.' : ''}
           </p>
         ) : null}
         {finished ? (
           <p className="body-bold verb-unlocked">
-            You&apos;ve finished levels 1 to {LEVELS_BUILT}. Keep practising here; level 6 (wishes,
-            ongoing actions and helper verbs) comes in a later update.
+            You&apos;ve finished every level, 1 to {LEVELS_BUILT}. Keep practising here: the words
+            you miss come back first.
           </p>
         ) : null}
       </section>

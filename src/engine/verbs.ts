@@ -12,8 +12,13 @@ import type { ContentSource, ContentStatus } from './types';
 export type Slot = 'who' | 'when' | 'whom' | 'action' | 'family' | 'ending';
 /** Persons, plus "it" for iki nouns (class 7) and "they" for ibi nouns (class 8). */
 export type WhoKey = '1sg' | '2sg' | '3sg' | '1pl' | '2pl' | '3pl' | 'it7' | 'it8';
-/** Recent is recently (nakinnye); past is a long time ago (narakinnye), both at level 4 (decision 225). */
-export type WhenKey = 'now' | 'future' | 'narrative' | 'recent' | 'past';
+/**
+ * Recent is recently (nakinnye); past is a long time ago (narakinnye), both at level 4 (decision
+ * 225). Level 6 (decision 248): wish is the subjunctive (dukine, let's play), and soon, going and
+ * done are the helper verbs before an infinitive (ndaza gukina, ngiye gukina, namaze gukina).
+ */
+export type WhenKey =
+  'now' | 'future' | 'narrative' | 'recent' | 'past' | 'wish' | 'soon' | 'going' | 'done';
 /**
  * A verb family's extension (level 5): ana is together or each other (gukinana), ira is for
  * someone (gukorera), isha is making someone do it or using it (gukoresha).
@@ -72,7 +77,19 @@ export interface Tile {
 }
 
 export const WHO_ORDER: WhoKey[] = ['1sg', '2sg', '3sg', '1pl', '2pl', '3pl', 'it7', 'it8'];
-export const WHEN_ORDER: WhenKey[] = ['now', 'future', 'narrative', 'recent', 'past'];
+export const WHEN_ORDER: WhenKey[] = [
+  'now',
+  'future',
+  'narrative',
+  'recent',
+  'past',
+  'wish',
+  'soon',
+  'going',
+  'done',
+];
+/** The helper verbs of level 6: two words, the helper and the infinitive. */
+export const HELPER_WHENS: readonly WhenKey[] = ['soon', 'going', 'done'];
 export const FAMILY_ORDER: FamilyKey[] = ['ana', 'ira', 'isha'];
 export const WHOM_ORDER: WhomKey[] = ['1sg', '2sg', '3sg', '1pl', '3pl'];
 
@@ -93,7 +110,15 @@ export const WHEN_PIECES: Record<WhenKey, { piece: string; label: string }> = {
   narrative: { piece: 'ka', label: 'and then' },
   recent: { piece: 'a', label: 'recently' },
   past: { piece: 'ara', label: 'a long time ago' },
+  wish: { piece: '', label: "wish, let's" },
+  soon: { piece: 'raza ku', label: 'about to' },
+  going: { piece: 'giye ku', label: 'going to' },
+  done: { piece: 'amaze ku', label: 'finished' },
 };
+
+/** What an ending tile means: a is plain, e is a wish, any other a past ending. */
+export const endingLabel = (e: string) =>
+  e === 'a' ? 'plain' : e === 'e' ? 'wish' : 'past ending';
 export const WHOM_PIECES: Record<WhomKey | 'none', { piece: string; label: string }> = {
   none: { piece: '', label: 'no one' },
   '1sg': { piece: 'n', label: 'me' },
@@ -306,20 +331,22 @@ export function tilesFor(
       .filter((k) => keys.has(k))
       .map((k) => ({ slot, value: k, piece: familyPiece(k, root), label: FAMILY_PIECES[k].label }));
   }
-  // The ending: a, this verb's past ending, and another verb's, so the past ending is recalled.
+  // The ending: a, e once wishes are known, this verb's past ending, and another verb's, so the
+  // past ending is recalled.
   const pastOf = (list: readonly VerbForm[]) => [
-    ...new Set(list.map((f) => f.ending).filter((e) => e !== 'a')),
+    ...new Set(list.map((f) => f.ending).filter((e) => e !== 'a' && e !== 'e')),
   ];
+  const wish = usable.some((f) => f.ending === 'e') ? ['e'] : [];
   const own = pastOf(sameVerb);
   const others = shuffle(
     pastOf(usable).filter((e) => !own.includes(e)),
     rng,
   ).slice(0, 1);
-  return ['a', ...own, ...others].map((e) => ({
+  return ['a', ...wish, ...own, ...others].map((e) => ({
     slot,
     value: e,
     piece: e,
-    label: e === 'a' ? 'plain' : 'past ending',
+    label: endingLabel(e),
   }));
 }
 
@@ -542,7 +569,7 @@ export function formPieces(form: VerbForm, verb: Verb): Piece[] {
   pieces.push({
     slot: 'ending',
     piece: form.ending,
-    label: form.ending === 'a' ? 'plain' : 'past ending',
+    label: endingLabel(form.ending),
   });
   return pieces;
 }
