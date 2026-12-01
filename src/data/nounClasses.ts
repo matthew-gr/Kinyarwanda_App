@@ -12,7 +12,7 @@ export async function loadClassNouns(d: KinyaDb = db): Promise<ClassNoun[]> {
   ]);
   const learned = new Set(reviews.map((r) => r.item_id));
   const plural = new Map(
-    forms.filter((f) => f.number === 'plural' && !f.retired).map((f) => [f.item_id, f.text]),
+    forms.filter((f) => f.number === 'plural' && !f.retired).map((f) => [f.item_id, f]),
   );
   return items
     .filter(
@@ -28,6 +28,8 @@ export async function loadClassNouns(d: KinyaDb = db): Promise<ClassNoun[]> {
       base: i.base,
       en: i.en,
       nounClass: i.noun_class!,
-      plural: plural.get(i.id) ?? null,
+      plural: plural.get(i.id)?.text ?? null,
+      // Its English, for "three books" and "my books" (decision 246).
+      pluralEn: plural.get(i.id)?.en ?? null,
     }));
 }

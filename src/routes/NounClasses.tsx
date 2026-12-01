@@ -73,8 +73,9 @@ export function NounClasses() {
       ) : phase.type === 'start' ? (
         <DrillStart title="Classes and plurals" onStart={start}>
           <p className="body">
-            Every noun is in a class, shown by its prefix: igi-tabo is class 7, and its plural
-            ibi-tabo class 8. Pick a noun’s class, or make its plural or singular. Ten questions.
+            Every noun is in a class, and the words with it agree: igitabo cyanjye (my book),
+            ibitabo bitatu (three books). Say “my” and count with your nouns, build a word from its
+            English, and make plurals and singulars. Ten questions.
           </p>
           <p className="body-small">{nouns.length} of your nouns to ask about.</p>
         </DrillStart>
@@ -119,24 +120,59 @@ function Question({
       ? 'Which class is it in?'
       : q.kind === 'plural'
         ? 'What is its plural?'
-        : 'What is its singular?';
+        : q.kind === 'singular'
+          ? 'What is its singular?'
+          : q.kind === 'agree'
+            ? 'How do you say'
+            : q.kind === 'number'
+              ? 'How do you say'
+              : 'Which prefix makes';
+  const fill = q.kind === 'agree' || q.kind === 'number' || q.kind === 'build';
   const word = q.kind === 'class' ? q.noun.base : q.shown;
   // The word shown, and once answered, the word asked for, in their pieces.
-  const shown: WordShape = q.kind === 'class' ? q.shape : q.shownShape;
+  const shown: WordShape | null =
+    q.kind === 'class'
+      ? q.shape
+      : q.kind === 'plural' || q.kind === 'singular'
+        ? q.shownShape
+        : null;
   return (
     <>
       <SessionHeader
         level={`${number} of ${total}`}
-        meta={q.kind === 'class' ? 'Class' : q.kind === 'plural' ? 'Plural' : 'Singular'}
+        meta={
+          q.kind === 'class'
+            ? 'Class'
+            : q.kind === 'plural'
+              ? 'Plural'
+              : q.kind === 'singular'
+                ? 'Singular'
+                : q.kind === 'agree'
+                  ? 'My'
+                  : q.kind === 'number'
+                    ? 'Counting'
+                    : 'Building'
+        }
         progress={(number - 1) / total}
         progressLabel="Questions"
       />
       <section className="panel drill-card" aria-label="The question">
         <p className="meta-label">{prompt}</p>
-        <p className="drill-words recall-word" lang="rw">
-          {answer ? <WordParts shape={shown} /> : word}
-        </p>
-        <p className="body-small">{q.noun.en}</p>
+        {fill ? (
+          <>
+            <p className="drill-words recall-word">{q.prompt}</p>
+            <p className="drill-words" lang="rw">
+              {answer ? q.full : q.shown}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="drill-words recall-word" lang="rw">
+              {answer && shown ? <WordParts shape={shown} /> : word}
+            </p>
+            <p className="body-small">{q.noun.en}</p>
+          </>
+        )}
       </section>
       <div className="recall-options class-options" role="group" aria-label="Choices">
         {q.options.map((o) => {
@@ -170,7 +206,7 @@ function Question({
           ? ' '
           : answer.right
             ? 'Right.'
-            : `It’s ${q.kind === 'class' ? `class ${q.answer}` : q.answer}.`}
+            : `It’s ${q.kind === 'class' ? `class ${q.answer}` : fill ? q.full : q.answer}.`}
       </p>
       {answer ? (
         <>
@@ -186,7 +222,7 @@ function Question({
 
 /** The answer in its pieces, and what its class mostly holds. */
 function Explain({ question: q }: { question: ClassQuestion }) {
-  const shape = q.kind === 'class' ? q.shape : q.answerShape;
+  const shape = 'answerShape' in q ? q.answerShape : q.shape;
   const cls = shape.nounClass!;
   return (
     <div className="stem-panel body-small">

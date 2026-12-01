@@ -543,6 +543,17 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
 
 243. **Three proverbs** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.35.0. Uwiteze imvura ntiyicwa n'inyota (who waits for the rain doesn't die of thirst), Iby'ejo bibara ab'ejo (tomorrow's things are told by tomorrow's people), Ubumwe bugira imbaraga (unity has strength), as phrases 126 to 128 (migration `20261201160000_three_proverbs`), with how each is built; AI-drafted glosses, no audio yet. Buhoro buhoro ni ko bigenda was not added: the course keeps Buhoro buhoro ni rwo rugendo, the better-known form as far as can be told, for a native speaker to confirm.
 
+244. **Fruit in Speed Speaking** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.36.0. Oranges (icunga rimwe, amacunga abiri), carrots (karoti imwe, ebyiri), avocados (avoka imwe, ebyiri), mangoes (umwembe umwe, imyembe ibiri), apples (pome imwe, ebyiri) and ripe bananas (umuneke umwe, imineke ibiri), 1 to 5 each, agreeing with their classes, with emoji (migration `20261201180000_fruit_numbers`). AI drafts, no audio yet. Bell pepper waits: it isn't in the course, and its Kinyarwanda word (a loan from French poivron?) needs checking first.
+
+245. **Search** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.36.0. The Search tab, a placeholder until now, finds course words and phrases by their Kinyarwanda, any of their forms (abana finds umwana, arakina gukina) or their English, ignoring capitals, accents and punctuation, from two letters (`src/engine/search.ts`): the word itself first, then its forms, then its English; the more common first among equals; 30 at most. A result opens with its pieces, meaning, pronunciation, recording, whether it is learned, and the panel from under a card (how it's built, family, look-alikes, bridges).
+
+246. **Noun Classes asks what the class decides** (Jonathan, 1 December 2026; learner feedback of 1 December: picking the class by the prefix was too easy). Version 0.36.0. Four kinds of question take turns (`src/engine/nounClasses.ts`):
+    - **"My"** (a): "my book", igitabo ___: cyanjye, against the "my" of other classes; singular or plural.
+    - **Counting** (b): "three books", ibitabo ___: bitatu, against the same number for other classes; for the plural classes 2, 4, 6, 8 and 10, whose forms are sure.
+    - **Building** (c): from the English and the stem, the prefix: "the books", ___tabo: ibi-.
+    - **The plural or the singular**, as before. The question "which class is it in?" is no longer asked.
+    - **Misleading prefixes** (d): nouns in classes 9 and 10, 11, 5 with its plural in 6, 14, and those with no prefix have two tickets in the draw.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

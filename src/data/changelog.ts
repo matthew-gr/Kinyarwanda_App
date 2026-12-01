@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.36.0',
+    date: '2026-12-01',
+    changes: [
+      'Search works: find any word or phrase by its Kinyarwanda, any form of it, or its English, and open it with its meaning, recording, how it’s built, family and memory bridges.',
+      'Noun Classes asks what the class decides: “my” (igitabo cyanjye), counting (ibitabo bitatu), and the prefix that makes a word from its English. Nouns whose prefix misleads come up more often.',
+      'Speed Speaking has fruit: oranges, carrots, avocados, mangoes, apples and ripe bananas.',
+    ],
+  },
+  {
     version: '0.35.0',
     date: '2026-12-01',
     changes: [

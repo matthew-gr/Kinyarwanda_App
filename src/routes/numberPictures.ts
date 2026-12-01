@@ -32,6 +32,16 @@ const PICTURES: Record<string, string> = {
   amazu: '🏠',
   urugo: '🏡',
   ingo: '🏡',
+  // Fruit (decision 244).
+  icunga: '🍊',
+  amacunga: '🍊',
+  karoti: '🥕',
+  avoka: '🥑',
+  umwembe: '🥭',
+  imyembe: '🥭',
+  pome: '🍎',
+  umuneke: '🍌',
+  imineke: '🍌',
 };
 
 export const nounPicture = (noun: string | null) => (noun ? (PICTURES[noun] ?? '') : '');

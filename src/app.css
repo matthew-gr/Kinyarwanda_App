@@ -2445,3 +2445,27 @@ textarea.field-input {
   display: grid;
   gap: var(--space-5);
 }
+
+/* Search (decision 245). */
+.search-screen {
+  padding: var(--space-20);
+}
+
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.search-result {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--space-9) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.search-detail {
+  display: grid;
+  gap: var(--space-9);
+}
