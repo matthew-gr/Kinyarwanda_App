@@ -23,7 +23,7 @@ export function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
         </span>
         {scene ? (
           <span className="walk-people" aria-hidden="true">
-            {scene.people === 1 ? '🧔🏾' : '🧔🏾🧔🏿'}
+            {scene.seller ? '👩🏾🧺' : scene.people === 1 ? '🧔🏾' : '🧔🏾🧔🏿'}
           </span>
         ) : null}
       </div>

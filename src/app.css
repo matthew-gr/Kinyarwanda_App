@@ -2417,3 +2417,31 @@ textarea.field-input {
   margin: 0;
   text-align: right;
 }
+
+/* The walk's ideas of what to say, and the score of each conversation (decision 239). */
+.walk-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.walk-convos {
+  margin: 0;
+  padding-left: 1.2em;
+  text-align: left;
+  width: 100%;
+}
+
+/* Modules still to open, and newly opened ones (decision 240). */
+.kn-course.is-soon {
+  opacity: 0.6;
+}
+
+.module-new-badge {
+  background: var(--green-700, #1b7a3d);
+}
+
+.welcome {
+  display: grid;
+  gap: var(--space-5);
+}

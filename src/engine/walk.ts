@@ -104,6 +104,8 @@ export interface Scene {
   /** Dressed as many Muslims in Nyamirambo are: a kufi cap and a kanzu. */
   muslim: boolean;
   side: Dir;
+  /** A woman selling fruit and vegetables (decision 238), not men sitting. */
+  seller?: boolean;
 }
 
 /**
@@ -113,6 +115,8 @@ export interface Scene {
  * ahead, to be turned to.
  */
 export const SCENES: readonly Scene[] = [
+  // Across the street from the house: a woman selling fruit and vegetables (decision 238).
+  { at: 'S1', people: 1, muslim: false, side: 'S', seller: true },
   { at: 'S2', people: 1, muslim: false, side: 'S' },
   { at: 'SW', people: 2, muslim: false, side: 'W' },
   { at: 'W1', people: 1, muslim: true, side: 'W' },
@@ -194,6 +198,13 @@ export const addMinutes = (c: WalkClock, minutes: number): WalkClock => ({
  * locals sitting on the sidewalk, in the photo's own light and perspective.
  */
 export function scenePrompt(s: Scene): string {
+  if (s.seller)
+    return [
+      `Edit this street photo from Nyamirambo, Kigali (checkpoint ${s.at}, facing ${DIR_NAMES[s.side]}).`,
+      'Add one Rwandan woman, a local market seller, sitting on a low stool on the sidewalk close to the camera, behind a mat and woven baskets of fresh avocados, oranges, tomatoes, bananas and onions, with a few sacks folded beside her.',
+      'She wears a colourful kitenge wrap and a headscarf, and looks up at the viewer with a friendly smile, as if about to greet a customer.',
+      'Match the photo’s light, shadows, colours and perspective so she looks photographed there; realistic, natural proportions; keep everything else in the photo unchanged.',
+    ].join(' ');
   const who = s.people === 1 ? 'one Rwandan man' : 'two Rwandan men';
   const dress = s.muslim
     ? `${s.people === 1 ? 'He wears' : 'They wear'} a white kufi cap and a long kanzu, as many Muslim men in Nyamirambo do`

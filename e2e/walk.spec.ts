@@ -4,7 +4,9 @@ import { expect, test, type Page } from '@playwright/test';
 async function say(page: Page, text: string, reply: string) {
   await page.getByRole('textbox', { name: 'What you say' }).fill(text);
   await page.getByRole('button', { name: 'Say it' }).click();
-  await expect(page.locator('.walk-line-them').last()).toHaveText(`🧔🏾 ${reply}`);
+  // Whoever says it: a man (🧔🏾) or the seller (👩🏾).
+  const escaped = reply.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await expect(page.locator('.walk-line-them').last()).toHaveText(new RegExp(` ${escaped}$`));
 }
 
 test('A walk through Nyamirambo: talk by the rules, get to know someone, and count it all', async ({
@@ -20,12 +22,26 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await page.getByLabel('When do you go out today?').fill('15:00');
   await page.getByRole('button', { name: 'Go out' }).click();
   // Out of the house at S1, facing the street to the south.
-  await expect(page.getByText('S1, facing south')).toBeVisible();
+  await expect(page.getByText('S1, facing south', { exact: true })).toBeVisible();
   await expect(
     page.getByText('Your house is here, on the north side: face north to go in.'),
   ).toBeVisible();
+  // Across the street, a woman sells fruit and vegetables, and greets.
+  const talk = page.getByRole('region', { name: 'Conversation' });
+  await expect(talk).toContainText('Mwiriwe.');
+  await expect(page.getByText('A woman sells fruit and vegetables in front of you.')).toBeVisible();
+  await say(page, 'Ufite iki?', 'Mfite avoka, amacunga, inyanya, imineke n’ibitunguru.');
+  await say(page, 'Ndashaka avoka eshatu', 'Ngaho, avoka eshatu. Ni amafaranga 600.');
+  await say(page, 'ndashaka amacunga atanu', 'Ngaho, amacunga atanu. Ni amafaranga 500.');
+  await say(page, 'Byose ubishyire muri uyu mufuka', 'Ngaho, byose biri mu mufuka wawe.');
+  await say(page, 'Ni angahe byose hamwe?', 'Byose hamwe ni amafaranga 1100.');
+  await say(
+    page,
+    'Ufite ivunjisha ry’ibihumbi bitanu?',
+    'Yego. Dore ivunjisha ryawe: amafaranga 3900.',
+  );
+  await say(page, 'Nimero yawe ya MoMo ni iyihe?', 'Ni 0788 123 456.');
   await page.getByRole('button', { name: 'Turn right' }).click();
-  await expect(page.getByRole('region', { name: 'Conversation' })).toHaveCount(0);
 
   // On to S2, three minutes later: Habimana, on the left, greets for the afternoon.
   await page.getByRole('button', { name: 'Walk on to S2' }).click();
@@ -36,7 +52,6 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await expect(page.getByLabel(/^Walk time 15:0[12]$/)).toBeVisible();
   await page.clock.fastForward(5_500);
   await expect(page.getByLabel('Walk time 15:03')).toBeVisible();
-  const talk = page.getByRole('region', { name: 'Conversation' });
   await expect(talk).toContainText('Mwiriwe.');
   await expect(page.getByText('A man sits on your left.')).toBeVisible();
   await expect(talk.getByText('Turn to them to answer.')).toBeVisible();
@@ -44,6 +59,14 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await page.getByRole('button', { name: 'Turn left' }).click();
   await expect(page.getByText('Prompt for Gemini, to add the people to this photo')).toBeVisible();
 
+  // 💡 ideas of what to say to what was just heard.
+  await page.getByRole('button', { name: 'Ideas for what to say' }).click();
+  const ideas = page.getByRole('group', { name: 'Ideas' });
+  await expect(ideas.getByRole('button')).toHaveCount(3);
+  await ideas.getByRole('button', { name: 'Mwiriwe!' }).click();
+  await expect(page.getByRole('textbox', { name: 'What you say' })).toHaveValue('Mwiriwe!');
+  await page.getByRole('button', { name: 'Say it' }).click();
+  await expect(page.locator('.walk-line-them').last()).toHaveText('🧔🏾 Mwiriwe neza! Amakuru?');
   // Rules fit with leeway, and fill in who he is.
   await say(page, 'mwiriwe neza!', 'Mwiriwe neza! Amakuru?');
   await say(page, 'Witwa nde?', 'Nitwa Habimana. Nawe witwa nde?');
@@ -70,7 +93,6 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   // Spiritual talk, taken up; prayer; a purchase; a tract; the Bible.
   await say(page, 'Yesu agukunda', 'Koko? Mbwira byinshi kuri Yesu.');
   await say(page, 'Mana, mufashe', 'Amina. Urakoze cyane.');
-  await say(page, 'Ndashaka avoka eshatu', 'Ngaho. Ni amafaranga magana atatu.');
   await page.getByRole('button', { name: 'Give a tract' }).click();
   await expect(page.locator('.walk-line-them').last()).toHaveText('🧔🏾 Murakoze! Nzarisoma.');
   await page.getByRole('button', { name: 'Open the Bible with them' }).click();
@@ -112,16 +134,21 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   const summary = page.locator('.walk-summary');
   const row = (k: string) => summary.locator('div', { hasText: k }).locator('dd');
   await expect(row('Stops walked')).toHaveText('4');
-  await expect(row('Conversations')).toHaveText('1');
+  await expect(row('Conversations')).toHaveText('2');
   await expect(row('Locals you got to know')).toHaveText('1');
   await expect(row('Locals you prayed for')).toHaveText('1');
   await expect(row('Locals you witnessed Christ to')).toHaveText('1');
   await expect(row('Gospel shared or tract given')).toHaveText('1 time');
   await expect(row('Read the Bible with')).toHaveText('1 person');
-  await expect(row('Bought')).toHaveText('3 avocados');
+  await expect(row('Bought')).toHaveText('3 avocados, 5 oranges');
   await expect(row('Words and phrases noted')).toHaveText('1');
   await expect(row('New rules')).toHaveText('1');
   await expect(row('Back home at')).toHaveText(/^15:\d\d$/);
+  // Each conversation's score.
+  await expect(page.locator('.walk-convos')).toContainText(/Mukamana: 7 lines said, 7 understood/);
+  await expect(page.locator('.walk-convos')).toContainText(
+    /Habimana: \d+ lines said, \d+ understood, 1 with an idea/,
+  );
   await expect(row('Practising Kinyarwanda')).toHaveText(/^\d+ minutes?$/);
 
   // The new rule is in the list, beside the drafts.

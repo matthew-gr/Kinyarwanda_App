@@ -12,6 +12,10 @@ export interface ModuleCard {
   onClick?: () => void;
   /** Set on the module Home suggests next, with why (decision 227). */
   next?: string;
+  /** What a module still to open waits for (decision 240); it can still be looked at. */
+  soon?: string;
+  /** Opened since the first visit, and not tried yet (decision 240). */
+  isNew?: boolean;
 }
 
 const TONES = ['yellow', 'blue', 'green'] as const;
@@ -44,15 +48,20 @@ export function ModuleCarousel({ cards }: { cards: ModuleCard[] }) {
       >
         {cards.map((c, i) => (
           <div key={c.title} role="listitem" className={c.next ? 'module-next' : undefined}>
-            {c.next ? <span className="module-next-badge caption">Next · {c.next}</span> : null}
+            {c.next ? (
+              <span className="module-next-badge caption">Next · {c.next}</span>
+            ) : c.isNew ? (
+              <span className="module-next-badge module-new-badge caption">New</span>
+            ) : null}
             <CourseCard
               title={c.title}
               description={c.description}
               tone={TONES[i % TONES.length]}
-              courses={c.meta}
-              duration={c.detail}
+              courses={c.soon ? `🔒 ${c.soon}` : c.meta}
+              duration={c.soon ? undefined : c.detail}
               onClick={c.onClick}
               locked={!c.onClick}
+              className={c.soon ? 'is-soon' : undefined}
             />
           </div>
         ))}

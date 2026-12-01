@@ -517,6 +517,19 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
 
 237. **The role card shows what the level uses** (Jonathan, 1 December 2026; learner feedback of 1 December: the role sometimes had little to do with the talk). Version 0.33.0. The card listed name, home town, job, children and what to buy for every level, though greetings, proverbs and the faith track use none of them. It now shows only the facts a level's lines use, and no card when they use none.
 
+238. **The fruit and vegetable seller** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.34.0.
+    - **Where.** Across the street from the house, at S1 on the south side: she greets as the learner steps out (facing her) and again on the way home. Mukamana, from Nyamirambo, with a MoMo number (0788 123 456, made up) and her own questions when the learner keeps quiet (Murakaza neza! Urashaka iki? Hari ikindi ukeneye? Nguhe umufuka?). Her photo's Gemini prompt: a woman on a low stool behind baskets of avocados, oranges, tomatoes, bananas and onions, in a kitenge and headscarf.
+    - **Buying.** A rule can be for a seller only (the avocados and oranges moved from the men to her) and carry a price. {total} is what was bought from her in this conversation, {change} what is left of a 5,000 franc note, {momo} her number; prices are said in digits. Drafts: what she has, the price of avocados and oranges, buying avocados, oranges, tomatoes and bananas, "Urakoze, sinkeneye umufuka" (no sack, thanks), "Byose ubishyire muri uyu mufuka" (all in this sack), "Ni angahe byose hamwe?" (the total), "Nimero yawe ya MoMo ni iyihe?", "Ufite ivunjisha ry'ibihumbi bitanu?" (change for 5,000), "Oya, ni ibyo gusa" (that's all). Prices are guesses for Kigali, in francs.
+
+239. **What the faith track brings to the walk** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.34.0. Asked whether the app already had an evangelism simulator: the Conversations track Sharing your faith (decision 220) comes closest, and three of its ideas now serve the walk (`src/engine/walkHelp.ts`):
+    - **Ideas.** 💡 beside what the learner says offers two or three things to say to the line just heard: the walk's own ideas by its words (seller, faith, the usual questions), then what the Conversations tracks answer to the same line, then something that always fits. Tapping one adds it to what is being said ("…" where their own words go on).
+    - **Rules from the track.** Each of its exchanges becomes a draft rule: the learner's answer, and the other person's next line as the reply, spiritual by its words (and its reply spiritual whenever it goes on with a talk about faith); 11 such, less those the walk already had.
+    - **A score** for each conversation on the finish screen: lines said, how many they understood (a rule or question fitted), and how many with an idea.
+
+240. **Modules open one after another** (Jonathan, 1 December 2026; learner feedback of 1 December: a ramp-up to guide new learners, as Stories at 100 words already did). Version 0.34.0.
+    - Conversations open at 10 words and phrases learned, the Verb Builder at 25, the Nyamirambo Walk at 50 (`src/engine/unlocks.ts`); the others keep their own rules (Review at the first word, the number drills at numbers 1 to 5, Quick Recall, Stories at 100, Sound Pairs, Noun Classes, Word Families and Elision by what they need).
+    - On Home a module still to open is dimmed, with 🔒 and what it waits for ("Opens at 25 words learned (12 so far)"); it can still be looked at. One that opens after the first visit to Home carries "New" until it is opened. A learner with nothing learned yet gets a welcome: start with Learn, and what opens when. What to do next (decision 227) only suggests open modules.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

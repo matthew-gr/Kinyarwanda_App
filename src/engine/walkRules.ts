@@ -1,6 +1,7 @@
 // The walk's conversations (decision 231): rules the learner builds, "when I say this, they
 // answer that", picked with a tolerant match. Pure: no React, no storage.
 
+import { TRACKS } from './conversation';
 import type { Period } from './walk';
 
 export interface WalkRule {
@@ -21,6 +22,10 @@ export interface WalkRule {
   records?: WalkRecord;
   /** Bought by this exchange, as "3 avocados". */
   bought?: string;
+  /** What it costs, in francs, for the seller's {total} and {change} (decision 238). */
+  price?: number;
+  /** Only with a seller (decision 238). */
+  forSeller?: boolean;
 }
 
 /** What a rule's reply can count for (decision 232). */
@@ -42,6 +47,35 @@ export function normalise(text: string): string {
     .replace(/[^a-z' ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const SPIRITUAL =
+  /(imana|yesu|kristo|senge|sengera|gusenga|nsenga|usenga|rusengero|bibiliya|umukristo|amina|ijambo ry|mwuka|kiza|kizwe|agakiza|izere|ubwiriza|ndabwiriza|murongo)/;
+
+/** Whether a line is about faith, by its words. */
+export const isSpiritual = (text: string) => SPIRITUAL.test(normalise(text));
+
+const free = (text: string) => !text.includes('{');
+
+/** The faith track's exchanges as walk rules: what the learner says, and the next line. */
+export function faithRules(): Omit<WalkRule, 'id'>[] {
+  const track = TRACKS.find((t) => t.id === 'evangelist');
+  if (!track) return [];
+  const out: Omit<WalkRule, 'id'>[] = [];
+  for (const level of track.levels)
+    for (let i = 0; i + 1 < level.turns.length; i++) {
+      const when = level.turns[i]!.replies[0]!;
+      const reply = level.turns[i + 1]!.them;
+      if (!free(when) || !free(reply)) continue;
+      out.push({
+        when,
+        reply,
+        ...(isSpiritual(when) ? { whenSpiritual: true } : {}),
+        // Their next line goes on with a talk about faith: only the open answer so.
+        ...(isSpiritual(when) || isSpiritual(reply) ? { replySpiritual: true } : {}),
+      });
+    }
+  return out;
 }
 
 /** How many letters to change, add or drop to turn one word into the other. */
@@ -103,7 +137,7 @@ export function findRule(
  * The rules a first walk starts with, so it doesn't stop at every turn (decision 231). AI
  * drafts, to be checked by a native speaker; the learner can change or remove each.
  */
-export const DEFAULT_RULES: readonly Omit<WalkRule, 'id'>[] = [
+const OWN_RULES: readonly Omit<WalkRule, 'id'>[] = [
   { when: 'Mwaramutse', reply: 'Mwaramutse! Amakuru?', period: 'morning' },
   { when: 'Mwaramutse', reply: 'Mwiriwe! Ubu ni ku gicamunsi.', period: 'afternoon' },
   { when: 'Mwaramutse', reply: 'Mwiriwe! Ubu ni nimugoroba.', period: 'evening' },
@@ -133,13 +167,17 @@ export const DEFAULT_RULES: readonly Omit<WalkRule, 'id'>[] = [
   { when: 'Nkora', reply: 'Ni akazi keza.' },
   {
     when: 'Ndashaka avoka eshatu',
-    reply: 'Ngaho. Ni amafaranga magana atatu.',
+    reply: 'Ngaho, avoka eshatu. Ni amafaranga 600.',
     bought: '3 avocados',
+    price: 600,
+    forSeller: true,
   },
   {
     when: 'Ndashaka amacunga atanu',
-    reply: 'Ngaho. Ni amafaranga magana atanu.',
+    reply: 'Ngaho, amacunga atanu. Ni amafaranga 500.',
     bought: '5 oranges',
+    price: 500,
+    forSeller: true,
   },
   // Decision 232: spiritual talk, taken up by the open (a spiritual reply) or not (a common one).
   {
@@ -203,4 +241,54 @@ export const DEFAULT_RULES: readonly Omit<WalkRule, 'id'>[] = [
     replySpiritual: true,
     reply: 'Nanjye nsenga. Imana ishimwe.',
   },
+  // Decision 238: buying from the woman across the street. {total}, {change} and {momo} are hers.
+  {
+    when: 'Ufite iki?',
+    reply: 'Mfite avoka, amacunga, inyanya, imineke n’ibitunguru.',
+    forSeller: true,
+  },
+  { when: 'Avoka ni angahe?', reply: 'Avoka imwe ni amafaranga 200.', forSeller: true },
+  { when: 'Amacunga ni angahe?', reply: 'Icunga rimwe ni amafaranga 100.', forSeller: true },
+  {
+    when: 'Ndashaka inyanya',
+    reply: 'Ngaho. Umufungo umwe ni amafaranga 500.',
+    bought: '1 heap of tomatoes',
+    price: 500,
+    forSeller: true,
+  },
+  {
+    when: 'Ndashaka imineke itanu',
+    reply: 'Ngaho, imineke itanu. Ni amafaranga 500.',
+    bought: '5 bananas',
+    price: 500,
+    forSeller: true,
+  },
+  { when: 'Urakoze, sinkeneye umufuka', reply: 'Nta kibazo. Urakoze.', forSeller: true },
+  {
+    when: 'Byose ubishyire muri uyu mufuka',
+    reply: 'Ngaho, byose biri mu mufuka wawe.',
+    forSeller: true,
+  },
+  { when: 'Ni angahe byose hamwe?', reply: 'Byose hamwe ni amafaranga {total}.', forSeller: true },
+  { when: 'Nimero yawe ya MoMo ni iyihe?', reply: 'Ni {momo}.', forSeller: true },
+  {
+    when: 'Ufite ivunjisha ry’ibihumbi bitanu?',
+    reply: 'Yego. Dore ivunjisha ryawe: amafaranga {change}.',
+    forSeller: true,
+  },
+  {
+    when: 'Oya, ni ibyo gusa',
+    reply: 'Ni byiza. Byose hamwe ni amafaranga {total}.',
+    forSeller: true,
+  },
+];
+
+/**
+ * The drafts a first walk starts with: the walk's own, then the faith track's exchanges
+ * (decision 239) for what the walk's own don't cover. Kept in this order, as drafts are known
+ * by their place in it.
+ */
+export const DEFAULT_RULES: readonly Omit<WalkRule, 'id'>[] = [
+  ...OWN_RULES,
+  ...faithRules().filter((f) => !OWN_RULES.some((r) => normalise(r.when) === normalise(f.when))),
 ];

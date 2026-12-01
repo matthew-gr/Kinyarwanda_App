@@ -11,8 +11,11 @@ import { MIN_FAMILIES, usableFamilies } from '../engine/families';
 import { MIN_NOUNS as CLASS_NOUNS } from '../engine/nounClasses';
 import { MIN_PAIRS, usablePairs } from '../engine/soundPairs';
 import type { RecallStatus } from './drills';
+import { wordGate } from '../engine/unlocks';
 
 const KEY = 'kinyarwanda.lastPractised';
+/** Modules seen open on Home (decision 240), so one that opens later can be called new. */
+const SEEN_KEY = 'kinyarwanda.modulesSeenOpen';
 
 /** Home's module titles by the start of their screen's path. */
 const BY_PATH: ReadonlyArray<[RegExp, string]> = [
@@ -40,10 +43,33 @@ export function lastPractised(): Record<string, number> {
   }
 }
 
+export function seenOpen(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return Array.isArray(v) ? (v as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Notes modules as seen open: on the first visit to Home, and as each new one is opened. */
+export function markSeenOpen(titles: readonly string[]): void {
+  const seen = seenOpen();
+  const next = [...new Set([...seen, ...titles])];
+  if (next.length === seen.length) return;
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+  } catch {
+    // Storage can be blocked; modules are then never called new.
+  }
+}
+
 /** Notes that the module whose screen this is was opened now. */
 export function markPractised(path: string, now = Date.now()): void {
   const title = BY_PATH.find(([re]) => re.test(path))?.[1];
   if (!title) return;
+  // Opened, it is no longer new (decision 240).
+  if (seenOpen().length > 0) markSeenOpen([title]);
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...lastPractised(), [title]: now }));
   } catch {
@@ -56,12 +82,20 @@ const KEEP_MS = 10 * 60_000;
 let cached: { at: number; drills: Promise<string[]> } | null = null;
 
 /** The exercises, other than Learn, Review and Stories, that are open now, in Home's order. */
-export function openDrills(recall: RecallStatus, now = Date.now()): Promise<string[]> {
-  if (!cached || now - cached.at > KEEP_MS) cached = { at: now, drills: findOpenDrills(recall) };
+export function openDrills(
+  recall: RecallStatus,
+  learned: number,
+  now = Date.now(),
+): Promise<string[]> {
+  if (!cached || now - cached.at > KEEP_MS)
+    cached = { at: now, drills: findOpenDrills(recall, learned) };
   return cached.drills;
 }
 
-async function findOpenDrills(recall: RecallStatus): Promise<string[]> {
+/** The drills known open, if worked out lately; null if not, as working it out takes a while. */
+export const knownOpenDrills = (): Promise<string[]> | null => cached?.drills ?? null;
+
+async function findOpenDrills(recall: RecallStatus, learned: number): Promise<string[]> {
   const [numbers, pairs, classes, families, elision] = await Promise.all([
     numbersLearned(),
     loadSoundPairs(),
@@ -71,8 +105,8 @@ async function findOpenDrills(recall: RecallStatus): Promise<string[]> {
   ]);
   const usable = usablePairs(pairs);
   return [
-    ['Conversations', true],
-    ['Verb Builder', true],
+    ['Conversations', !wordGate('Conversations', learned)],
+    ['Verb Builder', !wordGate('Verb Builder', learned)],
     ['Speed Speaking', drillsOpen(numbers)],
     ['Number Listening', drillsOpen(numbers)],
     ['Quick Recall', recallOpen(recall)],
@@ -80,6 +114,6 @@ async function findOpenDrills(recall: RecallStatus): Promise<string[]> {
     ['Noun Classes', classes.length >= CLASS_NOUNS],
     ['Word Families', usableFamilies(families.families).length >= MIN_FAMILIES],
     ['Elision', elision.length >= ELISION_NOUNS],
-    ['Nyamirambo Walk', true],
+    ['Nyamirambo Walk', !wordGate('Nyamirambo Walk', learned)],
   ].flatMap(([t, open]) => (open ? [t as string] : []));
 }

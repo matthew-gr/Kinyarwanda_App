@@ -51,10 +51,12 @@ describe('the walk round the square', () => {
     expect(atHome(turnAround(START))).toBe(true);
     expect(atHome(START)).toBe(false);
   });
-  it('seats people beside the road, never on it, at every checkpoint but the start', () => {
-    expect(SCENES.map((s) => s.at).sort()).toEqual(CHECKPOINTS.filter((c) => c !== 'S1').sort());
+  it('seats people beside the road, never on it, at every checkpoint', () => {
+    expect(SCENES.map((s) => s.at).sort()).toEqual([...CHECKPOINTS].sort());
+    // The seller across from the house, and men at the other eleven.
+    expect(SCENES.filter((s) => s.seller).map((s) => s.at)).toEqual(['S1']);
     for (const s of SCENES) expect(forward({ at: s.at, facing: s.side }), s.at).toBeNull();
-    expect(SCENES.filter((s) => s.people === 1)).toHaveLength(6);
+    expect(SCENES.filter((s) => s.people === 1 && !s.seller)).toHaveLength(6);
     expect(SCENES.filter((s) => s.muslim)).toHaveLength(3);
     expect(DIRS).toHaveLength(4);
     expect(Object.keys(POSITION)).toHaveLength(12);
@@ -69,7 +71,10 @@ describe('the walk round the square', () => {
     const muslim = SCENES.find((s) => s.muslim && s.people === 2)!;
     expect(scenePrompt(muslim)).toContain('two Rwandan men');
     expect(scenePrompt(muslim)).toContain('kufi');
-    expect(scenePrompt(SCENES[0]!)).toContain('nothing that shows a religion');
+    expect(scenePrompt(SCENES.find((x) => x.at === 'S2')!)).toContain(
+      'nothing that shows a religion',
+    );
+    expect(scenePrompt(SCENES.find((x) => x.seller)!)).toContain('woman');
   });
 });
 

@@ -59,6 +59,20 @@ describe('the people of the walk', () => {
     expect(nextQuestion(['Amakuru?', 'Witwa nde?'])).toBe('Uturuka he?');
     expect(nextQuestion([...FLOW])).toBeNull();
   });
+  it('fills a seller’s total, change and MoMo number', () => {
+    const her = PEOPLE.S1!;
+    expect(fillReply('Ni {momo}.', her).text).toBe('Ni 0788 123 456.');
+    expect(fillReply('Byose ni {total}, ivunjisha {change}.', her, { spent: 1100 }).text).toBe(
+      'Byose ni 1100, ivunjisha 3900.',
+    );
+  });
+  it('lets only a seller sell, and asks her own questions', () => {
+    const buy = answer(rules, 'Ndashaka avoka eshatu', 'morning', PEOPLE.S2!, 0.5, []);
+    expect(buy.kind).toBe('none');
+    const sold = answer(rules, 'Ndashaka avoka eshatu', 'morning', PEOPLE.S1!, 0.5, []);
+    expect(sold.kind === 'rule' && sold.rule.price).toBe(600);
+    expect(nextQuestion([], PEOPLE.S1!)).toBe('Murakaza neza! Urashaka iki?');
+  });
   it('adds up what was bought', () => {
     expect(boughtList(['3 avocados', '5 oranges', '3 avocados'])).toEqual([
       '6 avocados',

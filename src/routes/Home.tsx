@@ -5,8 +5,15 @@ import { HeroBanner } from '../components/HeroBanner';
 import { PracticeRow } from '../components/PracticeRow';
 import { ProgressBar } from '../components/ProgressBar';
 import { SectionHeader } from '../components/SectionHeader';
-import { recallOpen } from '../data/drills';
-import { lastPractised, openDrills } from '../data/practised';
+import { drillsOpen, recallOpen } from '../data/drills';
+import {
+  knownOpenDrills,
+  lastPractised,
+  markSeenOpen,
+  openDrills,
+  seenOpen,
+} from '../data/practised';
+import { newModules, wordGate } from '../engine/unlocks';
 import { recommendNext } from '../engine/recommend';
 import { loadStories, storiesStatus } from '../data/stories';
 import { loadHomeStats, type HomeStats } from '../data/repo';
@@ -167,11 +174,19 @@ export function Home() {
   useEffect(() => {
     if (!needDrills || !recall) return;
     let alive = true;
-    void openDrills(recall).then((d) => alive && setDrills(d));
+    void openDrills(recall, learned).then((d) => alive && setDrills(d));
     return () => {
       alive = false;
     };
-  }, [needDrills, recall]);
+  }, [needDrills, recall, learned]);
+  // Drills worked out before stay known, to show which are still to open (decision 240).
+  useEffect(() => {
+    let alive = true;
+    void knownOpenDrills()?.then((d) => alive && setDrills(d));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const next = first ?? (input && drills ? recommendNext({ ...input, openDrills: drills }) : null);
 
   const cards: ModuleCard[] = [
@@ -257,7 +272,46 @@ export function Home() {
     },
   ];
 
-  const modules = cards.map((c) => (c.title === next?.title ? { ...c, next: next.why } : c));
+  // Modules still to open say what they wait for; one opened since the first visit is new
+  // (decision 240). The cheap rules are known at once; the drills with costly ones only once
+  // worked out.
+  const soonOf = (title: string): string | null => {
+    if (!stats) return null;
+    const words = wordGate(title, learned);
+    if (words) return words;
+    switch (title) {
+      case 'Review':
+        return stats.review.total === 0 ? 'Opens with your first word learned' : null;
+      case 'Speed Speaking':
+      case 'Number Listening':
+        return drillsOpen(stats.numbers) ? null : drillMeta(stats);
+      case 'Quick Recall':
+        return recallOpen(stats.recall) ? null : recallMeta(stats);
+      case 'Stories':
+        return stories && stories.wordsLearned < stories.needed ? storiesMeta(stories) : null;
+      case 'Sound Pairs':
+      case 'Noun Classes':
+      case 'Word Families':
+      case 'Elision':
+        return drills && !drills.includes(title) ? 'Opens as you learn more words' : null;
+      default:
+        return null;
+    }
+  };
+  const openTitles = stats ? cards.map((c) => c.title).filter((t) => !soonOf(t)) : [];
+  const seen = seenOpen();
+  const fresh = newModules(openTitles, seen);
+  useEffect(() => {
+    // The first visit sees what is open then; nothing is called new before it.
+    if (stats && seen.length === 0 && openTitles.length > 0) markSeenOpen(openTitles);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats]);
+  const modules = cards.map((c) => ({
+    ...c,
+    ...(c.title === next?.title ? { next: next.why } : {}),
+    ...(soonOf(c.title) ? { soon: soonOf(c.title)! } : {}),
+    ...(fresh.includes(c.title) ? { isNew: true } : {}),
+  }));
 
   return (
     <div className="stack">
@@ -289,6 +343,17 @@ export function Home() {
           label="Today's goal"
         />
       </HeroBanner>
+      {stats && learned === 0 ? (
+        <section className="panel welcome body-small" aria-label="Welcome">
+          <p className="body-bold">Welcome! Start with Learn.</p>
+          <p>
+            Learn ten new words a day; Review brings them back just before you would forget them.
+            The other exercises open one after another as you learn: Conversations at 10 words, the
+            Verb Builder at 25, the Nyamirambo Walk at 50 and Stories at 100. Home marks what to do
+            next.
+          </p>
+        </section>
+      ) : null}
       <SectionHeader title="Modules" subtitle="Thirteen ways to practise" />
       <ModuleCarousel cards={modules} />
       <SectionHeader title="Practice" subtitle="Start where you left off" />

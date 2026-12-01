@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.34.0',
+    date: '2026-12-01',
+    changes: [
+      'Nyamirambo Walk: a woman sells fruit and vegetables across the street from your house. Ask what she has and what it costs, buy, say you don’t need a sack, ask the total, her MoMo number, and change for 5,000 francs.',
+      'Walk: 💡 gives two or three ideas of what to say; the faith track’s exchanges are now rules too; and the finish screen scores each conversation.',
+      'Modules open one after another as you learn: Conversations at 10 words, the Verb Builder at 25, the Nyamirambo Walk at 50. Home shows what each waits for, marks newly opened ones, and welcomes new learners.',
+    ],
+  },
+  {
     version: '0.33.0',
     date: '2026-12-01',
     changes: [

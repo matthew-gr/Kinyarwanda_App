@@ -52,6 +52,7 @@ import {
   type Fact,
   type Person,
 } from '../engine/walkPeople';
+import { ideasFor } from '../engine/walkHelp';
 import { MiniMap, Photo } from './WalkParts';
 import { RuleList } from './WalkRules';
 import { isTyping } from './typing';
@@ -69,6 +70,8 @@ interface Summary {
   steps: number;
   talks: number;
   rulesAdded: number;
+  /** Each conversation: who, lines said, lines they understood, ideas used (decision 239). */
+  convos: Convo[];
   /** People whose name, home, work, marriage and children the learner heard. */
   known: number;
   prayed: number;
@@ -192,6 +195,20 @@ function Finish({
           </div>
         ))}
       </dl>
+      {s.convos.length > 0 ? (
+        <>
+          <h3 className="h3-bold">Conversations</h3>
+          <ul className="walk-convos body-small">
+            {s.convos.map((c) => (
+              <li key={c.name}>
+                <span className="body-small-bold">{c.name}</span>: {plural(c.said, 'line', 'lines')}{' '}
+                said, {c.understood} understood
+                {c.helps > 0 ? `, ${c.helps} with an idea` : ''}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <button type="button" className="btn btn-primary" onClick={onAgain}>
         Walk again
       </button>
@@ -223,10 +240,20 @@ interface Talk {
   slower: number;
   /** They said goodbye: no more going on by themselves. */
   over: boolean;
+  /** Francs spent with a seller in this conversation (decision 238). */
+  spent: number;
 }
 
 /** What the people did and heard over the walk, by stop. */
+interface Convo {
+  name: string;
+  said: number;
+  understood: number;
+  helps: number;
+}
+
 interface Tally {
+  convos: Partial<Record<Checkpoint, Convo>>;
   steps: number;
   talks: Checkpoint[];
   rulesAdded: number;
@@ -252,11 +279,20 @@ const EMPTY: Tally = {
   bible: [],
   bought: [],
   notes: 0,
+  convos: {},
 };
 
 const add = <T,>(list: T[], x: T) => (list.includes(x) ? list : [...list, x]);
 
 const peopleText = (s: Scene, place: Place) => {
+  if (s.seller) {
+    const where = sideOf(place, s);
+    return where === 'ahead'
+      ? 'A woman sells fruit and vegetables in front of you.'
+      : where === 'behind'
+        ? 'A woman sells fruit and vegetables behind you.'
+        : `A woman sells fruit and vegetables on your ${where}.`;
+  }
   const who = s.people === 1 ? 'A man sits' : 'Two men sit';
   const where = sideOf(place, s);
   return where === 'ahead'
@@ -266,18 +302,43 @@ const peopleText = (s: Scene, place: Place) => {
       : `${who} on your ${where}.`;
 };
 
+const msPerWordOf = (x: Person, slower: number) => Math.round((60_000 * slower) / x.wordsPerMinute);
+
+const newTalk = (at: Checkpoint, scene: Scene, person: Person): Talk => ({
+  at,
+  scene,
+  person,
+  lines: [],
+  asked: [],
+  slower: 1,
+  over: false,
+  spent: 0,
+});
+
 type Panel = 'note' | 'bible' | null;
 
 function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => void }) {
   const [place, setPlace] = useState<Place>(START);
   const [clock, setClock] = useState<WalkClock>(() => startClock(startAt, Date.now()));
   const [now, setNow] = useState(() => Date.now());
-  const [talk, setTalk] = useState<Talk | null>(null);
+  // The seller across from the house greets as the learner steps out (decision 238).
+  const [talk, setTalk] = useState<Talk | null>(() => {
+    const s = sceneAt(START.at);
+    const person = PEOPLE[START.at];
+    return s && person
+      ? {
+          ...newTalk(START.at, s, person),
+          lines: [{ who: 'them', text: greetingAt(startAt), msPerWord: msPerWordOf(person, 1) }],
+        }
+      : null;
+  });
   const [said, setSaid] = useState('');
   const [asking, setAsking] = useState<{ said: string; reply: string; spiritual: boolean } | null>(
     null,
   );
   const [panel, setPanel] = useState<Panel>(null);
+  /** The 💡 ideas are open (decision 239). */
+  const [ideas, setIdeas] = useState(false);
   const [tally, setTally] = useState<Tally>(EMPTY);
   /** When their patience runs out and they go on, epoch ms; null while not waiting. */
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
@@ -304,7 +365,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
 
   /** They say a line, word by word at their pace; their patience counts from its end. */
   const themSay = (t: Talk, text: string): Talk => {
-    const msPerWord = Math.round((60_000 * t.slower) / t.person.wordsPerMinute);
+    const msPerWord = msPerWordOf(t.person, t.slower);
     setWaitUntil(Date.now() + sayingTime(text, t.person, t.slower) + t.person.patience * 1000);
     return { ...t, lines: [...t.lines, { who: 'them', text, msPerWord }] };
   };
@@ -343,7 +404,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
     const s = sceneAt(to.at);
     const person = PEOPLE[to.at];
     if (s && person) {
-      const t: Talk = { at: to.at, scene: s, person, lines: [], asked: [], slower: 1, over: false };
+      const t = newTalk(to.at, s, person);
       setTalk(themSay(t, greetingAt(clockAt(at, Date.now()))));
     } else setTalk(null);
     setTally((x) => ({ ...x, steps: x.steps + 1 }));
@@ -351,8 +412,10 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
   const turn = (f: (p: Place) => Place) => !busy && setPlace(f(place));
 
   /** Their reply to a rule: the person's facts filled in, and what it counts for. */
-  const byRule = (t: Talk, rule: ReturnType<typeof walkRules>[number]): Talk => {
-    const { text, told } = fillReply(rule.reply, t.person);
+  const byRule = (talkNow: Talk, rule: ReturnType<typeof walkRules>[number]): Talk => {
+    const spent = talkNow.spent + (rule.price ?? 0);
+    const { text, told } = fillReply(rule.reply, talkNow.person, { spent });
+    const t = { ...talkNow, spent };
     const at = t.at;
     setTally((x) => ({
       ...x,
@@ -366,6 +429,24 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
     return themSay(t, text);
   };
 
+  /** Adds to a conversation's score (decision 239). */
+  const count = (t: Talk, add: Partial<Omit<Convo, 'name'>>) =>
+    setTally((x) => {
+      const c = x.convos[t.at] ?? { name: t.person.name, said: 0, understood: 0, helps: 0 };
+      return {
+        ...x,
+        convos: {
+          ...x.convos,
+          [t.at]: {
+            ...c,
+            said: c.said + (add.said ?? 0),
+            understood: c.understood + (add.understood ?? 0),
+            helps: c.helps + (add.helps ?? 0),
+          },
+        },
+      };
+    });
+
   const speak = () => {
     const text = said.trim();
     if (!text || !talk || !facingThem) return;
@@ -375,11 +456,13 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
     const again = askedToRepeat(text);
     const last = [...talk.lines].reverse().find((l) => l.who === 'them')?.text;
     if (again && last) {
+      count(talk, { said: 1, understood: 1 });
       if (again === 'slower') t = { ...t, slower: 2 };
       setTalk(themSay(t, last));
       return;
     }
     const a = answer(walkRules(), text, period, t.person, Math.random(), t.asked);
+    count(talk, { said: 1, understood: a.kind === 'none' ? 0 : 1 });
     if (a.kind === 'rule') setTalk(byRule(t, a.rule));
     else if (a.kind === 'question') setTalk(themSay({ ...t, asked: [...t.asked, a.text] }, a.text));
     else {
@@ -406,7 +489,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
   const spiritualAct = (t: Talk, open: string) => {
     if (Math.random() < t.person.openness) setTalk(themSay(t, open));
     else {
-      const q = nextQuestion(t.asked);
+      const q = nextQuestion(t.asked, t.person);
       setTalk(themSay(q ? { ...t, asked: [...t.asked, q] } : t, q ?? 'Yego.'));
     }
   };
@@ -439,7 +522,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
       () => {
         setTalk((cur) => {
           if (!cur || cur.over) return cur;
-          const q = nextQuestion(cur.asked);
+          const q = nextQuestion(cur.asked, cur.person);
           if (!q) {
             setWaitUntil(null);
             return { ...themSay(cur, PARTING), over: true };
@@ -492,6 +575,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
       bible: tally.bible.length,
       bought: tally.bought,
       notes: tally.notes,
+      convos: Object.values(tally.convos).filter((c): c is Convo => !!c),
     });
   };
 
@@ -593,7 +677,9 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           <ul className="walk-lines" aria-live="polite">
             {talk.lines.map((l, i) => (
               <li key={i} className={`walk-line walk-line-${l.who}`}>
-                <span aria-hidden="true">{l.who === 'you' ? '🙂' : '🧔🏾'}</span>{' '}
+                <span aria-hidden="true">
+                  {l.who === 'you' ? '🙂' : talk.scene.seller ? '👩🏾' : '🧔🏾'}
+                </span>{' '}
                 <span lang="rw">
                   {l.msPerWord ? <Spoken text={l.text} msPerWord={l.msPerWord} /> : l.text}
                 </span>
@@ -637,30 +723,63 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
               </div>
             </form>
           ) : facingThem ? (
-            <form
-              className="walk-say"
-              onSubmit={(e) => {
-                e.preventDefault();
-                speak();
-              }}
-            >
-              <SpeakInput
-                value={said}
-                onChange={(v) => {
-                  setSaid(v);
-                  // Typing shows they are being answered: their patience starts again.
-                  if (talk && !talk.over) setWaitUntil(Date.now() + talk.person.patience * 1000);
+            <>
+              {ideas ? (
+                <div className="walk-ideas" role="group" aria-label="Ideas">
+                  {ideasFor(
+                    [...talk.lines].reverse().find((l) => l.who === 'them')?.text ?? '',
+                  ).map((idea) => (
+                    <button
+                      key={idea}
+                      type="button"
+                      className="mywords-tag"
+                      onClick={() => {
+                        // Put into what is being said, as if said: added, not replacing.
+                        const words = idea.replace(/\s*…$/, ' ');
+                        setSaid((cur) => (cur.trim() ? `${cur.trimEnd()} ${words}` : words));
+                        setIdeas(false);
+                        count(talk, { helps: 1 });
+                      }}
+                    >
+                      {idea}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <form
+                className="walk-say"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  speak();
                 }}
-              />
-              <button
-                type="submit"
-                className="walk-btn"
-                aria-label="Say it"
-                disabled={!said.trim()}
               >
-                💬
-              </button>
-            </form>
+                <button
+                  type="button"
+                  className="walk-btn"
+                  aria-label="Ideas for what to say"
+                  aria-expanded={ideas}
+                  onClick={() => setIdeas(!ideas)}
+                >
+                  💡
+                </button>
+                <SpeakInput
+                  value={said}
+                  onChange={(v) => {
+                    setSaid(v);
+                    // Typing shows they are being answered: their patience starts again.
+                    if (talk && !talk.over) setWaitUntil(Date.now() + talk.person.patience * 1000);
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="walk-btn"
+                  aria-label="Say it"
+                  disabled={!said.trim()}
+                >
+                  💬
+                </button>
+              </form>
+            </>
           ) : (
             <p className="body-small">Turn to them to answer.</p>
           )}

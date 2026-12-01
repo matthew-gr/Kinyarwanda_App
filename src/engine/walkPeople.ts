@@ -19,6 +19,10 @@ export interface Person {
   patience: number;
   /** How fast they speak, in words a minute. */
   wordsPerMinute: number;
+  /** A seller's MoMo (mobile money) number, said as it is written (decision 238). */
+  momo?: string;
+  /** Her own questions when the learner keeps quiet, instead of FLOW (decision 238). */
+  flow?: readonly string[];
 }
 
 /**
@@ -26,6 +30,11 @@ export interface Person {
  * scenes, so they are the same people on every walk.
  */
 export const PEOPLE: Readonly<Partial<Record<Checkpoint, Person>>> = {
+  S1: {
+    ...p('Mukamana', 'Nyamirambo', 'umucuruzi w’imbuto n’imboga', true, 4, 0.5, 8, 125),
+    momo: '0788 123 456',
+    flow: ['Murakaza neza! Urashaka iki?', 'Hari ikindi ukeneye?', 'Nguhe umufuka?'],
+  },
   S2: p('Habimana', 'Nyamirambo', 'umucuruzi', true, 3, 0.5, 8, 120),
   SW: p('Mugisha', 'Kimisagara', 'umumotari', false, 0, 0.2, 6, 140),
   W1: p('Hamisi', 'Biryogo', 'umudozi', true, 5, 0.3, 10, 110),
@@ -84,13 +93,28 @@ function factText(f: Fact, x: Person): string {
   }
 }
 
+/** What was bought in this conversation, in francs, for {total} and {change} (decision 238). */
+export interface Shopping {
+  spent: number;
+}
+
+/** A banknote of 5,000 francs, which the learner pays with when asking for change. */
+export const PAID_WITH = 5000;
+
 /**
  * A rule's reply with the person's facts filled in: {name}, {home}, {work}, {married},
  * {children}; and which facts it told.
  */
-export function fillReply(reply: string, x: Person): { text: string; told: Fact[] } {
+export function fillReply(
+  reply: string,
+  x: Person,
+  shop: Shopping = { spent: 0 },
+): { text: string; told: Fact[] } {
   const told: Fact[] = [];
   const text = reply.replace(/\{(\w+)\}/g, (whole, key: string) => {
+    if (key === 'momo') return x.momo ?? whole;
+    if (key === 'total') return String(shop.spent);
+    if (key === 'change') return String(Math.max(0, PAID_WITH - shop.spent));
     if (!(FACTS as readonly string[]).includes(key)) return whole;
     told.push(key as Fact);
     return factText(key as Fact, x);
@@ -150,8 +174,11 @@ export function answer(
   chance: number,
   asked: readonly string[],
 ): Answer {
+  // A seller's rules are only for her; with her, they come before the others (decision 238).
+  const seller = !!x.momo;
   const fits = rules
-    .map((rule) => ({ rule, f: fit(rule, said, period) }))
+    .filter((rule) => !rule.forSeller || seller)
+    .map((rule) => ({ rule, f: fit(rule, said, period) + (seller && rule.forSeller ? 0.25 : 0) }))
     .filter((r) => r.f > 0)
     .sort((a, b) => b.f - a.f);
   if (fits.length === 0) return { kind: 'none' };
@@ -169,12 +196,12 @@ export function answer(
         text: SPIRITUAL_QUESTIONS.find((q) => !asked.includes(q)) ?? SPIRITUAL_QUESTIONS[0],
         spiritual: true,
       }
-    : { kind: 'question', text: nextQuestion(asked) ?? PARTING, spiritual: false };
+    : { kind: 'question', text: nextQuestion(asked, x) ?? PARTING, spiritual: false };
 }
 
-/** The next question of the usual flow not asked yet, or null when all were. */
-export const nextQuestion = (asked: readonly string[]) =>
-  FLOW.find((q) => !asked.includes(q)) ?? null;
+/** The next question of the usual flow, the person's own if they have one; null when all were asked. */
+export const nextQuestion = (asked: readonly string[], x?: Person) =>
+  (x?.flow ?? FLOW).find((q) => !asked.includes(q)) ?? null;
 
 /** Two dozen of one thing and three of another: "3 avocados, 5 oranges", adding repeats up. */
 export function boughtList(items: readonly string[]): string[] {
