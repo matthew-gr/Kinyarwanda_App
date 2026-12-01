@@ -417,3 +417,25 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > A card's back side has elements that are horizontally mirrored. Just display them normally. (Mirrored text is hard to read.)
 >
 > Text on front side of card to learn sometimes overlaps because a large emoji pushes it down too far.
+
+### 2026-12-01 14:00 UTC · General · 0.34.0+ecdc561
+<!-- feedback:92289399-42f5-4f21-862b-5082f9cc39b4 -->
+
+> Thresholds for exercises:
+> 0 Learn
+> 0 Review
+> 100 Stories
+> 150 Verb Builder
+>
+> ? Number Listening
+> ? Quick Recall
+> ? Conversation
+> ? Sound Pairs
+> ? Noun Classes
+> ? Word Families
+> ? Elision
+>
+> ? Speed Speaking
+> 1000 Nyamirambo Walk
+>
+> Propose reasonable thresholds for the question marks. You can also change the order.
