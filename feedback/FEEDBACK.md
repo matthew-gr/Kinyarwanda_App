@@ -388,3 +388,32 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Include a ramp-up to guide new users through the new features. What is already good: Story mode unlocks after 100 learned words.
 >
 > Allow up to 10 instead of 4 seconds for the speed speaking exercise. It can then go down in faster steps as long as the user makes no mistake.
+
+### 2026-12-01 13:54 UTC · General · 0.34.0+ecdc561
+<!-- feedback:b151852f-6b66-4fc8-a6b0-73d4c43bbb81 -->
+
+> Add these proverbs: Buhoro buhoro ni ko bigenda. Uwiteze imvura ntiyicwa n'inyota. Iby'ejo bibara ab'ejo. Ubumwe bugira imbaraga. For the first one, decide if this or the current one is more common and keep the more common one.
+>
+> Enable to click that I mixed up a word also for similar words.
+>
+> When I click that I mixed words up, it still does not disable this button for the other words. The idea is that per review I can only confuse the prompted word with at most one other word.
+>
+> Add more levels to the verb builder.
+>
+> Implement the search function, which already is in the bottom toolbar.
+>
+> Speed speaking: Cancel audio output when the next prompt is started. Otherwise, it confuses to hear the audio while answering the next prompt. Also add different fruits and vegetables (orange, carrot, avocado, mango, apple, ripe sweet banana, bell pepper).
+>
+> In Quick Recall (Hearing), only play audio that has been marked as correct.
+>
+> Noun class exercise is too easy because the user often just has to click on the tile that has the word's prefix. Come up with ideas to make the noun class practice more relevant.
+>
+> In the Word Families exercise, only use words that are known.
+>
+> Sound cutting still does not show the full sound file. As far as I understood, the words were cut from a batch of \~ 15 words. I need this file in order to fix a word which has something cut off.
+>
+> Enter daily word goal as number.
+>
+> A card's back side has elements that are horizontally mirrored. Just display them normally. (Mirrored text is hard to read.)
+>
+> Text on front side of card to learn sometimes overlaps because a large emoji pushes it down too far.
