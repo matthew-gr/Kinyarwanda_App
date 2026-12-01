@@ -371,3 +371,20 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > How do I get an admin account for cutting the audio?
 >
 > I currently only can make a recording shorter. What should I do if something was cut off and I want to get it back?
+
+### 2026-12-01 12:22 UTC · General · 0.31.0+a2a2770
+<!-- feedback:898686cf-f79e-4190-912b-86130b0cd28f -->
+
+> Is there already an evangelism simulator? If yes, which features does it have and which could also be useful in the Nyamriambo walk?
+>
+> Is there a free way to turn a photo into a short gif that seamlessly loops (similar to a live image, to create the impression that it is a living scene).
+>
+> Walking from one checkpoint to the next one is not instantly, but takes 10 s. In the meantime, you see the fast forward on the clock.
+>
+> In the Nyamirambo walk, include a woman that sits somewhere and sells fruits and vegetables. It should be possible to buy from her. The dialog should cover Kinyarwanda sentences like "Thanks, I don't need a sack.", "Everything can go into this sack.", "How much is it in total?", "What is your MoMo number?", "Do you have change? (when giving RWF 5,000)
+>
+> In the conversation mode, the assigned role sometimes has little or no overlap with the conversation.
+>
+> Include a ramp-up to guide new users through the new features. What is already good: Story mode unlocks after 100 learned words.
+>
+> Allow up to 10 instead of 4 seconds for the speed speaking exercise. It can then go down in faster steps as long as the user makes no mistake.
