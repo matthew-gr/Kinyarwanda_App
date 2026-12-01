@@ -280,6 +280,7 @@ const STORY_PROGRESS = [
   'retired',
   'feedback',
   'feedback_note',
+  'splits',
 ] as const;
 
 /** Uploads reading progress and feedback on stories. */

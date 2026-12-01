@@ -2387,3 +2387,33 @@ textarea.field-input {
   display: grid;
   gap: var(--space-9);
 }
+
+/* Debug mode: where a story's sentences split (decision 233). */
+.split-sentences {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* The walk's finish screen (decision 232). */
+.walk-summary {
+  margin: 0;
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  text-align: left;
+}
+
+.walk-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-10);
+  border-bottom: 1px solid var(--line);
+  padding: 2px 0;
+}
+
+.walk-summary dd {
+  margin: 0;
+  text-align: right;
+}

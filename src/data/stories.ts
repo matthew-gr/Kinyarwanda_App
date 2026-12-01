@@ -258,6 +258,10 @@ async function change(id: string, f: (s: StoryRow) => StoryRow, d: KinyaDb): Pro
   return out;
 }
 
+/** Sets where the story's recording splits into its sentences; null goes back to the estimate. */
+export const saveStorySplits = (id: string, splits: number[] | null, d: KinyaDb = db) =>
+  change(id, (s) => ({ ...s, splits }), d);
+
 /** Records a finished read: the first, or a repeat that was due. */
 export async function finishReading(id: string, now: number, d: KinyaDb = db): Promise<StoryRow> {
   const s = await d.stories.get(id);

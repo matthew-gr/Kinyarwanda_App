@@ -40,8 +40,11 @@ import {
 import { dueRepeats, readCounts, tokens, type StoryFeedback } from '../engine/stories';
 import { ReportLink } from './CardExtras';
 import { WordForm } from './MyWords';
+import { sentenceAtShare, span, storySplits } from '../engine/storySplit';
 import { waitInWords } from './cardText';
 import { playThen } from './drillTime';
+import { StorySplit } from './StorySplit';
+import { useDebugMode } from './useDebugMode';
 import { useProgressVersion } from './useProgressVersion';
 import { useAdmin } from './admin/useAdmin';
 
@@ -317,23 +320,25 @@ const ENGLISH_KEY = 'kinyarwanda.story-english';
 const wholeTake = (s: StoryRow) =>
   s.sentences.some((x) => x.audio_path) ? null : (s.audio_path ?? null);
 
-/** Where sentence `i` starts and ends in the whole take, as shares of it, judged by length. */
-function sentenceSpan(s: StoryRow, i: number): [number, number] {
-  const total = s.sentences.reduce((n, x) => n + x.rw.length, 0) || 1;
-  const before = s.sentences.slice(0, i).reduce((n, x) => n + x.rw.length, 0);
-  return [before / total, (before + (s.sentences[i]?.rw.length ?? 0)) / total];
-}
+/** Where sentence `i` starts and ends in the whole take, as shares of it (decision 233). */
+const sentenceSpan = (s: StoryRow, i: number) =>
+  span(
+    storySplits(
+      s.sentences.map((x) => x.rw),
+      s.splits,
+    ),
+    i,
+  );
 
 /** Which sentence is being read, judged by how far through the take the voice is. */
-function sentenceAt(s: StoryRow, fraction: number): number {
-  const total = s.sentences.reduce((n, x) => n + x.rw.length, 0);
-  let seen = 0;
-  for (let i = 0; i < s.sentences.length; i++) {
-    seen += s.sentences[i]!.rw.length;
-    if (fraction * total < seen) return i;
-  }
-  return s.sentences.length - 1;
-}
+const sentenceAt = (s: StoryRow, fraction: number) =>
+  sentenceAtShare(
+    storySplits(
+      s.sentences.map((x) => x.rw),
+      s.splits,
+    ),
+    fraction,
+  );
 
 /** One story: sentences to read and hear, words to tap, questions, and feedback. */
 export function StoryReader() {
@@ -386,6 +391,9 @@ export function StoryReader() {
   });
   /** The story's audio is being made, after its first Play (decision 197). */
   const [voicing, setVoicing] = useState(false);
+  /** Debug mode: the editor for where the sentences split (decision 233). */
+  const debug = useDebugMode();
+  const [splitting, setSplitting] = useState(false);
   /** Play the story once its audio arrives. */
   const playWhenReady = useRef(false);
 
@@ -627,6 +635,30 @@ export function StoryReader() {
         />
         Play the story with each line in English after it
       </label>
+      {debug && wholeTake(story) ? (
+        splitting ? (
+          <StorySplit
+            story={story}
+            audioPath={wholeTake(story)!}
+            onClose={(saved) => {
+              setSplitting(false);
+              if (saved) setStory(saved);
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="report-link body-small"
+            onClick={() => {
+              stopRef.current?.();
+              setPlaying(null);
+              setSplitting(true);
+            }}
+          >
+            Adjust where the sentences split
+          </button>
+        )
+      ) : null}
 
       <ol className="story-text panel">
         {story.sentences.map((s, i) => (

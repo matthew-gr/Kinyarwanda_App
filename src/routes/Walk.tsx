@@ -1,23 +1,18 @@
-// Walk through Nyamirambo (decision 231; learner feedback of 1 December): a street-view walk
-// round a square of twelve checkpoints, on a clock from the time the learner goes out. People
-// sit at the roadside and greet; turn to them and answer, and they reply by the learner's own
-// rules. A missing rule stops the clock and asks for the reply.
+// Walk through Nyamirambo (decisions 231 and 232; learner feedback of 1 December): a street-view
+// walk round a square of twelve stops, on a clock from the time the learner goes out. People sit
+// at the roadside, each with a name, a home, work, a family, a pace of speech, a patience and an
+// openness to faith. Turn to them and talk: they reply by the learner's rules (a missing one
+// stops the clock and asks), go on by themselves when the learner keeps quiet, and the finish
+// screen counts what the walk came to.
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
-import {
-  deleteWalkRule,
-  onWalkRules,
-  putWalkRule,
-  restoreDraftRules,
-  walkRules,
-  walkRulesVersion,
-} from '../data/walkRules';
+import { addMyWord, InCourseError } from '../data/myWords';
+import { onWalkRules, putWalkRule, walkRules, walkRulesVersion } from '../data/walkRules';
 import {
   addMinutes,
   ahead,
-  CHECKPOINTS,
   clockAt,
   clockText,
   DIR_NAMES,
@@ -26,10 +21,8 @@ import {
   MINUTES_PER_STEP,
   parseClock,
   periodAt,
-  POSITION,
   runClock,
   sceneAt,
-  scenePrompt,
   sideOf,
   START,
   startClock,
@@ -37,12 +30,27 @@ import {
   turnAround,
   turnLeft,
   turnRight,
-  type Period,
+  type Checkpoint,
   type Place,
   type Scene,
   type WalkClock,
 } from '../engine/walk';
-import { findRule, type WalkRule } from '../engine/walkRules';
+import {
+  answer,
+  askedToRepeat,
+  boughtList,
+  FACTS,
+  fillReply,
+  nextQuestion,
+  PARTING,
+  PEOPLE,
+  sayingTime,
+  SPIRITUAL_QUESTIONS,
+  type Fact,
+  type Person,
+} from '../engine/walkPeople';
+import { MiniMap, Photo } from './WalkParts';
+import { RuleList } from './WalkRules';
 import { isTyping } from './typing';
 
 type Phase =
@@ -51,10 +59,23 @@ type Phase =
   | { type: 'walk'; startAt: number }
   | { type: 'done'; summary: Summary };
 
+/** What a walk came to, for its finish screen (decision 232). */
 interface Summary {
+  start: number;
+  end: number;
   steps: number;
   talks: number;
   rulesAdded: number;
+  /** People whose name, home, work, marriage and children the learner heard. */
+  known: number;
+  prayed: number;
+  witnessed: number;
+  /** Times the gospel was shared or a tract given. */
+  gospel: number;
+  accepted: number;
+  bible: number;
+  bought: string[];
+  notes: number;
 }
 
 const nowMinutes = () => {
@@ -77,8 +98,9 @@ export function Walk() {
           <h2 className="h2-bold">A walk through Nyamirambo</h2>
           <p className="body">
             Walk round a square of four streets, twelve stops in all, three minutes apart. People
-            sit by the road and greet you: turn to them, answer, and talk. They reply by your rules;
-            when no rule fits, the clock stops and you write their reply.
+            sit by the road and greet you: turn to them and talk, as you would aloud, so without
+            going back over what you typed. They reply by your rules; when none fits, the clock
+            stops and you write their reply. Keep quiet too long and they go on talking.
           </p>
           <label className="field body" htmlFor="walk-time">
             When do you go out today?
@@ -114,48 +136,122 @@ export function Walk() {
           onEnd={(summary) => setPhase({ type: 'done', summary })}
         />
       ) : (
-        <section className="learn-done drill-results" role="status">
-          <h2 className="h2-bold">Back home</h2>
-          <p className="body">
-            {phase.summary.steps} {phase.summary.steps === 1 ? 'stop' : 'stops'} walked,{' '}
-            {phase.summary.talks} {phase.summary.talks === 1 ? 'conversation' : 'conversations'}
-            {phase.summary.rulesAdded > 0
-              ? `, ${phase.summary.rulesAdded} new ${phase.summary.rulesAdded === 1 ? 'rule' : 'rules'}`
-              : ''}
-            .
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setPhase({ type: 'start' })}
-          >
-            Walk again
-          </button>
-          <button
-            type="button"
-            className="btn btn-missed"
-            onClick={() => setPhase({ type: 'rules' })}
-          >
-            Your rules
-          </button>
-          <button type="button" className="btn btn-missed" onClick={() => navigate('/')}>
-            Done for now
-          </button>
-        </section>
+        <Finish
+          s={phase.summary}
+          onAgain={() => setPhase({ type: 'start' })}
+          onRules={() => setPhase({ type: 'rules' })}
+          onHome={() => navigate('/')}
+        />
       )}
     </main>
+  );
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function Finish({
+  s,
+  onAgain,
+  onRules,
+  onHome,
+}: {
+  s: Summary;
+  onAgain: () => void;
+  onRules: () => void;
+  onHome: () => void;
+}) {
+  const community = Math.max(0, Math.round(s.end - s.start));
+  const walking = s.steps * MINUTES_PER_STEP;
+  const rows: [string, string][] = [
+    ['Back home at', clockText(s.end)],
+    ['Out in the community', plural(community, 'minute', 'minutes')],
+    ['Practising Kinyarwanda', plural(Math.max(0, community - walking), 'minute', 'minutes')],
+    ['Stops walked', String(s.steps)],
+    ['Conversations', String(s.talks)],
+    ['Locals you got to know', String(s.known)],
+    ['Locals you prayed for', String(s.prayed)],
+    ['Locals you witnessed Christ to', String(s.witnessed)],
+    ['Gospel shared or tract given', plural(s.gospel, 'time', 'times')],
+    ['Accepted the gospel', String(s.accepted)],
+    ['Read the Bible with', plural(s.bible, 'person', 'people')],
+    ['Bought', boughtList(s.bought).join(', ') || 'nothing'],
+    ['Words and phrases noted', String(s.notes)],
+    ['New rules', String(s.rulesAdded)],
+  ];
+  return (
+    <section className="learn-done drill-results" role="status">
+      <h2 className="h2-bold">Back home</h2>
+      <dl className="walk-summary body">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className="body-bold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" className="btn btn-primary" onClick={onAgain}>
+        Walk again
+      </button>
+      <button type="button" className="btn btn-missed" onClick={onRules}>
+        Your rules
+      </button>
+      <button type="button" className="btn btn-missed" onClick={onHome}>
+        Done for now
+      </button>
+    </section>
   );
 }
 
 interface Line {
   who: 'you' | 'them';
   text: string;
+  /** For their lines: milliseconds a word, to show it word by word as if spoken. */
+  msPerWord?: number;
 }
 
 interface Talk {
+  at: Checkpoint;
   scene: Scene;
+  person: Person;
   lines: Line[];
+  /** Their questions asked so far, so the next comes in the usual order. */
+  asked: string[];
+  /** 2 once asked to speak slower. */
+  slower: number;
+  /** They said goodbye: no more going on by themselves. */
+  over: boolean;
 }
+
+/** What the people did and heard over the walk, by stop. */
+interface Tally {
+  steps: number;
+  talks: Checkpoint[];
+  rulesAdded: number;
+  facts: Partial<Record<Checkpoint, Fact[]>>;
+  prayed: Checkpoint[];
+  witnessed: Checkpoint[];
+  gospel: number;
+  accepted: Checkpoint[];
+  bible: Checkpoint[];
+  bought: string[];
+  notes: number;
+}
+
+const EMPTY: Tally = {
+  steps: 0,
+  talks: [],
+  rulesAdded: 0,
+  facts: {},
+  prayed: [],
+  witnessed: [],
+  gospel: 0,
+  accepted: [],
+  bible: [],
+  bought: [],
+  notes: 0,
+};
+
+const add = <T,>(list: T[], x: T) => (list.includes(x) ? list : [...list, x]);
 
 const peopleText = (s: Scene, place: Place) => {
   const who = s.people === 1 ? 'A man sits' : 'Two men sit';
@@ -167,14 +263,21 @@ const peopleText = (s: Scene, place: Place) => {
       : `${who} on your ${where}.`;
 };
 
+type Panel = 'note' | 'bible' | null;
+
 function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => void }) {
   const [place, setPlace] = useState<Place>(START);
   const [clock, setClock] = useState<WalkClock>(() => startClock(startAt, Date.now()));
   const [now, setNow] = useState(() => Date.now());
   const [talk, setTalk] = useState<Talk | null>(null);
   const [said, setSaid] = useState('');
-  const [asking, setAsking] = useState<{ said: string; reply: string } | null>(null);
-  const [summary, setSummary] = useState<Summary>({ steps: 0, talks: 0, rulesAdded: 0 });
+  const [asking, setAsking] = useState<{ said: string; reply: string; spiritual: boolean } | null>(
+    null,
+  );
+  const [panel, setPanel] = useState<Panel>(null);
+  const [tally, setTally] = useState<Tally>(EMPTY);
+  /** When their patience runs out and they go on, epoch ms; null while not waiting. */
+  const [waitUntil, setWaitUntil] = useState<number | null>(null);
 
   // The walk's clock runs in real time.
   useEffect(() => {
@@ -183,59 +286,152 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
   }, []);
   // The tick can be up to a second older than the clock's last start; never read before it.
   const minutes = clockAt(clock, Math.max(now, clock.since ?? 0));
-  const period: Period = periodAt(minutes);
+  const period = periodAt(minutes);
   const scene = sceneAt(place.at);
-  const facingThem = scene !== null && sideOf(place, scene) === 'ahead';
+  const facingThem = talk !== null && scene !== null && sideOf(place, scene) === 'ahead';
   const next = ahead(place);
+  const busy = asking !== null;
+
+  /** They say a line, word by word at their pace; their patience counts from its end. */
+  const themSay = (t: Talk, text: string): Talk => {
+    const msPerWord = Math.round((60_000 * t.slower) / t.person.wordsPerMinute);
+    setWaitUntil(Date.now() + sayingTime(text, t.person, t.slower) + t.person.patience * 1000);
+    return { ...t, lines: [...t.lines, { who: 'them', text, msPerWord }] };
+  };
+  const youSay = (t: Talk, text: string): Talk => ({
+    ...t,
+    lines: [...t.lines, { who: 'you', text }],
+  });
+  const talked = (at: Checkpoint) => setTally((x) => ({ ...x, talks: add(x.talks, at) }));
 
   const walkOn = () => {
     const to = forward(place);
-    if (!to || asking) return;
+    if (!to || busy) return;
     setPlace(to);
     const at = addMinutes(clock, MINUTES_PER_STEP);
     setClock(at);
     setSaid('');
+    setPanel(null);
+    setWaitUntil(null);
     // Leaving ends a conversation; whoever sits at the next stop greets.
     const s = sceneAt(to.at);
-    setTalk(
-      s ? { scene: s, lines: [{ who: 'them', text: greetingAt(clockAt(at, Date.now())) }] } : null,
-    );
-    setSummary((x) => ({ ...x, steps: x.steps + 1 }));
+    const person = PEOPLE[to.at];
+    if (s && person) {
+      const t: Talk = { at: to.at, scene: s, person, lines: [], asked: [], slower: 1, over: false };
+      setTalk(themSay(t, greetingAt(clockAt(at, Date.now()))));
+    } else setTalk(null);
+    setTally((x) => ({ ...x, steps: x.steps + 1 }));
   };
-  const turn = (f: (p: Place) => Place) => !asking && setPlace(f(place));
+  const turn = (f: (p: Place) => Place) => !busy && setPlace(f(place));
+
+  /** Their reply to a rule: the person's facts filled in, and what it counts for. */
+  const byRule = (t: Talk, rule: ReturnType<typeof walkRules>[number]): Talk => {
+    const { text, told } = fillReply(rule.reply, t.person);
+    const at = t.at;
+    setTally((x) => ({
+      ...x,
+      facts: { ...x.facts, [at]: [...new Set([...(x.facts[at] ?? []), ...told])] },
+      prayed: rule.records === 'prayed' ? add(x.prayed, at) : x.prayed,
+      witnessed: rule.records === 'witnessed' ? add(x.witnessed, at) : x.witnessed,
+      gospel: rule.records === 'gospel' ? x.gospel + 1 : x.gospel,
+      accepted: rule.records === 'accepted' ? add(x.accepted, at) : x.accepted,
+      bought: rule.bought ? [...x.bought, rule.bought] : x.bought,
+    }));
+    return themSay(t, text);
+  };
 
   const speak = () => {
     const text = said.trim();
     if (!text || !talk || !facingThem) return;
-    const rule = findRule(walkRules(), text, period);
-    const first = !talk.lines.some((l) => l.who === 'you');
-    setTalk({
-      ...talk,
-      lines: [
-        ...talk.lines,
-        { who: 'you', text },
-        ...(rule ? [{ who: 'them' as const, text: rule.reply }] : []),
-      ],
-    });
-    if (first) setSummary((x) => ({ ...x, talks: x.talks + 1 }));
+    talked(talk.at);
     setSaid('');
-    if (!rule) {
+    let t = youSay(talk, text);
+    const again = askedToRepeat(text);
+    const last = [...talk.lines].reverse().find((l) => l.who === 'them')?.text;
+    if (again && last) {
+      if (again === 'slower') t = { ...t, slower: 2 };
+      setTalk(themSay(t, last));
+      return;
+    }
+    const a = answer(walkRules(), text, period, t.person, Math.random(), t.asked);
+    if (a.kind === 'rule') setTalk(byRule(t, a.rule));
+    else if (a.kind === 'question') setTalk(themSay({ ...t, asked: [...t.asked, a.text] }, a.text));
+    else {
       // No rule yet: the clock stops while the learner writes the reply.
+      setTalk(t);
+      setWaitUntil(null);
       setClock(stopClock(clock, Date.now()));
-      setAsking({ said: text, reply: '' });
+      setAsking({ said: text, reply: '', spiritual: false });
     }
   };
 
   const answerAsked = (reply: string | null) => {
     if (!asking || !talk) return;
     if (reply) {
-      putWalkRule({ when: asking.said, reply });
-      setTalk({ ...talk, lines: [...talk.lines, { who: 'them', text: reply }] });
-      setSummary((x) => ({ ...x, rulesAdded: x.rulesAdded + 1 }));
+      const rule = putWalkRule({ when: asking.said, reply, whenSpiritual: asking.spiritual });
+      setTalk(byRule(talk, rule));
+      setTally((x) => ({ ...x, rulesAdded: x.rulesAdded + 1 }));
     }
     setAsking(null);
     setClock(runClock(clock, Date.now()));
   };
+
+  /** Something spiritual done, not said: taken up by the open, passed over by the rest. */
+  const spiritualAct = (t: Talk, open: string) => {
+    if (Math.random() < t.person.openness) setTalk(themSay(t, open));
+    else {
+      const q = nextQuestion(t.asked);
+      setTalk(themSay(q ? { ...t, asked: [...t.asked, q] } : t, q ?? 'Yego.'));
+    }
+  };
+
+  const giveTract = () => {
+    if (!talk || !facingThem || busy) return;
+    talked(talk.at);
+    setTally((x) => ({ ...x, gospel: x.gospel + 1 }));
+    spiritualAct(youSay(talk, '📄 (You give a tract.)'), 'Murakoze! Nzarisoma.');
+  };
+
+  const readBible = (ref: string, verse: string) => {
+    if (!talk) return;
+    talked(talk.at);
+    const at = talk.at;
+    setTally((x) => ({ ...x, bible: add(x.bible, at) }));
+    setPanel(null);
+    const asked = talk.asked;
+    const q = SPIRITUAL_QUESTIONS.find((x) => !asked.includes(x));
+    const t = youSay(talk, `📖 ${ref}: ${verse}`);
+    spiritualAct(q ? { ...t, asked: [...asked, q] } : t, q ?? 'Amina. Ni ijambo ryiza.');
+  };
+
+  // Their patience: when the learner keeps quiet, they go on with the next question of the
+  // usual talk, and part when there is none. Only while turned to them, and not while the
+  // learner writes a reply, a note or a verse.
+  useEffect(() => {
+    if (waitUntil === null || !talk || talk.over || !facingThem || busy || panel) return;
+    const t = setTimeout(
+      () => {
+        setTalk((cur) => {
+          if (!cur || cur.over) return cur;
+          const q = nextQuestion(cur.asked);
+          if (!q) {
+            setWaitUntil(null);
+            return { ...themSay(cur, PARTING), over: true };
+          }
+          return themSay({ ...cur, asked: [...cur.asked, q] }, q);
+        });
+      },
+      Math.max(0, waitUntil - Date.now()),
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitUntil, talk?.over, facingThem, busy, panel]);
+  // Turning to them starts their patience afresh.
+  useEffect(() => {
+    if (facingThem && talk && !talk.over)
+      setWaitUntil((w) => Math.max(w ?? 0, Date.now() + talk.person.patience * 1000));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facingThem]);
 
   // Arrows walk and turn, unless the learner is typing.
   useEffect(() => {
@@ -252,6 +448,27 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const end = () => {
+    const known = Object.values(tally.facts).filter((f) =>
+      FACTS.every((x) => f?.includes(x)),
+    ).length;
+    onEnd({
+      start: startAt,
+      end: minutes,
+      steps: tally.steps,
+      talks: tally.talks.length,
+      rulesAdded: tally.rulesAdded,
+      known,
+      prayed: tally.prayed.length,
+      witnessed: tally.witnessed.length,
+      gospel: tally.gospel,
+      accepted: tally.accepted.length,
+      bible: tally.bible.length,
+      bought: tally.bought,
+      notes: tally.notes,
+    });
+  };
+
   return (
     <>
       <div className="walk-status">
@@ -263,13 +480,13 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           {clock.since === null ? ' · clock stopped' : ''}
         </span>
       </div>
-      <Photo place={place} scene={facingThem ? scene : null} />
+      <Photo place={place} scene={scene && sideOf(place, scene) === 'ahead' ? scene : null} />
       <div className="walk-controls" role="group" aria-label="Walk">
         <button
           type="button"
           className="walk-btn"
           aria-label="Turn left"
-          disabled={!!asking}
+          disabled={busy}
           onClick={() => turn(turnLeft)}
         >
           ↩️
@@ -278,7 +495,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           type="button"
           className="walk-btn"
           aria-label={next ? `Walk on to ${next}` : 'No road ahead'}
-          disabled={!next || !!asking}
+          disabled={!next || busy}
           onClick={walkOn}
         >
           ⬆️
@@ -287,7 +504,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           type="button"
           className="walk-btn"
           aria-label="Turn right"
-          disabled={!!asking}
+          disabled={busy}
           onClick={() => turn(turnRight)}
         >
           ↪️
@@ -296,21 +513,62 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           type="button"
           className="walk-btn"
           aria-label="Turn around"
-          disabled={!!asking}
+          disabled={busy}
           onClick={() => turn(turnAround)}
         >
           🔄
         </button>
       </div>
+      <div className="walk-controls" role="group" aria-label="Things to do">
+        <button
+          type="button"
+          className="walk-btn"
+          aria-label="Take a note"
+          aria-pressed={panel === 'note'}
+          disabled={busy}
+          onClick={() => setPanel(panel === 'note' ? null : 'note')}
+        >
+          📓
+        </button>
+        <button
+          type="button"
+          className="walk-btn"
+          aria-label="Open the Bible with them"
+          aria-pressed={panel === 'bible'}
+          disabled={!facingThem || busy}
+          onClick={() => setPanel(panel === 'bible' ? null : 'bible')}
+        >
+          📖
+        </button>
+        <button
+          type="button"
+          className="walk-btn"
+          aria-label="Give a tract"
+          disabled={!facingThem || busy}
+          onClick={giveTract}
+        >
+          📄
+        </button>
+      </div>
+      {panel === 'note' ? (
+        <NotePanel
+          onSaved={() => setTally((x) => ({ ...x, notes: x.notes + 1 }))}
+          onClose={() => setPanel(null)}
+        />
+      ) : panel === 'bible' ? (
+        <BiblePanel onRead={readBible} onClose={() => setPanel(null)} />
+      ) : null}
       <MiniMap place={place} />
       {scene ? <p className="body-small walk-where">{peopleText(scene, place)}</p> : null}
       {talk ? (
         <section className="panel walk-talk" aria-label="Conversation">
-          <ul className="walk-lines">
+          <ul className="walk-lines" aria-live="polite">
             {talk.lines.map((l, i) => (
               <li key={i} className={`walk-line walk-line-${l.who}`}>
                 <span aria-hidden="true">{l.who === 'you' ? '🙂' : '🧔🏾'}</span>{' '}
-                <span lang="rw">{l.text}</span>
+                <span lang="rw">
+                  {l.msPerWord ? <Spoken text={l.text} msPerWord={l.msPerWord} /> : l.text}
+                </span>
               </li>
             ))}
           </ul>
@@ -323,8 +581,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
               }}
             >
               <label className="body-small-bold" htmlFor="walk-reply">
-                No rule yet for “{asking.said}”. What{' '}
-                {talk.scene.people === 1 ? 'does he' : 'do they'} answer?
+                No rule yet for “{asking.said}”. What does {talk.person.name} answer?
               </label>
               <input
                 id="walk-reply"
@@ -334,6 +591,14 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
                 value={asking.reply}
                 onChange={(e) => setAsking({ ...asking, reply: e.target.value })}
               />
+              <label className="body-small">
+                <input
+                  type="checkbox"
+                  checked={asking.spiritual}
+                  onChange={(e) => setAsking({ ...asking, spiritual: e.target.checked })}
+                />{' '}
+                What I said was spiritual
+              </label>
               <div className="admin-actions">
                 <button type="submit" className="btn btn-primary" disabled={!asking.reply.trim()}>
                   Save the reply
@@ -351,13 +616,13 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
                 speak();
               }}
             >
-              <input
-                className="field-input body"
-                lang="rw"
-                aria-label="What you say"
-                placeholder="Say something"
+              <SpeakInput
                 value={said}
-                onChange={(e) => setSaid(e.target.value)}
+                onChange={(v) => {
+                  setSaid(v);
+                  // Typing shows they are being answered: their patience starts again.
+                  if (talk && !talk.over) setWaitUntil(Date.now() + talk.person.patience * 1000);
+                }}
               />
               <button
                 type="submit"
@@ -373,218 +638,179 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           )}
         </section>
       ) : null}
-      <button type="button" className="btn btn-missed" onClick={() => onEnd(summary)}>
+      <button type="button" className="btn btn-missed" onClick={end}>
         Go home
       </button>
     </>
   );
 }
 
-/** The photo of this stop in this direction: a placeholder until the photos come. */
-function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
+/** A line shown word by word, at the speaker's pace (no voice yet: decision 232). */
+function Spoken({ text, msPerWord }: { text: string; msPerWord: number }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const [shown, setShown] = useState(1);
+  useEffect(() => {
+    if (shown >= words.length) return;
+    const t = setTimeout(() => setShown((n) => n + 1), msPerWord);
+    return () => clearTimeout(t);
+  }, [shown, words.length, msPerWord]);
+  return <>{words.slice(0, shown).join(' ')}</>;
+}
+
+/**
+ * What the learner says, typed as if spoken: no going back over it (decision 232), so
+ * Backspace, Delete and cutting do nothing.
+ */
+function SpeakInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const block = (e: InputEvent) => {
+      if (e.inputType.startsWith('delete')) e.preventDefault();
+    };
+    el.addEventListener('beforeinput', block);
+    return () => el.removeEventListener('beforeinput', block);
+  }, []);
   return (
-    <figure className="walk-photo">
-      <div
-        className="walk-photo-frame"
-        role="img"
-        aria-label={`Photo of ${place.at}, facing ${DIR_NAMES[place.facing]}`}
-      >
-        <span className="body-small">
-          Photo {place.at} · facing {DIR_NAMES[place.facing]}
-        </span>
-        {scene ? (
-          <span className="walk-people" aria-hidden="true">
-            {scene.people === 1 ? '🧔🏾' : '🧔🏾🧔🏿'}
-          </span>
-        ) : null}
-      </div>
-      {scene ? (
-        <details className="walk-prompt body-small">
-          <summary>Prompt for Gemini, to add the people to this photo</summary>
-          <p>{scenePrompt(scene)}</p>
-          <button
-            type="button"
-            className="report-link body-small"
-            onClick={() =>
-              void navigator.clipboard?.writeText(scenePrompt(scene)).catch(() => undefined)
-            }
-          >
-            Copy
-          </button>
-        </details>
-      ) : null}
-    </figure>
+    <input
+      ref={ref}
+      className="field-input body"
+      lang="rw"
+      aria-label="What you say"
+      placeholder="Say something"
+      autoComplete="off"
+      value={value}
+      onKeyDown={(e) => {
+        if (e.key === 'Backspace' || e.key === 'Delete') e.preventDefault();
+      }}
+      onCut={(e) => e.preventDefault()}
+      // A change that takes letters away (autocorrect included) is not taken.
+      onChange={(e) => {
+        if (e.target.value.length >= value.length) onChange(e.target.value);
+      }}
+    />
   );
 }
 
-const ARROW: Readonly<Record<Place['facing'], string>> = { N: '▲', E: '▶', S: '▼', W: '◀' };
-
-/** The square from above: the stops, where people sit, and where the learner is. */
-function MiniMap({ place }: { place: Place }) {
-  const at = (c: (typeof CHECKPOINTS)[number]) => {
-    const [x, y] = POSITION[c];
-    return { cx: 14 + x * 34, cy: 116 - y * 34 };
-  };
-  return (
-    <svg
-      className="walk-map"
-      viewBox="0 0 130 130"
-      role="img"
-      aria-label={`Map: you are at ${place.at}`}
-    >
-      <rect x="14" y="14" width="102" height="102" className="walk-map-road" />
-      {CHECKPOINTS.map((c) => {
-        const p = at(c);
-        const here = c === place.at;
-        return (
-          <g key={c}>
-            <circle {...p} r={here ? 7 : 4} className={here ? 'walk-map-here' : 'walk-map-stop'} />
-            {here ? (
-              <text x={p.cx} y={p.cy + 3} textAnchor="middle" className="walk-map-arrow">
-                {ARROW[place.facing]}
-              </text>
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-const PERIODS: [Period | '', string][] = [
-  ['', 'Any time'],
-  ['morning', 'Morning'],
-  ['afternoon', 'Afternoon'],
-  ['evening', 'Evening'],
-];
-
-/** The learner's rules: what they say, what the people answer, and when. */
-function RuleList({ onBack }: { onBack: () => void }) {
-  useSyncExternalStore(onWalkRules, walkRulesVersion);
-  const rules = walkRules();
-  const [editing, setEditing] = useState<WalkRule | 'new' | null>(null);
-  const sorted = useMemo(
-    () => [...rules].sort((a, b) => a.when.localeCompare(b.when, 'rw', { sensitivity: 'base' })),
-    [rules],
-  );
-  return (
-    <section className="stack walk-rules">
-      <h2 className="h2-bold">Your rules</h2>
-      <p className="body-small">
-        When you say the first, they answer the second. Small differences don’t matter: capitals,
-        punctuation, a typo, or extra words (Mwiriwe neza fits Mwiriwe). Drafts came with the app
-        and wait for a native speaker’s check.
-      </p>
-      {editing ? (
-        <RuleForm rule={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />
-      ) : (
-        <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
-          Add a rule
-        </button>
-      )}
-      <ul className="walk-rule-list" aria-label="Rules">
-        {sorted.map((r) => (
-          <li key={r.id} className="walk-rule">
-            <span>
-              <span lang="rw" className="body-bold">
-                {r.when}
-              </span>{' '}
-              → <span lang="rw">{r.reply}</span>
-              <span className="body-small walk-rule-meta">
-                {r.period ? ` · ${r.period}` : ''}
-                {r.draft ? ' · draft' : ''}
-              </span>
-            </span>
-            <span className="walk-rule-actions">
-              <button
-                type="button"
-                className="report-link body-small"
-                aria-label={`Change ${r.when}`}
-                onClick={() => setEditing(r)}
-              >
-                Change
-              </button>
-              <button
-                type="button"
-                className="report-link body-small"
-                aria-label={`Remove ${r.when}`}
-                onClick={() => deleteWalkRule(r.id)}
-              >
-                Remove
-              </button>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="report-link body-small" onClick={restoreDraftRules}>
-        Put back the app’s drafts
-      </button>
-      <button type="button" className="btn btn-missed" onClick={onBack}>
-        Back
-      </button>
-    </section>
-  );
-}
-
-function RuleForm({ rule, onDone }: { rule: WalkRule | null; onDone: () => void }) {
-  const [when, setWhen] = useState(rule?.when ?? '');
-  const [reply, setReply] = useState(rule?.reply ?? '');
-  const [period, setPeriod] = useState<Period | ''>(rule?.period ?? '');
+/** The notebook: a word or phrase heard, noted to learn later in My words. */
+function NotePanel({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
+  const [rw, setRw] = useState('');
+  const [en, setEn] = useState('');
+  const [note, setNote] = useState('');
   return (
     <form
-      className="panel walk-rule-form"
+      className="panel walk-ask"
+      aria-label="Notebook"
       onSubmit={(e) => {
         e.preventDefault();
-        putWalkRule({
-          id: rule?.id,
-          when: when.trim(),
-          reply: reply.trim(),
-          period: period || undefined,
-        });
-        onDone();
+        void addMyWord({ rw, en, tags: ['nyamirambo'] })
+          .then(() => setNote(`Noted ${rw.trim()}: it’s in My words, to learn.`))
+          .catch((err: unknown) =>
+            setNote(
+              err instanceof InCourseError
+                ? `Noted ${rw.trim()}: it’s in the course already.`
+                : err instanceof Error
+                  ? err.message
+                  : String(err),
+            ),
+          )
+          .finally(() => {
+            onSaved();
+            setRw('');
+            setEn('');
+          });
       }}
     >
-      <label className="field body-small" htmlFor="rule-when">
-        When you say
+      <label className="field body-small" htmlFor="note-rw">
+        Word or phrase
         <input
-          id="rule-when"
+          id="note-rw"
           className="field-input body"
           lang="rw"
-          value={when}
-          onChange={(e) => setWhen(e.target.value)}
+          value={rw}
+          onChange={(e) => setRw(e.target.value)}
         />
       </label>
-      <label className="field body-small" htmlFor="rule-reply">
-        They answer
+      <label className="field body-small" htmlFor="note-en">
+        Meaning
         <input
-          id="rule-reply"
+          id="note-en"
           className="field-input body"
-          lang="rw"
-          value={reply}
-          onChange={(e) => setReply(e.target.value)}
+          value={en}
+          onChange={(e) => setEn(e.target.value)}
         />
-      </label>
-      <label className="field body-small" htmlFor="rule-period">
-        When
-        <select
-          id="rule-period"
-          className="field-input body field-select"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value as Period | '')}
-        >
-          {PERIODS.map(([v, label]) => (
-            <option key={label} value={v}>
-              {label}
-            </option>
-          ))}
-        </select>
       </label>
       <div className="admin-actions">
-        <button type="submit" className="btn btn-primary" disabled={!when.trim() || !reply.trim()}>
-          Save
+        <button type="submit" className="btn btn-primary" disabled={!rw.trim() || !en.trim()}>
+          Note it
         </button>
-        <button type="button" className="btn btn-missed" onClick={onDone}>
-          Cancel
+        <button type="button" className="btn btn-missed" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {note ? (
+        <p className="body-small" role="status">
+          {note}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/**
+ * Reading the Bible with them: no Kinyarwanda Bible is free to put in the app (decision 232),
+ * so the learner opens their own and types the verse.
+ */
+function BiblePanel({
+  onRead,
+  onClose,
+}: {
+  onRead: (ref: string, verse: string) => void;
+  onClose: () => void;
+}) {
+  const [ref, setRef] = useState('');
+  const [verse, setVerse] = useState('');
+  return (
+    <form
+      className="panel walk-ask"
+      aria-label="Bible"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onRead(ref.trim(), verse.trim());
+      }}
+    >
+      <p className="body-small">
+        Open your own Bible now, Bibiliya Ijambo ry’Imana, at the verse to read with them, and type
+        it here.
+      </p>
+      <label className="field body-small" htmlFor="bible-ref">
+        Verse (such as Yohana 3:16)
+        <input
+          id="bible-ref"
+          className="field-input body"
+          lang="rw"
+          value={ref}
+          onChange={(e) => setRef(e.target.value)}
+        />
+      </label>
+      <label className="field body-small" htmlFor="bible-verse">
+        What it says
+        <textarea
+          id="bible-verse"
+          className="field-input body"
+          lang="rw"
+          rows={3}
+          value={verse}
+          onChange={(e) => setVerse(e.target.value)}
+        />
+      </label>
+      <div className="admin-actions">
+        <button type="submit" className="btn btn-primary" disabled={!ref.trim() || !verse.trim()}>
+          Read it with them
+        </button>
+        <button type="button" className="btn btn-missed" onClick={onClose}>
+          Close
         </button>
       </div>
     </form>

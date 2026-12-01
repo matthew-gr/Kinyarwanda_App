@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.32.0',
+    date: '2026-12-01',
+    changes: [
+      'Nyamirambo Walk: each person has a name, a home, work and a family to find out, speaks word by word at their own pace, waits a few seconds for you and then goes on with the next question, and is more or less open to talk about faith.',
+      'Walk: say it again (Subiramo) or slower (buhoro); type as you would speak, without going back.',
+      'Walk: take notes 📓 (they go to My words), read the Bible with someone 📖 from your own Bible, and give a tract 📄.',
+      'Walk: rules can be common or spiritual, and count prayers, witness, the gospel shared and accepted, and what you buy. The finish screen shows it all, with your time out and time speaking Kinyarwanda.',
+      'Debug mode: adjust where a story’s recording splits into sentences, by hand or onto its pauses.',
+    ],
+  },
+  {
     version: '0.31.0',
     date: '2026-12-01',
     changes: [

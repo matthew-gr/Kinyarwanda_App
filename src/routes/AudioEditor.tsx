@@ -20,6 +20,7 @@ import {
   type Recording,
 } from '../data/audioEdits';
 import { cut, peaks, soundBounds, wav } from '../engine/trim';
+import { audioContext, decode, type Decoded } from './audioDecode';
 import { useDebugMode } from './useDebugMode';
 
 type Filter = 'wrong' | 'ok' | 'unchecked' | 'numbers' | 'all';
@@ -154,28 +155,6 @@ export function AudioEditor() {
       )}
     </main>
   );
-}
-
-interface Decoded {
-  samples: Float32Array;
-  rate: number;
-  buffer: AudioBuffer;
-}
-
-let context: AudioContext | null = null;
-const audioContext = () => (context ??= new AudioContext());
-
-/** Fetches and decodes a recording, mixed down to one channel. */
-async function decode(url: string): Promise<Decoded> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`The recording didn’t load (${res.status}).`);
-  const buffer = await audioContext().decodeAudioData(await res.arrayBuffer());
-  const samples = new Float32Array(buffer.length);
-  for (let c = 0; c < buffer.numberOfChannels; c++) {
-    const ch = buffer.getChannelData(c);
-    for (let i = 0; i < ch.length; i++) samples[i]! += ch[i]! / buffer.numberOfChannels;
-  }
-  return { samples, rate: buffer.sampleRate, buffer };
 }
 
 const secs = (s: number) => `${s.toFixed(2)} s`;

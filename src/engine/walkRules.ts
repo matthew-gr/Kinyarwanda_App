@@ -13,7 +13,24 @@ export interface WalkRule {
   period?: Period;
   /** A draft from the app, not yet checked by the learner or a native speaker. */
   draft?: boolean;
+  /** What the learner says is spiritual, not common talk (decision 232). */
+  whenSpiritual?: boolean;
+  /** The reply takes up the spiritual; the person answers so only when open to it. */
+  replySpiritual?: boolean;
+  /** What the reply counts for on the walk's finish screen. */
+  records?: WalkRecord;
+  /** Bought by this exchange, as "3 avocados". */
+  bought?: string;
 }
+
+/** What a rule's reply can count for (decision 232). */
+export type WalkRecord = 'prayed' | 'witnessed' | 'gospel' | 'accepted';
+export const RECORD_NAMES: Readonly<Record<WalkRecord, string>> = {
+  prayed: 'prayed for them',
+  witnessed: 'witnessed to Christ',
+  gospel: 'shared the gospel',
+  accepted: 'they accepted the gospel',
+};
 
 /** Lower case, without accents or punctuation, one space between words. */
 export function normalise(text: string): string {
@@ -99,10 +116,91 @@ export const DEFAULT_RULES: readonly Omit<WalkRule, 'id'>[] = [
   { when: 'Ngiye mu rugo', reply: 'Ugende amahoro.' },
   { when: 'Isoko riri he?', reply: 'Riri hafi. Komeza imbere.' },
   { when: 'Umusigiti uri he?', reply: 'Uri hafi, ku muhanda munini.' },
-  { when: 'Witwa nde?', reply: 'Nitwa Habimana. Nawe witwa nde?' },
+  // Decision 232: the person's own facts fill {name}, {home}, {work}, {married}, {children}.
+  { when: 'Witwa nde?', reply: 'Nitwa {name}. Nawe witwa nde?' },
   { when: 'Nitwa', reply: 'Nishimiye kukumenya.' },
   { when: 'Uvuga Icyongereza?', reply: 'Gato gusa. Tuvuge Ikinyarwanda!' },
   { when: 'Urakoze', reply: 'Nta kibazo.' },
   { when: 'Murakoze', reply: 'Nta kibazo.' },
   { when: 'Murabeho', reply: 'Murabeho! Ugende amahoro.' },
+  { when: 'Utuye he?', reply: 'Ntuye i {home}. Nawe?' },
+  { when: 'Ukora iki?', reply: '{work} Nawe ukora iki?' },
+  { when: 'Urubatse?', reply: '{married}' },
+  { when: 'Ufite abana?', reply: '{children}' },
+  { when: 'Ufite abana bangahe?', reply: '{children}' },
+  { when: 'Nturuka', reply: 'Murakaza neza mu Rwanda!' },
+  { when: 'Ntuye', reply: 'Ni byiza. Ni hafi aha?' },
+  { when: 'Nkora', reply: 'Ni akazi keza.' },
+  {
+    when: 'Ndashaka avoka eshatu',
+    reply: 'Ngaho. Ni amafaranga magana atatu.',
+    bought: '3 avocados',
+  },
+  {
+    when: 'Ndashaka amacunga atanu',
+    reply: 'Ngaho. Ni amafaranga magana atanu.',
+    bought: '5 oranges',
+  },
+  // Decision 232: spiritual talk, taken up by the open (a spiritual reply) or not (a common one).
+  {
+    when: 'Yesu agukunda',
+    whenSpiritual: true,
+    replySpiritual: true,
+    reply: 'Koko? Mbwira byinshi kuri Yesu.',
+    records: 'witnessed',
+  },
+  {
+    when: 'Yesu agukunda',
+    whenSpiritual: true,
+    reply: 'Yego. Ese uturuka he?',
+    records: 'witnessed',
+  },
+  {
+    when: 'Nshobora kugusengera?',
+    whenSpiritual: true,
+    replySpiritual: true,
+    reply: 'Yego, nsengera.',
+  },
+  { when: 'Nshobora kugusengera?', whenSpiritual: true, reply: 'Oya, urakoze. Ugiye he?' },
+  {
+    when: 'Mana, mufashe',
+    whenSpiritual: true,
+    replySpiritual: true,
+    reply: 'Amina. Urakoze cyane.',
+    records: 'prayed',
+  },
+  { when: 'Mana, mufashe', whenSpiritual: true, reply: 'Urakoze.', records: 'prayed' },
+  {
+    when: 'Yesu yapfuye ku bw’ibyaha byacu',
+    whenSpiritual: true,
+    replySpiritual: true,
+    reply: 'Ndabyumva. Nkore iki ngo nkizwe?',
+    records: 'gospel',
+  },
+  {
+    when: 'Yesu yapfuye ku bw’ibyaha byacu',
+    whenSpiritual: true,
+    reply: 'Ndabizi. Ese uturuka he?',
+    records: 'gospel',
+  },
+  {
+    when: 'Izere Yesu',
+    whenSpiritual: true,
+    replySpiritual: true,
+    reply: 'Yego, ndamwizeye.',
+    records: 'accepted',
+  },
+  { when: 'Izere Yesu', whenSpiritual: true, reply: 'Nzabitekerezaho.' },
+  {
+    when: 'Yego, ndabwiriza',
+    whenSpiritual: true,
+    replySpiritual: true,
+    reply: 'Ni byiza. Mbwira ijambo ry’Imana.',
+  },
+  {
+    when: 'Nsengera mu rusengero',
+    whenSpiritual: true,
+    replySpiritual: true,
+    reply: 'Nanjye nsenga. Imana ishimwe.',
+  },
 ];
