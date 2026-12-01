@@ -7,6 +7,7 @@ import {
   levelTurns,
   LEVELS,
   normalize,
+  roleText,
   tiles,
   TRACKS,
 } from './conversation';
@@ -92,5 +93,30 @@ describe('more tracks (decision 220)', () => {
   it('keeps everyday scores where they were', () => {
     expect(levelKey('everyday', 3)).toBe('3');
     expect(levelKey('proverbs', 3)).toBe('proverbs:3');
+  });
+});
+
+describe('the role card', () => {
+  const role = dealRole(createSeededRng(1));
+  it('shows only the facts a level uses, and nothing for one that uses none', () => {
+    for (const track of TRACKS)
+      for (const level of track.levels) {
+        const text = roleText(role, level);
+        const lines = level.turns
+          .flatMap((t) => [t.them, t.themEn, t.replyEn, ...t.replies])
+          .join(' ');
+        expect(text.includes(role.item.en), `${track.id} ${level.number}`).toBe(
+          lines.includes('{item'),
+        );
+        expect(text.includes(role.name), `${track.id} ${level.number}`).toBe(
+          lines.includes('{name}'),
+        );
+      }
+    // The greetings level asks for nothing on the card.
+    expect(roleText(role, LEVELS[0]!)).toBe('');
+  });
+  it('without a level, shows every fact', () => {
+    expect(roleText(role)).toContain(role.name);
+    expect(roleText(role)).toContain(role.item.en);
   });
 });

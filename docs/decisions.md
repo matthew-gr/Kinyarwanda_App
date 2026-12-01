@@ -509,6 +509,14 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - A story voiced in one take plays a sentence by its share of the recording, judged until now by its length. In debug mode, "Adjust where the sentences split" under the story opens its waveform with a red line between each two sentences: drag the nearest, play each sentence (its times shown), Find pauses (moves the lines onto the pauses, in order, the least way in all, `src/engine/storySplit.ts`), By length, and Save.
     - The splits are kept with the story (`stories.splits`, migration `20261201110000_story_splits`, which a learner may change on their own story) and sync like reading progress; without them, the estimate by length.
 
+234. **Speed Speaking starts slower and speeds up fast** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.33.0. The countdown starts at 10 seconds instead of 4. Until the first miss of a session, every right answer takes a second off, down to 4 seconds; after that, 5 right in a row take a step off, and 2 misses add one back. A step is a second above 4 seconds and a quarter at or below, down to 1.5 seconds and up to 10 (`src/engine/speedSpeaking.ts`).
+
+235. **Cut from the original, and get it back** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.33.0. Each cut saved in Fix recordings (decision 228) is noted in `audio_edits` (admins only; migration `20261201140000_audio_edits`) with the original recording and the part kept. The editor opens the original, with the current cut marked, so a cut can be widened again; a new cut is made from the original. Restore the original points the form back at it, whole. An edit counts only while the form still has the recording it made. The Undo of decision 228 is gone, as these cover it.
+
+236. **The walk starts and ends at the house, and walking takes time** (Jonathan, 1 December 2026; learner feedback of 1 December). Version 0.33.0. The house is on the north side of S1 (🏠 on the map). The walk starts there facing south, out to the street; Go into the house, which ends it, shows only at S1 facing north. Walking on takes 10 seconds, the controls waiting and the clock running the stretch's 3 minutes fast ("On the way to S2…").
+
+237. **The role card shows what the level uses** (Jonathan, 1 December 2026; learner feedback of 1 December: the role sometimes had little to do with the talk). Version 0.33.0. The card listed name, home town, job, children and what to buy for every level, though greetings, proverbs and the faith track use none of them. It now shows only the facts a level's lines use, and no card when they use none.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

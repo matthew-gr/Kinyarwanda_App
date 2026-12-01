@@ -1,5 +1,6 @@
 // Walk through Nyamirambo (decision 231; learner feedback of 1 December): a street-view walk
-// round a square of four roads, with people at the roadside to greet and talk to. Pure: no
+// round a square of four roads, with people at the roadside to greet and talk to. The house
+// is at S1, on its north side. Pure: no
 // React, no storage, no clock.
 //
 // The square, north up. Twelve checkpoints, clockwise from S1: S1, S2, SW, W1, W2, NW, N1, N2,
@@ -68,8 +69,16 @@ export interface Place {
   facing: Dir;
 }
 
-/** The walk starts at S1, facing west, along the road, clockwise. */
-export const START: Place = { at: 'S1', facing: 'W' };
+/**
+ * The walk starts at S1, stepping out of the house to the street, so facing south (learner
+ * feedback of 1 December, decision 236); it ends back at S1, facing the house, north.
+ */
+export const START: Place = { at: 'S1', facing: 'S' };
+export const HOME: Place = { at: 'S1', facing: 'N' };
+export const atHome = (p: Place) => p.at === HOME.at && p.facing === HOME.facing;
+
+/** Walking from one stop to the next takes this long in real time, the clock running fast. */
+export const WALK_MS = 10_000;
 
 /** The checkpoint ahead, if a road leads that way. */
 export function ahead(p: Place): Checkpoint | null {

@@ -127,7 +127,9 @@ export function Conversations() {
             {phase.track.title}, level {phase.level.number}: {phase.level.title}
           </h2>
           <p className="body">{phase.level.goal}</p>
-          <p className="body role-card">{roleText(phase.role)}</p>
+          {roleText(phase.role, phase.level) ? (
+            <p className="body role-card">{roleText(phase.role, phase.level)}</p>
+          ) : null}
           <p className="body-small">{MODE_TEXT[phase.level.mode]}.</p>
           <button
             type="button"

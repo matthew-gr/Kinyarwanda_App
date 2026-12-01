@@ -15,8 +15,10 @@ import {
 } from '../data/audioChecks';
 import {
   listRecordings,
-  restoreRecording,
-  saveCutRecording,
+  loadEditHistory,
+  restoreOriginal,
+  saveCut,
+  type EditHistory,
   type Recording,
 } from '../data/audioEdits';
 import { cut, peaks, soundBounds, wav } from '../engine/trim';
@@ -177,7 +179,10 @@ function ClipEditor({
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<{ before: string } | null>(null);
+  /** The recording the form has now, which changes with each save. */
+  const [current, setCurrent] = useState(rec.audioPath);
+  /** The original it was cut from, and the part kept (decision 235). */
+  const [history, setHistory] = useState<EditHistory | null>(null);
   const [note, setNote] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null);
   const dragging = useRef<'start' | 'end' | null>(null);
@@ -185,19 +190,22 @@ function ClipEditor({
 
   useEffect(() => {
     let alive = true;
-    decode(rec.audioPath)
-      .then((d) => {
+    // Always the original: a cut is made from it again, so nothing cut off is lost.
+    loadEditHistory({ formId: rec.formId, audioPath: rec.audioPath })
+      .then(async (h) => {
+        const d = await decode(h.original);
         if (!alive) return;
+        setHistory(h);
         setClip(d);
-        setStart(0);
-        setEnd(d.samples.length / d.rate);
+        setStart(h.cut?.start ?? 0);
+        setEnd(h.cut?.end ?? d.samples.length / d.rate);
       })
       .catch((e) => alive && setError(errorText(e)));
     return () => {
       alive = false;
       playing.current?.stop();
     };
-  }, [rec.audioPath]);
+  }, [rec.formId, rec.audioPath]);
 
   const length = clip ? clip.samples.length / clip.rate : 0;
   const bars = useMemo(() => (clip ? peaks(clip.samples, BARS) : []), [clip]);
@@ -250,8 +258,10 @@ function ClipEditor({
     setNote('');
     try {
       const file = wav(cut(clip.samples, clip.rate, start, end), clip.rate);
-      await saveCutRecording(rec, file);
-      setSaved({ before: rec.audioPath });
+      const original = history?.original ?? current;
+      const url = await saveCut({ ...rec, audioPath: current }, original, { start, end }, file);
+      setCurrent(url);
+      setHistory({ original, cut: { start, end } });
       // The cut is a new recording: it needs hearing again.
       setAudioCheck(rec.formId, null);
       setNote('Saved. Every device gets the cut recording; it becomes MP3 within the hour.');
@@ -263,16 +273,20 @@ function ClipEditor({
     }
   };
 
-  const undo = async () => {
-    if (!saved) return;
+  const restore = async () => {
+    if (!history) return;
     setBusy(true);
     try {
-      await restoreRecording(rec, saved.before);
-      setSaved(null);
-      setNote('The recording it had before is back.');
+      await restoreOriginal({ ...rec, audioPath: current }, history.original);
+      setCurrent(history.original);
+      setHistory({ original: history.original, cut: null });
+      setStart(0);
+      setEnd(length);
+      setAudioCheck(rec.formId, null);
+      setNote('The original recording is back, whole.');
       onSaved();
     } catch (e) {
-      setNote(`Couldn’t undo: ${errorText(e)}`);
+      setNote(`Couldn’t put it back: ${errorText(e)}`);
     } finally {
       setBusy(false);
     }
@@ -336,7 +350,8 @@ function ClipEditor({
             />
           </label>
           <p className="body-small">
-            Keeps {secs(end - start)} of {secs(length)}.
+            Keeps {secs(end - start)} of {secs(length)}
+            {history?.cut ? ' of the original recording, as cut before' : ''}.
           </p>
           <div className="admin-actions">
             <button type="button" className="btn btn-primary" onClick={() => play(start, end)}>
@@ -361,19 +376,25 @@ function ClipEditor({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!admin || busy || (start === 0 && end === length)}
+              disabled={
+                !admin ||
+                busy ||
+                // Nothing to save: the whole original (Restore does that), or the cut it has.
+                (start === 0 && end === length) ||
+                (history?.cut?.start === start && history.cut.end === end)
+              }
               onClick={() => void save()}
             >
               {busy ? 'Saving…' : 'Save the cut'}
             </button>
-            {saved ? (
+            {history && current !== history.original ? (
               <button
                 type="button"
                 className="btn btn-missed"
                 disabled={busy}
-                onClick={() => void undo()}
+                onClick={() => void restore()}
               >
-                Undo
+                Restore the original
               </button>
             ) : null}
             <button type="button" className="btn btn-missed" onClick={onClose}>

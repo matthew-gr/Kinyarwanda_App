@@ -19,7 +19,9 @@ test('Conversations: pass a level to open the next, then build and type replies'
   await expect(level(2)).toBeDisabled();
 
   await level(1).click();
-  await expect(page.locator('.role-card')).toContainText(/^You are \w+, from \w+\./);
+  // Greetings use none of the role, so no card (decision 237).
+  await expect(page.getByRole('heading', { name: /Greetings/ })).toBeVisible();
+  await expect(page.locator('.role-card')).toHaveCount(0);
   await page.getByRole('button', { name: 'Start' }).click();
   for (let i = 0; i < 4; i++) {
     const said = (await page.locator('.chat-now p[lang="rw"]').textContent())!.trim();
@@ -48,7 +50,7 @@ test('Conversations: pass a level to open the next, then build and type replies'
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('group', { name: 'Words' })).toBeVisible();
   // "Witwa nde?": build "Nitwa <name>." from the role card's name.
-  const name = (await page.locator('.role-card').textContent())!.match(/^You are (\w+),/)![1]!;
+  const name = (await page.locator('.role-card').textContent())!.match(/^You are (\w+)[,.]/)![1]!;
   const words = page.getByRole('group', { name: 'Words' });
   await words.getByRole('button', { name: 'Nitwa', exact: true }).click();
   await words.getByRole('button', { name: `${name}.`, exact: true }).click();

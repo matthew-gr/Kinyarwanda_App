@@ -82,6 +82,94 @@ async function pointAt(rec: Pick<Recording, 'formId' | 'table'>, url: string, d:
   else await d.number_phrases.update(rec.formId, { audio_path: url });
 }
 
+/**
+ * Where a recording was cut from (decision 235): the original, and the part of it kept now.
+ * Without an edit, or for someone who may not read edits, the recording is its own original.
+ */
+export interface EditHistory {
+  original: string;
+  /** The part of the original kept, in seconds; null when it is whole. */
+  cut: { start: number; end: number } | null;
+}
+
+export async function loadEditHistory(
+  rec: Pick<Recording, 'formId' | 'audioPath'>,
+): Promise<EditHistory> {
+  const whole = { original: rec.audioPath, cut: null };
+  if (!supabase) return whole;
+  const { data, error } = await supabase
+    .from('audio_edits')
+    .select('original_path, after_path, cut_start, cut_end')
+    .eq('target_id', rec.formId)
+    .order('created_at', { ascending: false })
+    .limit(1);
+  const last = (data ?? [])[0] as
+    | {
+        original_path: string;
+        after_path: string;
+        cut_start: number | null;
+        cut_end: number | null;
+      }
+    | undefined;
+  // Only an edit that made the recording it has now counts; a change since starts afresh.
+  if (error || !last || last.after_path !== rec.audioPath) return whole;
+  return {
+    original: last.original_path,
+    cut:
+      last.cut_start !== null && last.cut_end !== null
+        ? { start: last.cut_start, end: last.cut_end }
+        : null,
+  };
+}
+
+/** Notes an edit, so the next one starts from the original. */
+async function logEdit(
+  rec: Pick<Recording, 'formId' | 'table'>,
+  original: string,
+  before: string,
+  after: string,
+  cut: { start: number; end: number } | null,
+): Promise<void> {
+  const { error } = await client()
+    .from('audio_edits')
+    .insert({
+      target: rec.table,
+      target_id: rec.formId,
+      original_path: original,
+      before_path: before,
+      after_path: after,
+      cut_start: cut?.start ?? null,
+      cut_end: cut?.end ?? null,
+    });
+  if (error) throw error;
+}
+
+/**
+ * Uploads a part of the original recording and makes it the form's (or number's), noting the
+ * edit; gives its address.
+ */
+export async function saveCut(
+  rec: Pick<Recording, 'formId' | 'table' | 'audioPath'>,
+  original: string,
+  cut: { start: number; end: number },
+  file: Uint8Array,
+  d: KinyaDb = db,
+): Promise<string> {
+  const url = await saveCutRecording(rec, file, d);
+  await logEdit(rec, original, rec.audioPath, url, cut);
+  return url;
+}
+
+/** Puts the original recording back (decision 235), noting it. */
+export async function restoreOriginal(
+  rec: Pick<Recording, 'formId' | 'table' | 'audioPath'>,
+  original: string,
+  d: KinyaDb = db,
+): Promise<void> {
+  await pointAt(rec, original, d);
+  await logEdit(rec, original, rec.audioPath, original, null);
+}
+
 /** Uploads a cut recording and makes it the form's (or number's); gives its address. */
 export async function saveCutRecording(
   rec: Pick<Recording, 'formId' | 'table'>,

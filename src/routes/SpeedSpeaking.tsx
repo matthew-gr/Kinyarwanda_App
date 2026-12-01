@@ -128,7 +128,8 @@ export function SpeedSpeaking() {
         <DrillStart title="Say it before the answer appears" onStart={start}>
           <p className="body">
             You’ll see a noun and a number, such as abantu + 2. Say the phrase aloud before the
-            countdown ends, then mark yourself. Get 5 right in a row and the countdown gets shorter.
+            countdown ends, then mark yourself. It starts at 10 seconds and loses a second with
+            every right answer until your first miss; after that, 5 right in a row make it shorter.
           </p>
           <p className="body-small">
             {best?.best_countdown_ms

@@ -1,12 +1,20 @@
 // Speed Speaking: the learner sees a noun and a number, says the phrase before the answer
-// appears, then marks Got it or Missed. The countdown starts at 4 seconds, shortens by 0.25
-// seconds after 5 right in a row, down to 1.5 seconds, and lengthens again after 2 misses.
+// appears, then marks Got it or Missed. The countdown starts at 10 seconds (learner feedback of
+// 1 December, decision 234). Until the first miss of a session, every right answer takes a
+// whole second off, down to 4 seconds; after that, 5 right in a row take a step off. A step is
+// a second above 4 seconds and a quarter below, down to 1.5 seconds; 2 misses add a step back.
 
-export const START_MS = 4000;
+export const START_MS = 10_000;
 export const FLOOR_MS = 1500;
+/** Above this, steps are a whole second; at or below it, a quarter. */
+export const FAST_UNTIL_MS = 4000;
 export const STEP_MS = 250;
+export const BIG_STEP_MS = 1000;
 export const STREAK_TO_SHORTEN = 5;
 export const MISSES_TO_LENGTHEN = 2;
+
+const stepDown = (ms: number) => (ms > FAST_UNTIL_MS ? BIG_STEP_MS : STEP_MS);
+const stepUp = (ms: number) => (ms >= FAST_UNTIL_MS ? BIG_STEP_MS : STEP_MS);
 
 export interface CountdownState {
   countdown_ms: number;
@@ -18,10 +26,20 @@ export interface CountdownState {
   correct: number;
   /** The shortest countdown with a card marked Got it: the speed score. */
   best_ms: number | null;
+  /** No miss yet this session: every right answer shortens the countdown. */
+  clean?: boolean;
 }
 
 export function createCountdown(): CountdownState {
-  return { countdown_ms: START_MS, streak: 0, misses: 0, answers: 0, correct: 0, best_ms: null };
+  return {
+    countdown_ms: START_MS,
+    streak: 0,
+    misses: 0,
+    answers: 0,
+    correct: 0,
+    best_ms: null,
+    clean: true,
+  };
 }
 
 export function markCard(s: CountdownState, got: boolean): CountdownState {
@@ -29,9 +47,11 @@ export function markCard(s: CountdownState, got: boolean): CountdownState {
   if (got) {
     const best_ms = s.best_ms === null ? s.countdown_ms : Math.min(s.best_ms, s.countdown_ms);
     const streak = s.streak + 1;
-    if (streak >= STREAK_TO_SHORTEN && s.countdown_ms > FLOOR_MS) {
+    const quick = s.clean !== false && s.countdown_ms > FAST_UNTIL_MS;
+    if ((quick || streak >= STREAK_TO_SHORTEN) && s.countdown_ms > FLOOR_MS) {
       return {
-        countdown_ms: Math.max(FLOOR_MS, s.countdown_ms - STEP_MS),
+        ...s,
+        countdown_ms: Math.max(FLOOR_MS, s.countdown_ms - stepDown(s.countdown_ms)),
         streak: 0,
         misses: 0,
         answers,
@@ -45,11 +65,12 @@ export function markCard(s: CountdownState, got: boolean): CountdownState {
   if (misses >= MISSES_TO_LENGTHEN && s.countdown_ms < START_MS) {
     return {
       ...s,
-      countdown_ms: Math.min(START_MS, s.countdown_ms + STEP_MS),
+      countdown_ms: Math.min(START_MS, s.countdown_ms + stepUp(s.countdown_ms)),
       streak: 0,
       misses: 0,
       answers,
+      clean: false,
     };
   }
-  return { ...s, streak: 0, misses, answers };
+  return { ...s, streak: 0, misses, answers, clean: false };
 }

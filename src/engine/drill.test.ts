@@ -82,33 +82,39 @@ describe('Speed Speaking countdown', () => {
   const run = (marks: boolean[], s: CountdownState = createCountdown()) =>
     marks.reduce(markCard, s);
 
-  it('starts at 4 seconds and shortens by 0.25 after 5 right in a row', () => {
+  it('starts at 10 seconds and takes a second off each right answer until the first miss', () => {
     expect(createCountdown().countdown_ms).toBe(START_MS);
-    expect(run(Array(4).fill(true)).countdown_ms).toBe(4000);
-    expect(run(Array(5).fill(true)).countdown_ms).toBe(3750);
-    expect(run(Array(10).fill(true)).countdown_ms).toBe(3500);
+    expect(START_MS).toBe(10_000);
+    expect(run([true]).countdown_ms).toBe(9000);
+    expect(run(Array(6).fill(true)).countdown_ms).toBe(4000);
+    // At 4 seconds, 5 right in a row take a quarter off.
+    expect(run(Array(10).fill(true)).countdown_ms).toBe(4000);
+    expect(run(Array(11).fill(true)).countdown_ms).toBe(3750);
+  });
+
+  it('after a miss, needs 5 right in a row for each step', () => {
+    expect(run([true, false, true, true, true, true]).countdown_ms).toBe(9000);
+    expect(run([true, false, true, true, true, true, true]).countdown_ms).toBe(8000);
   });
 
   it('never goes below 1.5 seconds', () => {
     expect(run(Array(200).fill(true)).countdown_ms).toBe(FLOOR_MS);
   });
 
-  it('lengthens again after 2 misses, but not above 4 seconds', () => {
-    const fast = run(Array(10).fill(true));
+  it('lengthens again after 2 misses: a second above 4 seconds, a quarter below, up to 10', () => {
+    const fast = run(Array(16).fill(true)); // 4 s, then 3.75 and 3.5
+    expect(fast.countdown_ms).toBe(3500);
     expect(run([false], fast).countdown_ms).toBe(3500);
     expect(run([false, true, false], fast).countdown_ms).toBe(3750);
+    expect(run([true, true, false, false]).countdown_ms).toBe(9000);
     expect(run([false, false, false, false]).countdown_ms).toBe(START_MS);
   });
 
-  it('a miss breaks the streak', () => {
-    expect(run([true, true, true, true, false, true]).countdown_ms).toBe(4000);
-  });
-
   it('scores the shortest countdown with a card got right', () => {
-    const s = run([...Array(5).fill(true), true, false, false]);
-    expect(s.best_ms).toBe(3750);
-    expect(s.countdown_ms).toBe(4000);
-    expect(s).toMatchObject({ answers: 8, correct: 6 });
+    const s = run([true, true, false, false]);
+    expect(s.best_ms).toBe(9000);
+    expect(s.countdown_ms).toBe(9000);
+    expect(s).toMatchObject({ answers: 4, correct: 2 });
     expect(run([false]).best_ms).toBeNull();
   });
 });

@@ -19,11 +19,22 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await page.goto('/walk');
   await page.getByLabel('When do you go out today?').fill('15:00');
   await page.getByRole('button', { name: 'Go out' }).click();
-  await expect(page.getByText('S1, facing west')).toBeVisible();
+  // Out of the house at S1, facing the street to the south.
+  await expect(page.getByText('S1, facing south')).toBeVisible();
+  await expect(
+    page.getByText('Your house is here, on the north side: face north to go in.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Turn right' }).click();
   await expect(page.getByRole('region', { name: 'Conversation' })).toHaveCount(0);
 
   // On to S2, three minutes later: Habimana, on the left, greets for the afternoon.
   await page.getByRole('button', { name: 'Walk on to S2' }).click();
+  // Ten seconds on the way, the clock running fast.
+  await expect(page.getByText('On the way to S2…')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn left' })).toBeDisabled();
+  await page.clock.fastForward(5_000);
+  await expect(page.getByLabel(/^Walk time 15:0[12]$/)).toBeVisible();
+  await page.clock.fastForward(5_500);
   await expect(page.getByLabel('Walk time 15:03')).toBeVisible();
   const talk = page.getByRole('region', { name: 'Conversation' });
   await expect(talk).toContainText('Mwiriwe.');
@@ -85,13 +96,22 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   // Walking on ends the conversation; two men greet at the corner.
   await page.getByRole('button', { name: 'Turn right' }).click();
   await page.getByRole('button', { name: 'Walk on to SW' }).click();
+  await page.clock.fastForward(10_500);
   await expect(page.getByText('Two men sit in front of you.')).toBeVisible();
   await expect(talk).not.toContainText('Amazi ari hano.');
-  await page.getByRole('button', { name: 'Go home' }).click();
+  // Home again: back to S1, and in through the door on the north side.
+  await page.getByRole('button', { name: 'Turn around' }).click();
+  await page.getByRole('button', { name: 'Walk on to S2' }).click();
+  await page.clock.fastForward(10_500);
+  await page.getByRole('button', { name: 'Walk on to S1' }).click();
+  await page.clock.fastForward(10_500);
+  await expect(page.getByRole('button', { name: '🏠 Go into the house' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Turn left' }).click();
+  await page.getByRole('button', { name: '🏠 Go into the house' }).click();
 
   const summary = page.locator('.walk-summary');
   const row = (k: string) => summary.locator('div', { hasText: k }).locator('dd');
-  await expect(row('Stops walked')).toHaveText('2');
+  await expect(row('Stops walked')).toHaveText('4');
   await expect(row('Conversations')).toHaveText('1');
   await expect(row('Locals you got to know')).toHaveText('1');
   await expect(row('Locals you prayed for')).toHaveText('1');

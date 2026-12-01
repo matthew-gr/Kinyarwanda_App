@@ -71,7 +71,7 @@ test('the drills open after numbers 1 to 5, run a session and save a score', asy
   await expect(page.locator('.drill-answer')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/speaking-answer.png` });
   await page.getByRole('button', { name: 'Got it' }).click();
-  await page.clock.fastForward(4500);
+  await page.clock.fastForward(9500);
   await expect(page.locator('.drill-answer')).toBeVisible();
   await page.getByRole('button', { name: 'Missed' }).click();
 
@@ -82,7 +82,7 @@ test('the drills open after numbers 1 to 5, run a session and save a score', asy
   await page.getByRole('button', { name: 'Got it' }).click();
   await expect(page.getByRole('heading', { name: 'Time’s up' })).toBeVisible();
   await expect(page.getByText('2 of 3 right')).toBeVisible();
-  await expect(page.getByText('Shortest countdown: 4 seconds')).toBeVisible();
+  await expect(page.getByText('Shortest countdown: 9 seconds')).toBeVisible();
   await expect(page.getByText('New personal best!')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/speaking-results.png` });
 
@@ -118,5 +118,5 @@ test('the drills open after numbers 1 to 5, run a session and save a score', asy
 
   // The score is kept on this device.
   await page.goto('/drills/speaking');
-  await expect(page.getByText('Your best: 4 seconds')).toBeVisible();
+  await expect(page.getByText('Your best: 9 seconds')).toBeVisible();
 });

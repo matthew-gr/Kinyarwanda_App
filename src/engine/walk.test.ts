@@ -16,6 +16,7 @@ import {
   scenePrompt,
   sideOf,
   START,
+  atHome,
   startClock,
   stopClock,
   turnAround,
@@ -27,7 +28,7 @@ import { DEFAULT_RULES, editDistance, findRule, fit, normalise, type WalkRule } 
 
 describe('the walk round the square', () => {
   it('goes clockwise from S1 back to S1, turning left at each corner', () => {
-    let p: Place = START;
+    let p: Place = turnRight(START);
     const seen: string[] = [p.at];
     for (let i = 0; i < 12; i++) {
       if (!ahead(p)) p = turnRight(p);
@@ -43,9 +44,12 @@ describe('the walk round the square', () => {
     expect(forward({ at: 'SW', facing: 'N' })).toEqual({ at: 'W1', facing: 'N' });
   });
   it('turns left, right and around', () => {
-    expect(turnLeft(START).facing).toBe('S');
-    expect(turnRight(START).facing).toBe('N');
-    expect(turnAround(START).facing).toBe('E');
+    expect(START.facing).toBe('S');
+    expect(turnLeft(START).facing).toBe('E');
+    expect(turnRight(START).facing).toBe('W');
+    expect(turnAround(START).facing).toBe('N');
+    expect(atHome(turnAround(START))).toBe(true);
+    expect(atHome(START)).toBe(false);
   });
   it('seats people beside the road, never on it, at every checkpoint but the start', () => {
     expect(SCENES.map((s) => s.at).sort()).toEqual(CHECKPOINTS.filter((c) => c !== 'S1').sort());

@@ -88,9 +88,30 @@ export function dealRole(rng: Rng): Role {
   };
 }
 
-/** The role in English, for the card shown before a level. */
-export const roleText = (r: Role) =>
-  `You are ${r.name}, from ${r.place}. You are ${r.job.en}, with ${r.children.en}. You want to buy ${r.item.en}.`;
+/**
+ * The role in English, for the card shown before a level: only the facts its lines use
+ * (learner feedback of 1 December, decision 237: a card full of facts the talk never needed
+ * read as having little to do with it). Empty when the level uses none.
+ */
+export function roleText(r: Role, level?: Level): string {
+  const text = level
+    ? level.turns.flatMap((t) => [t.them, t.themEn, t.replyEn, ...t.replies]).join(' ')
+    : '{name} {place} {job} {children} {item}';
+  const uses = (slot: string) => text.includes(`{${slot}}`) || text.includes(`{${slot}En}`);
+  const out: string[] = [];
+  const name = uses('name');
+  const place = uses('place');
+  if (name && place) out.push(`You are ${r.name}, from ${r.place}.`);
+  else if (name) out.push(`You are ${r.name}.`);
+  else if (place) out.push(`You are from ${r.place}.`);
+  const job = uses('job');
+  const children = uses('children');
+  if (job && children) out.push(`You are ${r.job.en}, with ${r.children.en}.`);
+  else if (job) out.push(`You are ${r.job.en}.`);
+  else if (children) out.push(`You have ${r.children.en}.`);
+  if (uses('item')) out.push(`You want to buy ${r.item.en}.`);
+  return out.join(' ');
+}
 
 const GREETINGS: TurnSpec[] = [
   {

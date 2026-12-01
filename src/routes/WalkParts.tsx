@@ -62,6 +62,10 @@ export function MiniMap({ place }: { place: Place }) {
       aria-label={`Map: you are at ${place.at}`}
     >
       <rect x="14" y="14" width="102" height="102" className="walk-map-road" />
+      {/* The house, on the north side of S1 (decision 236). */}
+      <text x={14 + 2 * 34} y={104} textAnchor="middle" fontSize="12" aria-hidden="true">
+        🏠
+      </text>
       {CHECKPOINTS.map((c) => {
         const p = at(c);
         const here = c === place.at;

@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.33.0',
+    date: '2026-12-01',
+    changes: [
+      'Speed Speaking starts at 10 seconds and loses a second with every right answer until your first miss.',
+      'Fix recordings always starts from the original, with the cut you made marked, so a part cut off can come back; Restore the original puts it back whole.',
+      'Nyamirambo Walk: you step out of the house at S1 facing south, walking to the next stop takes 10 seconds with the clock running fast, and the walk ends when you face the house at S1 again.',
+      'Conversations: the role card shows only what a level asks of you, and none when it asks nothing.',
+    ],
+  },
+  {
     version: '0.32.0',
     date: '2026-12-01',
     changes: [

@@ -18,6 +18,9 @@ import {
   DIR_NAMES,
   forward,
   greetingAt,
+  atHome,
+  HOME,
+  WALK_MS,
   MINUTES_PER_STEP,
   parseClock,
   periodAt,
@@ -278,19 +281,26 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
   const [tally, setTally] = useState<Tally>(EMPTY);
   /** When their patience runs out and they go on, epoch ms; null while not waiting. */
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
+  /** On the way to the next stop: where to, and since when, epoch ms. */
+  const [transit, setTransit] = useState<{ to: Place; since: number } | null>(null);
 
   // The walk's clock runs in real time.
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    // Faster while walking, so the clock is seen running on (decision 236).
+    const t = setInterval(() => setNow(Date.now()), transit ? 100 : 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [transit]);
   // The tick can be up to a second older than the clock's last start; never read before it.
-  const minutes = clockAt(clock, Math.max(now, clock.since ?? 0));
+  const real = Math.max(now, clock.since ?? 0);
+  // On the way, the clock runs the stretch's 3 minutes in WALK_MS.
+  const minutes =
+    clockAt(clock, real) +
+    (transit ? MINUTES_PER_STEP * Math.min(1, (real - transit.since) / WALK_MS) : 0);
   const period = periodAt(minutes);
   const scene = sceneAt(place.at);
   const facingThem = talk !== null && scene !== null && sideOf(place, scene) === 'ahead';
   const next = ahead(place);
-  const busy = asking !== null;
+  const busy = asking !== null || transit !== null;
 
   /** They say a line, word by word at their pace; their patience counts from its end. */
   const themSay = (t: Talk, text: string): Talk => {
@@ -304,15 +314,31 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
   });
   const talked = (at: Checkpoint) => setTally((x) => ({ ...x, talks: add(x.talks, at) }));
 
+  /** Walking on takes WALK_MS (decision 236); the stop is reached at its end. */
   const walkOn = () => {
     const to = forward(place);
     if (!to || busy) return;
-    setPlace(to);
-    const at = addMinutes(clock, MINUTES_PER_STEP);
-    setClock(at);
     setSaid('');
     setPanel(null);
     setWaitUntil(null);
+    setTalk(null);
+    setTransit({ to, since: Date.now() });
+  };
+  useEffect(() => {
+    if (!transit) return;
+    const t = setTimeout(
+      () => arrive(transit.to),
+      Math.max(0, transit.since + WALK_MS - Date.now()),
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transit]);
+
+  const arrive = (to: Place) => {
+    setTransit(null);
+    setPlace(to);
+    const at = addMinutes(clock, MINUTES_PER_STEP);
+    setClock(at);
     // Leaving ends a conversation; whoever sits at the next stop greets.
     const s = sceneAt(to.at);
     const person = PEOPLE[to.at];
@@ -476,7 +502,9 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           🕐 {clockText(minutes)}
         </span>
         <span className="body-small">
-          {place.at}, facing {DIR_NAMES[place.facing]}
+          {transit
+            ? `On the way to ${transit.to.at}…`
+            : `${place.at}, facing ${DIR_NAMES[place.facing]}`}
           {clock.since === null ? ' · clock stopped' : ''}
         </span>
       </div>
@@ -638,9 +666,17 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           )}
         </section>
       ) : null}
-      <button type="button" className="btn btn-missed" onClick={end}>
-        Go home
-      </button>
+      {atHome(place) ? (
+        <button type="button" className="btn btn-primary" onClick={end}>
+          🏠 Go into the house
+        </button>
+      ) : (
+        <p className="body-small walk-where">
+          {place.at === HOME.at
+            ? 'Your house is here, on the north side: face north to go in.'
+            : 'Your house is at S1, on the north side.'}
+        </p>
+      )}
     </>
   );
 }
