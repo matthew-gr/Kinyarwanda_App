@@ -25,6 +25,8 @@ import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras'
 import { playBridgeAudio } from '../data/bridgeAudio';
 import { hasWordNotes } from '../data/stems';
 import { WordNotesPanel, WordParts } from './WordParts';
+import { TypeExample } from './TypeExample';
+import { getTypeExample, isExamplePending, onTypeExample } from '../data/typeExample';
 import { audioCheckOf, audioChecksVersion, isAudioWrong, onAudioChecks } from '../data/audioChecks';
 import {
   dictionaryLine,
@@ -209,7 +211,10 @@ function LearnDeck({ deck }: { deck: Deck }) {
         result === 'missed' &&
         view.item !== null &&
         view.form !== null &&
-        (shapeOf(view.item, view.form) !== null || hasWordNotes(view.item));
+        (shapeOf(view.item, view.form) !== null ||
+          hasWordNotes(view.item) ||
+          // or to type its example (decision 252)
+          (getTypeExample() && !!view.item.example));
       const before = view;
       const out = await session.answer(view.step.cardViewId, result);
       actions.current++;
@@ -237,6 +242,7 @@ function LearnDeck({ deck }: { deck: Deck }) {
       if (isTyping(e)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (held) {
+        if (isExamplePending()) return;
         if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
           e.preventDefault();
           setHeld(null);
@@ -409,7 +415,12 @@ function CardArea({
   useSyncExternalStore(onAudioChecks, audioChecksVersion);
   // The form whose stem was tapped, for its panel under the card (decision 208).
   const [stemOf, setStemOf] = useState<string | null>(onContinue && view.form ? view.key : null);
+  // After a miss, the example is typed before Next (decision 252).
+  const typeOn = useSyncExternalStore(onTypeExample, getTypeExample);
+  const [typedFor, setTypedFor] = useState<string | null>(null);
+  const typed = typedFor === view.key;
   const { item, step, choices } = view;
+  const typing = !!onContinue && typeOn && !!item?.example;
   const dealt = view.form;
   if (!item || !dealt || step.type === 'done') return null;
   // A class 9/10 noun is spelled the same in the plural, so the content has one form; the
@@ -509,7 +520,20 @@ function CardArea({
         ) : onContinue ? (
           <div className="grade">
             <p className="learn-tip body-small">Missed. Have a look, then go on.</p>
-            <button ref={gotRef} type="button" className="btn btn-primary" onClick={onContinue}>
+            {typing && item.example ? (
+              <TypeExample
+                key={view.key}
+                example={item.example}
+                onDone={() => setTypedFor(view.key)}
+              />
+            ) : null}
+            <button
+              ref={gotRef}
+              type="button"
+              className="btn btn-primary"
+              disabled={typing && !typed}
+              onClick={onContinue}
+            >
               Next
             </button>
           </div>
@@ -540,20 +564,23 @@ function CardArea({
             </button>
           </div>
         )}
-        {(isIntro || flipped) && (shape || hasWordNotes(item)) ? (
-          <button
-            type="button"
-            className="report-link body-small"
-            aria-expanded={stemOpen}
-            onClick={() => setStemOf(stemOpen ? null : stemKey)}
-          >
-            💡 About this {item.kind === 'phrase' ? 'phrase' : 'word'}
-          </button>
-        ) : null}
         {!isMyWord(item) ? <AudioCheck form={form} /> : null}
-        {(isIntro || flipped) && !isMyWord(item) ? (
-          <ReportMistake item={item} form={form} module="learn" />
-        ) : null}
+        {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
+        <div className="card-links">
+          {(isIntro || flipped) && (shape || hasWordNotes(item)) ? (
+            <button
+              type="button"
+              className="report-link body-small"
+              aria-expanded={stemOpen}
+              onClick={() => setStemOf(stemOpen ? null : stemKey)}
+            >
+              💡 About this {item.kind === 'phrase' ? 'phrase' : 'word'}
+            </button>
+          ) : null}
+          {(isIntro || flipped) && !isMyWord(item) ? (
+            <ReportMistake item={item} form={form} module="learn" />
+          ) : null}
+        </div>
       </div>
     </>
   );

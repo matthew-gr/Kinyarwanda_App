@@ -100,18 +100,23 @@ export function RoundWall({ blocks, forecast }: { blocks: WallBlock[]; forecast?
                 );
               const i = cell.block;
               const b = blocks[i]!;
+              // A perfect round or batch of 20 gets a star (learner feedback of 2 December,
+              // decision 252).
+              const perfect = b.done >= 20 && b.known === b.done;
               return (
                 <button
                   key={i}
-                  className="round-block"
+                  className={perfect ? 'round-block round-block-perfect' : 'round-block'}
                   style={{
                     background:
                       b.kind === 'learn'
                         ? learnColour(b.done ? b.known / b.done : 0)
                         : accuracyColour(b.done ? b.known / b.done : 0),
                   }}
-                  {...props(cell, say(b, i))}
-                />
+                  {...props(cell, perfect ? `${say(b, i)}, perfect` : say(b, i))}
+                >
+                  {perfect ? <span aria-hidden="true">★</span> : null}
+                </button>
               );
             })}
           </div>

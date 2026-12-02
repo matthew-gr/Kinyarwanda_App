@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.41.0',
+    date: '2026-12-02',
+    changes: [
+      'After “I didn’t”, type the word’s example sentence before going on (pasting is blocked). Turn it off in Profile.',
+      'A shorter Learn and Review screen: the recording check is one line, and “About this word” and “Report a mistake” share one; a card with an example keeps its picture smaller, so it fits without scrolling.',
+      'A perfect round or batch of 20 gets a star on today’s wall.',
+      'Debug mode: the dot in the corner is drawn above everything else.',
+    ],
+  },
+  {
     version: '0.40.0',
     date: '2026-12-02',
     changes: [

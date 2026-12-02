@@ -580,6 +580,13 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Learn's last word of a batch**, missed, went straight to the finish screen; it is now held with its notes like any other, and the finish screen follows Next.
     - **About this word** stays open when the card's form is switched (it was keyed by the form).
 
+252. **Type the example after a miss, a shorter card screen, stars** (Jonathan, 2 December 2026; learner feedback of 2 December). Version 0.41.0.
+    - **Type the example.** After "I didn't" in Learn or Review, a word with an example sentence is held on screen (as a word with notes already was, decision 219) with a field to type the sentence, shown above it. Next waits until it matches, ignoring capitals, accents, punctuation and extra spaces (`sameSentence`); "Skip this time" lets it go. Pasting and dropping text into the field are blocked, and Space or Enter there doesn't go on. On by default; Profile has a switch ("After a miss, type the example sentence", kept on the device).
+    - **A shorter screen under the card.** A checked recording is one line ("✓ Recording confirmed", "✗ Recording marked wrong · re-record requested", each with Undo; the old longer text was two to three lines), and About this word and Report a mistake share a line.
+    - **A card with an example** keeps its picture smaller (emoji 40 px, a photo 110 by 80) and its gaps tighter, so a verb with its pronunciation, form switch, picture, meaning, dictionary form and example fits without scrolling.
+    - **A star** (★) on a perfect Review round or Learn batch of 20 on today's wall; its name says "perfect" too.
+    - **The debug dot** couldn't be reproduced as missing: it shows on Home and Learn in the test browser. It is now drawn above everything (z-index 1000), in case something covered it on the phone.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

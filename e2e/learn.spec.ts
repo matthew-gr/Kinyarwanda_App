@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardWord, GRADUATED, learnUntilGraduation, takeStep, toNextCard } from './helpers.ts';
 
+// These tests go straight on after a miss; typing the example is tested in typeExample.spec.ts.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-example', '0'));
+});
+
 /** The "n of N learned" line on a Home practice row. Blank until Home has loaded its counts. */
 function rowSubtitle(page: Page, title: 'Words' | 'Phrases') {
   return page.getByRole('button', { name: new RegExp(`^${title}`) }).locator('.kn-practice-sub');
@@ -92,7 +97,11 @@ test('Learn comes in batches of 20 answers, each a block on the wall, blue when 
   await expect(done).toBeVisible();
   const wall = page.getByRole('group', { name: 'Today’s rounds' });
   await expect(wall.getByRole('button')).toHaveCount(1);
-  await expect(wall.getByRole('button')).toHaveAccessibleName('Learn batch 1: 20 of 20 right');
+  await expect(wall.getByRole('button')).toHaveAccessibleName(
+    'Learn batch 1: 20 of 20 right, perfect',
+  );
+  // A perfect batch of 20 has a star (decision 252).
+  await expect(wall.getByRole('button')).toHaveText('★');
   // All right: blue (decision 213).
   await expect(wall.getByRole('button')).toHaveCSS('background-color', 'oklch(0.68 0.16 250)');
   await page.getByRole('button', { name: 'Another batch' }).click();

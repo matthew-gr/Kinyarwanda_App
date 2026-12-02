@@ -31,6 +31,8 @@ import { FreezeLine } from './FreezeLine';
 import { playBridgeAudio } from '../data/bridgeAudio';
 import { hasWordNotes } from '../data/stems';
 import { WordNotesPanel, WordParts } from './WordParts';
+import { TypeExample } from './TypeExample';
+import { getTypeExample, isExamplePending, onTypeExample } from '../data/typeExample';
 import { RoundWall } from './RoundWall';
 import { isTyping } from './typing';
 import { useProgressVersion } from './useProgressVersion';
@@ -181,7 +183,11 @@ export function Review() {
     async (result: AnswerResult) => {
       if (!session || !card || !view || flippedId !== card.cardViewId) return;
       const hold =
-        result === 'missed' && (shapeOf(card.item, card.form) !== null || hasWordNotes(card.item));
+        result === 'missed' &&
+        (shapeOf(card.item, card.form) !== null ||
+          hasWordNotes(card.item) ||
+          // or to type its example (decision 252)
+          (getTypeExample() && !!card.item.example));
       const before = view;
       actions.current++;
       let out;
@@ -211,6 +217,7 @@ export function Review() {
       if (isTyping(e)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (held) {
+        if (isExamplePending()) return;
         if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
           e.preventDefault();
           setHeld(null);
@@ -448,6 +455,11 @@ function ReviewCardArea({
   const [stemOf, setStemOf] = useState<string | null>(onContinue ? card.cardViewId : null);
   const shape = shapeOf(item, form);
   const stemOpen = flipped && stemOf === card.cardViewId;
+  // After a miss, the example is typed before Next (decision 252).
+  const typeOn = useSyncExternalStore(onTypeExample, getTypeExample);
+  const [typedFor, setTypedFor] = useState<string | null>(null);
+  const typed = typedFor === card.cardViewId;
+  const typing = !!onContinue && typeOn && !!item.example;
   const round = view.round;
   // Cards still to come in this round after the one on screen, for the stack behind it.
   const after = round ? round.total - round.done - 1 : view.dueNow - 1;
@@ -515,12 +527,20 @@ function ReviewCardArea({
         {onContinue ? (
           <div className="grade">
             <p className="learn-tip body-small">Missed. Have a look, then go on.</p>
+            {typing && item.example ? (
+              <TypeExample
+                key={card.cardViewId}
+                example={item.example}
+                onDone={() => setTypedFor(card.cardViewId)}
+              />
+            ) : null}
             <button
               ref={gotRef}
               type="button"
               className="btn btn-primary"
+              disabled={typing && !typed}
               onClick={onContinue}
-              autoFocus
+              autoFocus={!typing}
             >
               Next
             </button>
@@ -555,20 +575,23 @@ function ReviewCardArea({
             </button>
           </div>
         )}
-        {flipped && (shape || hasWordNotes(item)) ? (
-          <button
-            type="button"
-            className="report-link body-small"
-            aria-expanded={stemOpen}
-            onClick={() => setStemOf(stemOpen ? null : card.cardViewId)}
-          >
-            💡 About this {item.kind === 'phrase' ? 'phrase' : 'word'}
-          </button>
-        ) : null}
         {item.source !== 'learner' ? <AudioCheck form={form} /> : null}
-        {flipped && item.source !== 'learner' ? (
-          <ReportMistake item={item} form={form} module="review" />
-        ) : null}
+        {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
+        <div className="card-links">
+          {flipped && (shape || hasWordNotes(item)) ? (
+            <button
+              type="button"
+              className="report-link body-small"
+              aria-expanded={stemOpen}
+              onClick={() => setStemOf(stemOpen ? null : card.cardViewId)}
+            >
+              💡 About this {item.kind === 'phrase' ? 'phrase' : 'word'}
+            </button>
+          ) : null}
+          {flipped && item.source !== 'learner' ? (
+            <ReportMistake item={item} form={form} module="review" />
+          ) : null}
+        </div>
       </div>
     </>
   );

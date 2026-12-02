@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardWord, learnUntilGraduation } from './helpers.ts';
 
+// These tests go straight on after a miss; typing the example is tested in typeExample.spec.ts.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-example', '0'));
+});
+
 /** The Review row under Practice on Home (the module carousel has a Review card too). */
 const reviewRow = (page: Page) => page.locator('button.kn-practice', { hasText: 'Review' });
 
@@ -327,18 +332,18 @@ test('A recording confirmed as right turns the play button green', async ({ page
   await reviewRow(page).click();
   await expect(page.locator('.kn-flash-speak-unchecked:visible').first()).toBeVisible();
   await page.getByRole('button', { name: 'Sounds right' }).click();
-  await expect(page.getByText('✓ You confirmed this recording.')).toBeVisible();
+  await expect(page.getByText('✓ Recording confirmed')).toBeVisible();
   await expect(page.locator('.kn-flash-speak-ok:visible').first()).toBeVisible();
   // Kept on this device.
   await page.reload();
-  await expect(page.getByText('✓ You confirmed this recording.')).toBeVisible();
+  await expect(page.getByText('✓ Recording confirmed')).toBeVisible();
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sounds right' })).toBeVisible();
 
   // On the back too: marked wrong, the button turns red, and the clip stops playing by itself.
   await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
   await page.getByRole('button', { name: 'Sounds wrong' }).click();
-  await expect(page.getByText('✗ You marked this recording wrong.')).toBeVisible();
+  await expect(page.getByText('✗ Recording marked wrong')).toBeVisible();
   await expect(page.locator('.kn-flash-speak-wrong:visible').first()).toBeVisible();
   await page.reload();
   await expect(page.locator('.kn-flash-speak-wrong:visible').first()).toBeVisible();
@@ -365,9 +370,9 @@ test('Sounds wrong asks for a re-record in the same tap, still shown at the next
   await reviewRow(page).click();
   // One tap marks it wrong and asks for a re-record (decision 211).
   await page.getByRole('button', { name: 'Sounds wrong' }).click();
-  await expect(page.getByText('✗ You marked this recording wrong.')).toBeVisible();
+  await expect(page.getByText('✗ Recording marked wrong')).toBeVisible();
   // The request's state shows as text; the separate Re-record button is gone (decision 225).
-  const sent = page.getByText('Re-record requested; an admin will check it');
+  const sent = page.getByText('✗ Recording marked wrong · re-record requested');
   await expect(sent).toBeVisible();
   await expect(page.getByRole('button', { name: /Re-record/ })).toHaveCount(0);
   await page.reload();

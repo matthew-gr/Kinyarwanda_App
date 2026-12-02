@@ -70,6 +70,10 @@ export function ReportMistake({
   );
 }
 
+/** A re-record request's state, short, after "Recording marked wrong ·". */
+const shortStatus = (s: string) =>
+  s.startsWith('Re-record requested') ? 're-record requested' : s[0]!.toLowerCase() + s.slice(1);
+
 /** Sends a re-record request for a form; the outcome is kept (audioChecks.ts). */
 async function sendRerecord(formId: string): Promise<void> {
   const r = await requestRerecord(formId);
@@ -116,14 +120,18 @@ export function AudioCheck({ form }: { form: ItemForm }) {
   );
   return (
     <div className="audio-check body-small">
+      {/* One short line once checked (learner feedback of 2 December, decision 252). */}
       {check === 'ok' ? (
         <>
-          <span>✓ You confirmed this recording.</span>
+          <span>✓ Recording confirmed</span>
           {undo}
         </>
       ) : check === 'wrong' ? (
         <>
-          <span>✗ You marked this recording wrong. It plays only when you tap it.</span>
+          <span title="It plays only when you tap it.">
+            ✗ Recording marked wrong
+            {busy ? ' · sending…' : sent ? ` · ${shortStatus(sent)}` : ''}
+          </span>
           {undo}
         </>
       ) : (
@@ -153,7 +161,7 @@ export function AudioCheck({ form }: { form: ItemForm }) {
       )}
       {/* Sounds wrong asks for it to be made again; a request sent earlier stays shown at the
           card's next review (learner feedback). The separate Re-record button is gone. */}
-      {busy ? <span>Sending…</span> : sent ? <span>{sent}</span> : null}
+      {check === 'wrong' ? null : busy ? <span>Sending…</span> : sent ? <span>{sent}</span> : null}
       {failed && !sent ? (
         <>
           <span role="alert">{failed}</span>

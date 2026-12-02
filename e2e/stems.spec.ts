@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// These tests go straight on after a miss; typing the example is tested in typeExample.spec.ts.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-example', '0'));
+});
+
 /** Puts the course words with these dictionary forms in Review, due since yesterday. */
 async function seedDue(page: Page, bases: string[], dueIds?: string[]): Promise<void> {
   await page.evaluate(

@@ -984,3 +984,24 @@
 .kn-flash .flash-translation.kn-fit-3 {
   font-size: 17px;
 }
+
+/* A card with an example at its foot keeps its picture and gaps smaller, so a verb with its
+   pronunciation, form switch, picture, meaning and dictionary form fits without scrolling
+   (learner feedback of 2 December, decision 252). */
+.kn-flash-has-notes .kn-flash-emoji {
+  font-size: 40px;
+  max-height: 46px;
+}
+.kn-flash-has-notes .kn-flash-picture {
+  margin-top: 6px;
+}
+.kn-flash-has-notes .kn-flash-picture img {
+  width: 110px;
+  height: 80px;
+}
+.kn-flash-has-notes .kn-flash-switch {
+  margin-top: 8px;
+}
+.kn-flash-has-notes .kn-flash-center {
+  margin-top: 60px;
+}

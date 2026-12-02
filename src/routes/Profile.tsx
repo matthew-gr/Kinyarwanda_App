@@ -25,6 +25,7 @@ import { APP_VERSION } from '../data/feedback';
 import { PhonePanel } from './PhonePanel';
 import { HintLanguageChecks, SchedulerSelect, SpeedSelect, ThemeSelect } from './SpeedButton';
 import { DebugSwitch } from './DebugMode';
+import { TypeExampleSwitch } from './TypeExample';
 import { downloadProgress } from '../data/backup';
 import { waitInWords } from './cardText';
 import { lastPlacement } from '../data/placement';
@@ -171,6 +172,7 @@ function Progress() {
           have a Speed button. Kept on this device.
         </p>
         <HintLanguageChecks />
+        <TypeExampleSwitch />
         <BackupButton />
         <DebugSwitch />
       </section>

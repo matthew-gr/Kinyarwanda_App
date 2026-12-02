@@ -1731,7 +1731,7 @@ textarea.field-input {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 8px);
   right: calc(env(safe-area-inset-right, 0px) + 8px);
-  z-index: 50;
+  z-index: 1000;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -1796,6 +1796,17 @@ textarea.field-input {
   display: grid;
   grid-template-columns: repeat(5, 40px);
   gap: 6px;
+}
+
+/* A perfect round or batch of 20 (decision 252): a white star on the block. */
+.round-block-perfect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .round-block {
@@ -1864,6 +1875,18 @@ textarea.field-input {
 }
 
 /* Under a card front with audio: confirm it or ask for it again (decision 205). */
+/* About this word and Report a mistake, side by side under a card (decision 252). */
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px var(--space-16);
+}
+.card-links:empty {
+  display: none;
+}
+
 .audio-check {
   display: flex;
   flex-wrap: wrap;
@@ -2477,4 +2500,14 @@ textarea.field-input {
 .search-detail {
   display: grid;
   gap: var(--space-9);
+}
+
+/* Typing the example after a miss (decision 252). */
+.type-example {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-6);
+  width: 100%;
+  text-align: center;
 }
