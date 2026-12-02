@@ -1,0 +1,752 @@
+{
+  "_note": "AI DRAFT. Pairs for Connections (decision 253), written by Claude between course words; not yet checked by a native speaker.",
+  "source": "ai:claude",
+  "status": "ai_draft",
+  "pairs": [
+    {
+      "kind": "opposite",
+      "a": "yego",
+      "b": "oya"
+    },
+    {
+      "kind": "opposite",
+      "a": "kugenda",
+      "b": "kuza"
+    },
+    {
+      "kind": "opposite",
+      "a": "gukingura",
+      "b": "gufunga"
+    },
+    {
+      "kind": "opposite",
+      "a": "kure",
+      "b": "hafi"
+    },
+    {
+      "kind": "opposite",
+      "a": "mbere",
+      "b": "nyuma"
+    },
+    {
+      "kind": "opposite",
+      "a": "ijoro",
+      "b": "amanywa"
+    },
+    {
+      "kind": "opposite",
+      "a": "umugabo",
+      "b": "umugore"
+    },
+    {
+      "kind": "opposite",
+      "a": "umuhungu",
+      "b": "umukobwa"
+    },
+    {
+      "kind": "opposite",
+      "a": "umukire",
+      "b": "umukene"
+    },
+    {
+      "kind": "opposite",
+      "a": "kugura",
+      "b": "kugurisha"
+    },
+    {
+      "kind": "opposite",
+      "a": "kubaza",
+      "b": "gusubiza"
+    },
+    {
+      "kind": "opposite",
+      "a": "ikibazo",
+      "b": "igisubizo"
+    },
+    {
+      "kind": "opposite",
+      "a": "gutangira",
+      "b": "kurangiza"
+    },
+    {
+      "kind": "opposite",
+      "a": "hejuru",
+      "b": "munsi"
+    },
+    {
+      "kind": "opposite",
+      "a": "imbere",
+      "b": "inyuma"
+    },
+    {
+      "kind": "opposite",
+      "a": "gushyuha",
+      "b": "gukonja"
+    },
+    {
+      "kind": "opposite",
+      "a": "ubushyuhe",
+      "b": "ubukonje"
+    },
+    {
+      "kind": "opposite",
+      "a": "umweru",
+      "b": "umukara"
+    },
+    {
+      "kind": "opposite",
+      "a": "munini",
+      "b": "muto"
+    },
+    {
+      "kind": "opposite",
+      "a": "mwiza",
+      "b": "mubi"
+    },
+    {
+      "kind": "opposite",
+      "a": "muremure",
+      "b": "mugufi"
+    },
+    {
+      "kind": "opposite",
+      "a": "byiza",
+      "b": "bibi"
+    },
+    {
+      "kind": "opposite",
+      "a": "bishya",
+      "b": "bishaje"
+    },
+    {
+      "kind": "opposite",
+      "a": "byoroshye",
+      "b": "bigoye"
+    },
+    {
+      "kind": "opposite",
+      "a": "bike",
+      "b": "byinshi"
+    },
+    {
+      "kind": "opposite",
+      "a": "binini",
+      "b": "bito"
+    },
+    {
+      "kind": "opposite",
+      "a": "birebire",
+      "b": "bigufi"
+    },
+    {
+      "kind": "opposite",
+      "a": "bishyushye",
+      "b": "bikonje"
+    },
+    {
+      "kind": "opposite",
+      "a": "bisukuye",
+      "b": "byanduye"
+    },
+    {
+      "kind": "opposite",
+      "a": "kwibuka",
+      "b": "kwibagirwa"
+    },
+    {
+      "kind": "opposite",
+      "a": "kwemera",
+      "b": "kwanga"
+    },
+    {
+      "kind": "opposite",
+      "a": "gusohoka",
+      "b": "kwinjira"
+    },
+    {
+      "kind": "opposite",
+      "a": "gutsinda",
+      "b": "gutsindwa"
+    },
+    {
+      "kind": "opposite",
+      "a": "urukundo",
+      "b": "urwango"
+    },
+    {
+      "kind": "opposite",
+      "a": "umwijima",
+      "b": "urumuri"
+    },
+    {
+      "kind": "opposite",
+      "a": "ibyishimo",
+      "b": "agahinda"
+    },
+    {
+      "kind": "opposite",
+      "a": "kuzamuka",
+      "b": "kumanuka"
+    },
+    {
+      "kind": "opposite",
+      "a": "gukurura",
+      "b": "gusunika"
+    },
+    {
+      "kind": "opposite",
+      "a": "inshuti",
+      "b": "umwanzi"
+    },
+    {
+      "kind": "opposite",
+      "a": "umusaza",
+      "b": "umukecuru"
+    },
+    {
+      "kind": "opposite",
+      "a": "sogokuru",
+      "b": "nyogokuru"
+    },
+    {
+      "kind": "opposite",
+      "a": "papa",
+      "b": "mama"
+    },
+    {
+      "kind": "opposite",
+      "a": "kwambara",
+      "b": "kwiyambura"
+    },
+    {
+      "kind": "opposite",
+      "a": "gucana",
+      "b": "kuzimya"
+    },
+    {
+      "kind": "opposite",
+      "a": "inyungu",
+      "b": "igihombo"
+    },
+    {
+      "kind": "opposite",
+      "a": "guseka",
+      "b": "kurira"
+    },
+    {
+      "kind": "opposite",
+      "a": "ubuzima",
+      "b": "urupfu"
+    },
+    {
+      "kind": "opposite",
+      "a": "haruguru",
+      "b": "hepfo"
+    },
+    {
+      "kind": "opposite",
+      "a": "umuguzi",
+      "b": "umucuruzi"
+    },
+    {
+      "kind": "similar",
+      "a": "akazi",
+      "b": "umurimo"
+    },
+    {
+      "kind": "similar",
+      "a": "kureba",
+      "b": "kubona"
+    },
+    {
+      "kind": "similar",
+      "a": "kuryama",
+      "b": "gusinzira"
+    },
+    {
+      "kind": "similar",
+      "a": "guha",
+      "b": "gutanga"
+    },
+    {
+      "kind": "similar",
+      "a": "ibyishimo",
+      "b": "umunezero"
+    },
+    {
+      "kind": "similar",
+      "a": "agahinda",
+      "b": "umubabaro"
+    },
+    {
+      "kind": "similar",
+      "a": "impuhwe",
+      "b": "imbabazi"
+    },
+    {
+      "kind": "similar",
+      "a": "inzira",
+      "b": "umuhanda"
+    },
+    {
+      "kind": "similar",
+      "a": "leta",
+      "b": "guverinoma"
+    },
+    {
+      "kind": "similar",
+      "a": "wenda",
+      "b": "ahari"
+    },
+    {
+      "kind": "similar",
+      "a": "koko",
+      "b": "rwose"
+    },
+    {
+      "kind": "similar",
+      "a": "ubu",
+      "b": "nonaha"
+    },
+    {
+      "kind": "similar",
+      "a": "ariko",
+      "b": "nyamara"
+    },
+    {
+      "kind": "similar",
+      "a": "kuko",
+      "b": "kubera"
+    },
+    {
+      "kind": "similar",
+      "a": "umunwa",
+      "b": "akanwa"
+    },
+    {
+      "kind": "similar",
+      "a": "gushima",
+      "b": "guhimbaza"
+    },
+    {
+      "kind": "similar",
+      "a": "bityo",
+      "b": "rero"
+    },
+    {
+      "kind": "similar",
+      "a": "inguge",
+      "b": "inkende"
+    },
+    {
+      "kind": "similar",
+      "a": "isafuriya",
+      "b": "inkono"
+    },
+    {
+      "kind": "similar",
+      "a": "ubukonje",
+      "b": "imbeho"
+    },
+    {
+      "kind": "similar",
+      "a": "ikirere",
+      "b": "ijuru"
+    },
+    {
+      "kind": "similar",
+      "a": "igisebe",
+      "b": "igikomere"
+    },
+    {
+      "kind": "similar",
+      "a": "kujya",
+      "b": "kugenda"
+    },
+    {
+      "kind": "similar",
+      "a": "igikapu",
+      "b": "isakoshi"
+    },
+    {
+      "kind": "action",
+      "a": "kunywa",
+      "b": "amazi"
+    },
+    {
+      "kind": "action",
+      "a": "kurya",
+      "b": "ibiryo"
+    },
+    {
+      "kind": "action",
+      "a": "gusoma",
+      "b": "igitabo"
+    },
+    {
+      "kind": "action",
+      "a": "kwandika",
+      "b": "ibaruwa"
+    },
+    {
+      "kind": "action",
+      "a": "kwambara",
+      "b": "ishati"
+    },
+    {
+      "kind": "action",
+      "a": "guteka",
+      "b": "umuceri"
+    },
+    {
+      "kind": "action",
+      "a": "kugura",
+      "b": "umugati"
+    },
+    {
+      "kind": "action",
+      "a": "gucana",
+      "b": "umuriro"
+    },
+    {
+      "kind": "action",
+      "a": "gukingura",
+      "b": "urugi"
+    },
+    {
+      "kind": "action",
+      "a": "gufunga",
+      "b": "idirishya"
+    },
+    {
+      "kind": "action",
+      "a": "kuririmba",
+      "b": "indirimbo"
+    },
+    {
+      "kind": "action",
+      "a": "guhinga",
+      "b": "umurima"
+    },
+    {
+      "kind": "action",
+      "a": "gutera",
+      "b": "igiti"
+    },
+    {
+      "kind": "action",
+      "a": "gusarura",
+      "b": "ikigori"
+    },
+    {
+      "kind": "action",
+      "a": "kuragira",
+      "b": "ihene"
+    },
+    {
+      "kind": "action",
+      "a": "gukama",
+      "b": "inka"
+    },
+    {
+      "kind": "action",
+      "a": "kuvoma",
+      "b": "amazi"
+    },
+    {
+      "kind": "action",
+      "a": "kunywa",
+      "b": "icyayi"
+    },
+    {
+      "kind": "action",
+      "a": "kwoza",
+      "b": "isahani"
+    },
+    {
+      "kind": "action",
+      "a": "gukubura",
+      "b": "igikoni"
+    },
+    {
+      "kind": "action",
+      "a": "kubaka",
+      "b": "inzu"
+    },
+    {
+      "kind": "action",
+      "a": "gutega",
+      "b": "bisi"
+    },
+    {
+      "kind": "action",
+      "a": "gutwara",
+      "b": "imodoka"
+    },
+    {
+      "kind": "action",
+      "a": "kuroba",
+      "b": "ifi"
+    },
+    {
+      "kind": "action",
+      "a": "kudoda",
+      "b": "ikanzu"
+    },
+    {
+      "kind": "action",
+      "a": "kumanika",
+      "b": "ikoti"
+    },
+    {
+      "kind": "action",
+      "a": "gusokoza",
+      "b": "umusatsi"
+    },
+    {
+      "kind": "action",
+      "a": "kohereza",
+      "b": "amafaranga"
+    },
+    {
+      "kind": "action",
+      "a": "kwishyura",
+      "b": "umusoro"
+    },
+    {
+      "kind": "action",
+      "a": "gukina",
+      "b": "umupira"
+    },
+    {
+      "kind": "action",
+      "a": "gucuranga",
+      "b": "ingoma"
+    },
+    {
+      "kind": "action",
+      "a": "gusinya",
+      "b": "inyandiko"
+    },
+    {
+      "kind": "action",
+      "a": "kuzimya",
+      "b": "itara"
+    },
+    {
+      "kind": "action",
+      "a": "kumesa",
+      "b": "umwenda"
+    },
+    {
+      "kind": "part",
+      "a": "urutoki",
+      "b": "ikiganza"
+    },
+    {
+      "kind": "part",
+      "a": "ijisho",
+      "b": "isura"
+    },
+    {
+      "kind": "part",
+      "a": "iryinyo",
+      "b": "akanwa"
+    },
+    {
+      "kind": "part",
+      "a": "igisenge",
+      "b": "inzu"
+    },
+    {
+      "kind": "part",
+      "a": "idirishya",
+      "b": "icyumba"
+    },
+    {
+      "kind": "part",
+      "a": "ikirenge",
+      "b": "ukuguru"
+    },
+    {
+      "kind": "part",
+      "a": "umusatsi",
+      "b": "umutwe"
+    },
+    {
+      "kind": "part",
+      "a": "igitoki",
+      "b": "insina"
+    },
+    {
+      "kind": "part",
+      "a": "urubuto",
+      "b": "igiti"
+    },
+    {
+      "kind": "part",
+      "a": "umudugudu",
+      "b": "akagari"
+    },
+    {
+      "kind": "part",
+      "a": "akagari",
+      "b": "umurenge"
+    },
+    {
+      "kind": "part",
+      "a": "umurenge",
+      "b": "akarere"
+    },
+    {
+      "kind": "part",
+      "a": "akarere",
+      "b": "intara"
+    },
+    {
+      "kind": "part",
+      "a": "intara",
+      "b": "igihugu"
+    },
+    {
+      "kind": "part",
+      "a": "umunota",
+      "b": "isaha"
+    },
+    {
+      "kind": "part",
+      "a": "isaha",
+      "b": "umunsi"
+    },
+    {
+      "kind": "part",
+      "a": "umunsi",
+      "b": "icyumweru"
+    },
+    {
+      "kind": "part",
+      "a": "icyumweru",
+      "b": "ukwezi"
+    },
+    {
+      "kind": "part",
+      "a": "ukwezi",
+      "b": "umwaka"
+    },
+    {
+      "kind": "part",
+      "a": "umwaka",
+      "b": "ikinyejana"
+    },
+    {
+      "kind": "part",
+      "a": "umunyeshuri",
+      "b": "ishuri"
+    },
+    {
+      "kind": "part",
+      "a": "umukinnyi",
+      "b": "ikipe"
+    },
+    {
+      "kind": "part",
+      "a": "inyuguti",
+      "b": "ijambo"
+    },
+    {
+      "kind": "part",
+      "a": "urupapuro",
+      "b": "igitabo"
+    },
+    {
+      "kind": "part",
+      "a": "umwana",
+      "b": "umuryango"
+    },
+    {
+      "kind": "part",
+      "a": "igikoni",
+      "b": "inzu"
+    },
+    {
+      "kind": "reply",
+      "a": "Amakuru yawe?",
+      "b": "Ni meza"
+    },
+    {
+      "kind": "reply",
+      "a": "Bite?",
+      "b": "Ni byiza"
+    },
+    {
+      "kind": "reply",
+      "a": "Witwa nde?",
+      "b": "Nitwa ..."
+    },
+    {
+      "kind": "reply",
+      "a": "Ufite abana?",
+      "b": "Mfite abana babiri"
+    },
+    {
+      "kind": "reply",
+      "a": "Umuryango wawe umeze ute?",
+      "b": "Bose ni bazima"
+    },
+    {
+      "kind": "reply",
+      "a": "Ni kure?",
+      "b": "Ni hafi"
+    },
+    {
+      "kind": "reply",
+      "a": "Uri he?",
+      "b": "Ndi mu nzira"
+    },
+    {
+      "kind": "reply",
+      "a": "Ukora iki?",
+      "b": "Ndi umwarimu"
+    },
+    {
+      "kind": "reply",
+      "a": "Utuye he?",
+      "b": "Ntuye i Kigali"
+    },
+    {
+      "kind": "reply",
+      "a": "Murakoze cyane",
+      "b": "Nta kibazo"
+    },
+    {
+      "kind": "reply",
+      "a": "Mbabarira",
+      "b": "Nta kibazo"
+    },
+    {
+      "kind": "reply",
+      "a": "Isabukuru nziza!",
+      "b": "Murakoze cyane"
+    },
+    {
+      "kind": "reply",
+      "a": "Murakaza neza",
+      "b": "Murakoze cyane"
+    },
+    {
+      "kind": "reply",
+      "a": "Ndarwaye",
+      "b": "Komera"
+    },
+    {
+      "kind": "reply",
+      "a": "Ndananiwe",
+      "b": "Ihangane"
+    },
+    {
+      "kind": "reply",
+      "a": "Sinumva",
+      "b": "Vuga buhoro"
+    }
+  ]
+}

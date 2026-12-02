@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.42.0',
+    date: '2026-12-02',
+    changes: [
+      'New exercise, Connections (opens at 330 words learned): match words that belong together, five pairs a board. Opposites, same meaning, a word and its plural, an action and what it’s done to (kunywa – amazi), what to say back (Amakuru yawe? – Ni meza), a part and its whole (urutoki – ikiganza), groups, pictures and word families take turns, all from words you’ve learned.',
+    ],
+  },
+  {
     version: '0.41.0',
     date: '2026-12-02',
     changes: [

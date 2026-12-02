@@ -4,6 +4,9 @@
 import { numbersLearned, drillsOpen, recallOpen } from './drills';
 import { loadElisionNouns } from './elision';
 import { loadFamilies } from './families';
+import { loadLinks } from './connections';
+import { openKinds } from '../engine/connections';
+import { createAppRng } from '../engine/random';
 import { loadClassNouns } from './nounClasses';
 import { loadSoundPairs } from './soundPairs';
 import { MIN_NOUNS as ELISION_NOUNS } from '../engine/elision';
@@ -30,6 +33,7 @@ const BY_PATH: ReadonlyArray<[RegExp, string]> = [
   [/^\/drills\/pairs/, 'Sound Pairs'],
   [/^\/drills\/classes/, 'Noun Classes'],
   [/^\/drills\/families/, 'Word Families'],
+  [/^\/drills\/connections/, 'Connections'],
   [/^\/drills\/elision/, 'Elision'],
   [/^\/walk/, 'Nyamirambo Walk'],
 ];
@@ -96,12 +100,13 @@ export function openDrills(
 export const knownOpenDrills = (): Promise<string[]> | null => cached?.drills ?? null;
 
 async function findOpenDrills(recall: RecallStatus, learned: number): Promise<string[]> {
-  const [numbers, pairs, classes, families, elision] = await Promise.all([
+  const [numbers, pairs, classes, families, elision, links] = await Promise.all([
     numbersLearned(),
     loadSoundPairs(),
     loadClassNouns(),
     loadFamilies(),
     loadElisionNouns(),
+    loadLinks(),
   ]);
   const usable = usablePairs(pairs);
   return (
@@ -115,6 +120,7 @@ async function findOpenDrills(recall: RecallStatus, learned: number): Promise<st
         ['Sound Pairs', usable.length >= MIN_PAIRS || usable.some((p) => p.confused)],
         ['Noun Classes', classes.length >= CLASS_NOUNS],
         ['Word Families', usableFamilies(families.families).length >= MIN_FAMILIES],
+        ['Connections', openKinds(links, createAppRng()).length > 0],
         ['Elision', elision.length >= ELISION_NOUNS],
         ['Nyamirambo Walk', true],
       ] as [string, boolean][]

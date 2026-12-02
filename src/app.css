@@ -2511,3 +2511,71 @@ textarea.field-input {
   width: 100%;
   text-align: center;
 }
+
+/* Connections (decision 253): two columns of tiles, matched pairs fade. */
+.conn-prompt {
+  text-align: center;
+}
+.conn-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-10);
+  width: 100%;
+  max-width: 398px;
+}
+.conn-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+}
+.conn-tile {
+  min-height: 52px;
+  padding: var(--space-6) var(--space-9);
+  border: 2px solid var(--green-line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.conn-tile.is-picked {
+  border-color: var(--green-word);
+  background: color-mix(in srgb, var(--green-word) 14%, var(--surface));
+}
+.conn-tile.is-matched {
+  opacity: 0.45;
+  cursor: default;
+}
+.conn-tile.is-wrong {
+  border-color: #c0392b;
+  animation: conn-shake 0.3s;
+}
+.conn-emoji {
+  font-size: 28px;
+}
+@keyframes conn-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conn-tile.is-wrong {
+    animation: none;
+  }
+}
+.conn-note,
+.conn-meanings,
+.conn-misses {
+  text-align: center;
+}
+.conn-meanings,
+.conn-misses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}

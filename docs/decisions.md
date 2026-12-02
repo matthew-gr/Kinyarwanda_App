@@ -587,6 +587,12 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **A star** (★) on a perfect Review round or Learn batch of 20 on today's wall; its name says "perfect" too.
     - **The debug dot** couldn't be reproduced as missing: it shows on Home and Learn in the test browser. It is now drawn above everything (z-index 1000), in case something covered it on the phone.
 
+253. **Connections** (Jonathan, 2 December 2026; learner feedback of 2 December: an exercise for opposite or similar words, and the other links proposed with it). Version 0.42.0. A new module at `/drills/connections`, opening at 330 words learned (Speed Speaking 300, Word Families 350: three in the 300s), and once one kind of link has a board's worth of learned words.
+    - **A board** is up to five pairs of one kind (at least four): words on the left, their partners shuffled on the right. Tap one on each side; a wrong partner shakes and counts the pair as missed. When all are matched, each pair shows with its English. Six boards a session, the open kinds taking turns in a shuffled order; the end lists the pairs that took more than one try. No word, item, word family or group is on a board twice, so each left word has one partner (`pickBoard`).
+    - **Nine kinds.** Drafted between course words, in `src/data/seed/connections.json` (AI drafts, `source ai:claude`, both words checked to be in the course by a test): opposites (49 pairs), same meaning (24), an action and what it's done to (34), what to say back (16, between phrases: Amakuru yawe? – Ni meza), a part and its whole (26, including the chains minute – hour – day – week – month – year – century and village – cell – sector – district – province – country). Read off the course: one and many (a noun's singular and plural forms), groups (a word with exactly one of 14 topic tags, against the tag's name), pictures (a word and its emoji) and word families (two learned words of a family from hints.ts).
+    - **Only learned words** take part: both words of a pair, or the word of a plural, group or picture.
+    - Some pairs could be matched another way (gutwara bisi is also said); a board grades by the drafted pair. Pairs for a native reviewer to check, with the rest of the AI drafts.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

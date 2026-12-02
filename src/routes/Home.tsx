@@ -259,6 +259,12 @@ export function Home() {
       onClick: () => navigate('/drills/families'),
     },
     {
+      title: 'Connections',
+      description: 'Match words that belong together: opposites, plurals, replies and more.',
+      meta: 'umugabo – umugore',
+      onClick: () => navigate('/drills/connections'),
+    },
+    {
       title: 'Elision',
       description: 'How “of” and “and” shorten before a vowel.',
       meta: 'inzu y’umwana',
@@ -354,7 +360,7 @@ export function Home() {
           </p>
         </section>
       ) : null}
-      <SectionHeader title="Modules" subtitle="Thirteen ways to practise" />
+      <SectionHeader title="Modules" subtitle="Fourteen ways to practise" />
       <ModuleCarousel cards={modules} />
       <SectionHeader title="Practice" subtitle="Start where you left off" />
       <div className="rows">

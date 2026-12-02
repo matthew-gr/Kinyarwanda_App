@@ -14,6 +14,7 @@ export const UNLOCK_AT: Readonly<Record<string, number>> = {
   'Quick Recall': 250,
   'Sound Pairs': 280,
   'Speed Speaking': 300,
+  Connections: 330,
   'Word Families': 350,
   Elision: 400,
   'Nyamirambo Walk': 600,
