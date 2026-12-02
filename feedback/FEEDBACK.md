@@ -452,3 +452,22 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > The play audio button on the card's back sometimes overlaps with text.
 >
 > "Undo last answer" should not disappear until I review the next card. Show it on the finish screen for 3 seconds.
+
+### 2026-12-02 11:12 UTC · General · 0.39.0+5987092
+<!-- feedback:84a99904-7502-4d96-8733-103eca652297 -->
+
+> The green/red dot is not visible anymore in debug mode.
+>
+> When I get a word wrong, prompt me to type the example sentence for this word. Don't allow copy and paste.
+>
+> When I click that I got a card wrong, the audio for the next card already plays sometimes, even on the finish screen.
+>
+> Mark perfect sets of 20 words with a star.
+>
+> Wenn ich im Lernmodus beim letzten Wort "I didn't" klicke, kommt gleich der Finish screen.
+>
+> The "About this word" window closes when I change the grammatical form.
+>
+> Add an exercise to connect words with opposite or similar meaning. Which other words could also be connected in an exercise? Come up with ideas.
+>
+> Add an exercise for pronounciation and stress (e.g., "nd" is pronounced as "nh").
