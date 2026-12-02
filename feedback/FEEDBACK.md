@@ -439,3 +439,16 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > 1000 Nyamirambo Walk
 >
 > Propose reasonable thresholds for the question marks. You can also change the order.
+
+### 2026-12-02 07:45 UTC · General · 0.37.0+600c8b4
+<!-- feedback:76d439a1-1316-494f-85e4-7830ee0c5c71 -->
+
+> Let me also choose the form of the words that I mixed up (Singular/Plural, 1./2./3. person).
+>
+> Some cards are black when I turn them (e.g., imisaya, anananirwa, Ndarwaje).
+>
+> Can you use the audio that I have marked as correct/wrong as training data to cut the wrong ones again?
+>
+> The play audio button on the card's back sometimes overlaps with text.
+>
+> "Undo last answer" should not disappear until I review the next card. Show it on the finish screen for 3 seconds.
