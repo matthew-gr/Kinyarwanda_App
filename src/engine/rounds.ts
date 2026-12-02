@@ -137,8 +137,11 @@ export function forecastRounds(args: {
   const workEnd = args.now + (args.waiting + misses) * args.secondsPerCard * 1000;
   const comingSoon = args.dueAt.filter((t) => t > args.now && t <= workEnd).length;
   const soonCards = args.waiting + misses + comingSoon;
-  const laterCards = args.dueAt.filter((t) => t > workEnd && t <= args.endOfDay).length + misses;
-  const soon = Math.min(MAX_FORECAST, Math.ceil(soonCards / size));
-  const later = Math.min(MAX_FORECAST - soon, Math.ceil(laterCards / size));
+  const laterDue = args.dueAt.filter((t) => t > workEnd && t <= args.endOfDay).length + misses;
+  // Cards short of a full round wait for more when more come today (startRound): they make a
+  // later round, not one due now (learner feedback of 2 December, decision 254).
+  const rest = laterDue > 0 ? soonCards % size : 0;
+  const soon = Math.min(MAX_FORECAST, Math.ceil((soonCards - rest) / size));
+  const later = Math.min(MAX_FORECAST - soon, Math.ceil((laterDue + rest) / size));
   return { soon, later };
 }

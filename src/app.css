@@ -1724,16 +1724,18 @@ textarea.field-input {
   text-align: center;
 }
 
-/* Debug mode (decision 202): whether time learning is being counted, top right. */
+/* Debug mode (decision 202): whether time learning is being counted, top right of the app. */
 .debug-dot {
   --debug-on: #2d6a4f;
   --debug-off: #c0392b;
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
-  right: calc(env(safe-area-inset-right, 0px) + 8px);
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  /* At the top right of the app's 430 px column, not of a wide window, where it was out of
+     sight (learner feedback of 2 December, decision 254). */
+  right: max(calc(env(safe-area-inset-right, 0px) + 6px), calc((100vw - 430px) / 2 + 6px));
   z-index: 1000;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: 2px solid #ffffff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);

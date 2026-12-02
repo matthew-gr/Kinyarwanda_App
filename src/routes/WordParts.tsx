@@ -379,6 +379,25 @@ function formLabel(f: Pick<ItemForm, 'is_base' | 'number' | 'person' | 'tense'>)
   return f.is_base ? 'dictionary form' : '';
 }
 
+const NUMBER_ORDER = ['singular', 'plural'];
+const TENSE_ORDER = ['present', 'future', 'narrative', 'recent', 'past'];
+const PERSON_ORDER = ['1sg', '2sg', '3sg', '1pl', '2pl', '3pl'];
+const rank = (order: string[], v: string | null) => (v === null ? -1 : order.indexOf(v) + 1 || 99);
+
+/**
+ * The dictionary form first, then singular before plural, then each time in Verb Builder order
+ * with its persons as conjugated: I, you, he or she, we, you all, they (learner feedback of
+ * 2 December, decision 254).
+ */
+function byFormOrder(a: ItemForm, b: ItemForm): number {
+  return (
+    Number(b.is_base) - Number(a.is_base) ||
+    rank(NUMBER_ORDER, a.number) - rank(NUMBER_ORDER, b.number) ||
+    rank(TENSE_ORDER, a.tense) - rank(TENSE_ORDER, b.tense) ||
+    rank(PERSON_ORDER, a.person) - rank(PERSON_ORDER, b.person)
+  );
+}
+
 /** Forms offered at most when choosing which form was mixed up. */
 const MAX_FORMS = 12;
 
@@ -405,7 +424,7 @@ function FormChoice({ item, withId }: { item: Item; withId: string }) {
         setForms(
           all
             .filter((f) => !f.retired)
-            .sort((a, b) => Number(b.is_base) - Number(a.is_base))
+            .sort(byFormOrder)
             .filter((f) => !seen.has(f.text) && !!seen.add(f.text))
             .slice(0, MAX_FORMS),
         );

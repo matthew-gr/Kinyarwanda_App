@@ -107,8 +107,9 @@ describe('the wall forecast', () => {
 
   it('counts rounds for what is due now, its rechecks and what comes due meanwhile', () => {
     // 50 waiting, 80% known: 10 rechecks; 60 cards at 10 s take 10 minutes, and 5 more come
-    // due in that time: 65 cards, 4 rounds. Later: 30 due this afternoon and the 10 rechecks'
-    // second checks, 40 cards, 2 rounds.
+    // due in that time: 65 cards, 3 full rounds; the last 5 wait for more (decision 254).
+    // Later: those 5, 30 due this afternoon and the 10 rechecks' second checks, 45 cards,
+    // 3 rounds.
     const dueAt = [
       ...Array.from({ length: 5 }, (_, i) => at(2 + i)),
       ...Array.from({ length: 30 }, (_, i) => at(120 + i)),
@@ -116,7 +117,26 @@ describe('the wall forecast', () => {
     ];
     expect(
       forecastRounds({ waiting: 50, dueAt, now, endOfDay: end, accuracy: 0.8, secondsPerCard: 10 }),
-    ).toEqual({ soon: 4, later: 2 });
+    ).toEqual({ soon: 3, later: 3 });
+  });
+
+  it('counts cards short of a round as a later round while more come today (decision 254)', () => {
+    // 6 due now, 30 more later today: no round now, two later.
+    const dueAt = Array.from({ length: 30 }, (_, i) => at(60 + i));
+    expect(
+      forecastRounds({ waiting: 6, dueAt, now, endOfDay: end, accuracy: 1, secondsPerCard: 10 }),
+    ).toEqual({ soon: 0, later: 2 });
+    // With nothing more coming today, the 6 make a round now.
+    expect(
+      forecastRounds({
+        waiting: 6,
+        dueAt: [],
+        now,
+        endOfDay: end,
+        accuracy: 1,
+        secondsPerCard: 10,
+      }),
+    ).toEqual({ soon: 1, later: 0 });
   });
 
   it('predicts nothing with nothing left today', () => {

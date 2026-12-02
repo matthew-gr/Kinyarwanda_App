@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.43.0',
+    date: '2026-12-02',
+    changes: [
+      'I mixed them up: the forms are in order (I, you, he or she, we, you all, they; singular before plural).',
+      'Today’s wall: no gray block for what’s due now while the next round waits for 20 cards.',
+      'Debug mode: the dot sits at the top right of the app, also in a wide window.',
+      'Fixed: a card answered in Review could, rarely, come back as due straight away.',
+    ],
+  },
+  {
     version: '0.42.0',
     date: '2026-12-02',
     changes: [

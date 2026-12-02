@@ -15,6 +15,14 @@ test('Debug mode: a dot shows whether time is counted, and Verb Builder lists wh
   await page.clock.fastForward('01:05');
   await expect(page.getByRole('img', { name: 'Time is not being counted' })).toBeVisible();
 
+  // In a wide window it sits at the top right of the app's column, not of the window
+  // (decision 254).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const box = (await dot.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual((1440 + 430) / 2);
+  expect(box.x).toBeGreaterThan((1440 + 430) / 2 - 40);
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // Off again: no dot.
   await page.goto('/profile');
   await page.getByLabel(/Debug mode/).uncheck();

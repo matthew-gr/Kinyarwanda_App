@@ -240,7 +240,12 @@ export async function loadReview(d: KinyaDb = db): Promise<ReviewData> {
   };
 }
 
-/** Saves the card put on screen, and the form it shows, together. */
+/**
+ * Saves the card put on screen, and the form it shows, together. Only the form is written to
+ * the card's row: writing the whole row from memory could put back a schedule an answer had
+ * just changed, when the copy in memory was read before it (decision 254; a test saw a card
+ * answered "I knew it" due again).
+ */
 export async function saveReviewCard(
   session: ReviewSessionRow,
   review: ReviewItem | null,
@@ -248,7 +253,7 @@ export async function saveReviewCard(
 ): Promise<void> {
   await d.transaction('rw', d.review_session, d.review_items, async () => {
     await d.review_session.put(session);
-    if (review) await d.review_items.put(review);
+    if (review) await d.review_items.update(review.item_id, { last_form_id: review.last_form_id });
   });
 }
 

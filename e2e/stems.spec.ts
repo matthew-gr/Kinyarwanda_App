@@ -153,6 +153,8 @@ test('A mix-up can name the other word’s form, and Sound Pairs asks about that
     .click();
   // Which form: singular or plural (decision 250).
   const forms = panel.getByRole('group', { name: 'Which form did you mix it up with?' });
+  // Singular before plural (decision 254).
+  await expect(forms.getByRole('button')).toHaveText(['umwana (singular)', 'abana (plural)']);
   await forms.getByRole('button', { name: /^abana \(plural\)$/ }).click();
   await expect(forms.getByRole('button', { name: /^abana/ })).toHaveAttribute(
     'aria-pressed',
