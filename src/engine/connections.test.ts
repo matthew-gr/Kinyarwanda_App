@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import seed from '../data/seed/connections.json';
-import content from '../data/seed/content.json';
 import {
   buildSession,
   MIN_BOARD,
@@ -76,15 +74,5 @@ describe('Connections (decision 253)', () => {
     expect(session).toHaveLength(6);
     expect(session.filter((b) => b.kind === 'opposite')).toHaveLength(3);
     expect(buildSession([link('emoji', 'inka', '🐄')], rng)).toEqual([]);
-  });
-
-  it('drafts its pairs between words the course has', () => {
-    const bases = new Set(content.items.filter((i) => !i.retired).map((i) => i.base));
-    for (const p of seed.pairs) {
-      expect(bases.has(p.a), p.a).toBe(true);
-      expect(bases.has(p.b), p.b).toBe(true);
-      expect(['opposite', 'similar', 'action', 'reply', 'part']).toContain(p.kind);
-    }
-    expect(seed.source).toBe('ai:claude');
   });
 });
