@@ -201,7 +201,15 @@ async function syncProfile(userId: string, d: KinyaDb): Promise<void> {
 async function push(userId: string, d: KinyaDb): Promise<void> {
   const client = supabase!;
   for (;;) {
-    const found = await d.answer_events.where('synced').equals(0).limit(PUSH_BATCH).toArray();
+    const found = (
+      await d.answer_events
+        .where('synced')
+        .equals(0)
+        .limit(PUSH_BATCH + 1)
+        .toArray()
+    )
+      .filter((e) => !heldBack.has(e.id))
+      .slice(0, PUSH_BATCH);
     if (found.length === 0) return;
     for (const e of found) uploading.add(e.id);
     try {
@@ -241,13 +249,27 @@ async function push(userId: string, d: KinyaDb): Promise<void> {
 const uploading = new Set<string>();
 export const isUploading = (eventId: string) => uploading.has(eventId);
 
+/**
+ * The last Review answer, and the round score it finished, kept off the server while it can
+ * still be undone: until the next answer, or a few seconds on the finish screen (learner
+ * feedback of 2 December, decision 249). Releasing them asks for an upload soon.
+ */
+let heldBack: ReadonlySet<string> = new Set();
+export function holdBack(ids: readonly string[]): void {
+  const released = heldBack.size > 0 && ids.length === 0;
+  heldBack = new Set(ids);
+  if (released) requestSync(AFTER_ANSWER_MS);
+}
+
 /** False once the server has turned a Quick Recall session away: it predates Prompt 9. */
 let recallOnServer = true;
 
 async function pushScores(userId: string, d: KinyaDb): Promise<void> {
   const client = supabase!;
   for (;;) {
-    const pending = await d.drill_scores.where('synced').equals(0).toArray();
+    const pending = (await d.drill_scores.where('synced').equals(0).toArray()).filter(
+      (s) => !heldBack.has(s.id),
+    );
     // Quick Recall sessions wait until the server knows the drill, without holding up the rest.
     const batch = (
       recallOnServer ? pending : pending.filter((s) => s.drill !== 'quick_recall')

@@ -564,6 +564,11 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - 450 forms for the 19 verbs, AI drafts (`source ai:claude`, medium confidence where a sound change is involved), only in the Verb Builder; no recordings yet, so no audio cost. Persons only, no objects or families.
     - **Left for later**: ongoing actions (ndi or ndimo gukina, for the reviewer to choose), want, can and must, negatives, and object plus wish (mumfashe). Placement still stops at level 3. Re-running `scripts/draft-verbs.ts` would drop these forms; they were added to `verbs.json` directly.
 
+249. **Flat cards, a clear play button, and Undo until the next answer** (Jonathan, 2 December 2026; learner feedback of 2 December). Version 0.38.0.
+    - **Black cards.** Some cards turned black when flipped (imisaya, anananirwa, Ndarwaje). They could not be reproduced in Chromium; the likely cause is Safari drawing a scrolling face (cards with notes scroll since decision 241) inside a 3D turn black. The card has no 3D left: both faces are flat, one hidden while the other shows, and the back turns in with a flat squeeze (scaleX) instead of a turn about the vertical axis.
+    - **The play button on the back** no longer covers anything: the PHRASE tag moved to the left corner, as on the front, and the centre of a card with a picture no longer starts at 40 px, above the bottom of the button (decision 241's rule is gone; the card scrolls instead).
+    - **Undo last answer** stays until the next card is answered, however long that takes, and for 3 seconds on the finish screen (`UNDO_WINDOW_MS`, was 8 seconds after every answer). Meanwhile that answer, and the round score it finished, are held back from upload (`holdBack` in sync.ts), since an uploaded answer can't be taken back; leaving Review releases them. A session read again after a sync keeps the answer undoable (`adoptUndo`); before, a sync dropped it.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

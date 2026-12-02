@@ -203,8 +203,9 @@ export function Flashcard({
         <div className="kn-flash-face kn-flash-back" aria-hidden={!isBack || undefined}>
           {/* The back plays the word too (decision 241), now that it is shown on its own. */}
           <SpeakButton onSpeak={onSpeak} hidden={!isBack} checked={speakChecked} />
+          {/* On the left, clear of the play button in the right corner (decision 249). */}
           {tag ? (
-            <Badge tone="phrase" className="kn-flash-tag">
+            <Badge tone="phrase" className="kn-flash-tag kn-flash-tag-left">
               {tag}
             </Badge>
           ) : null}

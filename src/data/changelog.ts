@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.38.0',
+    date: '2026-12-02',
+    changes: [
+      'Cards no longer turn black when flipped on iPhone.',
+      'The play button on the back of a card no longer covers the PHRASE tag or the word.',
+      '“Undo last answer” stays until you answer the next card, and for 3 seconds after the last card of a round.',
+    ],
+  },
+  {
     version: '0.37.0',
     date: '2026-12-01',
     changes: [

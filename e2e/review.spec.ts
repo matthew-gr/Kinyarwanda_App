@@ -254,7 +254,10 @@ test('Undo takes back the last answer, and the wall predicts the rounds still to
   await page.getByRole('button', { name: /I didn't/ }).click();
   await nextAfterMiss(page, before);
   await expect(page.getByText('2 of 20', { exact: true })).toBeVisible();
+  // It stays until the next card is answered, however long that takes (decision 249).
+  await page.waitForTimeout(9_000);
   await page.getByRole('button', { name: /Undo last answer/ }).click();
+  await expect(page.getByRole('status')).toContainText('Answer taken back');
   await expect(page.getByText('1 of 20', { exact: true })).toBeVisible();
   await expect.poll(() => cardWord(page)).toBe(first);
   await expect(page.getByRole('status')).toContainText('Answer taken back. Choose again.');
@@ -267,6 +270,11 @@ test('Undo takes back the last answer, and the wall predicts the rounds still to
     await page.getByRole('button', { name: /I knew it/ }).click();
   }
   await expect(page.getByRole('heading', { name: 'Round done' })).toBeVisible();
+  // On the finish screen, Undo stays for 3 seconds.
+  await expect(page.getByRole('button', { name: /Undo last answer/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Undo last answer/ })).toHaveCount(0, {
+    timeout: 6_000,
+  });
   await expect(page.getByText('20 reviewed, 20 known. 20 reviewed today.')).toBeVisible();
   // A perfect round of 20 counts towards a streak freeze (decision 208): the week's free one is
   // in hand, so the next takes 2 in a row.

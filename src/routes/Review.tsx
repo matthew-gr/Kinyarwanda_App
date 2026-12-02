@@ -62,6 +62,7 @@ export function Review() {
   // Bumped as each answer starts and ends.
   const actions = useRef(0);
 
+  const sessionRef = useRef<ReviewSession | null>(null);
   // The first read of this visit; later ones follow a sync or a course update (decision 230).
   const opened = useRef(false);
   useEffect(() => {
@@ -75,6 +76,8 @@ export function Review() {
         // A sync can land mid-answer. A session read while an answer was saving would show the
         // answered card again, and answering it twice fails, so it is read again after.
         if (actions.current !== at) return open();
+        if (sessionRef.current) s.adoptUndo(sessionRef.current);
+        sessionRef.current = s;
         setSession(s);
         setView(s.view());
       });
@@ -133,16 +136,23 @@ export function Review() {
     return () => clearTimeout(t);
   }, [session, nextDueAt, idle]);
 
-  // Undo last answer shows for a few seconds after each answer (decision 205).
-  const [undoUntil, setUndoUntil] = useState(0);
+  // Undo last answer stays until the next card is answered, and for a few seconds on the finish
+  // screen (decisions 205 and 249). Leaving Review ends it, so the answer can upload.
+  const [undoable, setUndoable] = useState(false);
+  // A missed card kept on screen with its notes counts as a card: the finish screen comes after.
+  const onCard = !!view?.card || held !== null;
   useEffect(() => {
-    if (!undoUntil) return;
-    const t = setTimeout(() => setUndoUntil(0), Math.max(0, undoUntil - Date.now()));
+    if (!undoable || onCard || !session) return;
+    const t = setTimeout(() => {
+      session.release();
+      setUndoable(false);
+    }, UNDO_WINDOW_MS);
     return () => clearTimeout(t);
-  }, [undoUntil]);
+  }, [undoable, onCard, session]);
+  useEffect(() => () => sessionRef.current?.release(), []);
   const undo = useCallback(async () => {
     if (!session) return;
-    setUndoUntil(0);
+    setUndoable(false);
     setHeld(null);
     const ok = await session.undo();
     const next = session.view();
@@ -184,7 +194,7 @@ export function Review() {
       if (hold) setHeld({ card, view: before });
       // The learner's spoken bridge plays by itself after a miss (decision 227).
       if (result === 'missed') void playBridgeAudio(card.item.id);
-      setUndoUntil(Date.now() + UNDO_WINDOW_MS);
+      setUndoable(true);
       setNote({
         text: noteFor(result, out.schedule, Date.now()),
         good: result === 'got',
@@ -255,7 +265,7 @@ export function Review() {
         <Caught view={view} onHome={() => navigate('/')} onLearn={() => navigate('/learn/words')} />
       )}
 
-      {undoUntil > 0 ? (
+      {undoable ? (
         <div className="review-undo">
           <button type="button" className="btn btn-missed" onClick={() => void undo()}>
             <span aria-hidden="true">↶</span> Undo last answer

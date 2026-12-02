@@ -20,7 +20,7 @@ import type { Item, ItemForm } from '../engine/types';
 import { db, type KinyaDb, type ReviewItem, type ReviewRound, type ReviewSessionRow } from './db';
 import { loadReviewPace, type ReviewPace } from './reviewPace';
 import { addReviewRound, removeLastReviewRound, wallToday, type WallBlock } from './wall';
-import { isUploading } from './sync';
+import { holdBack, isUploading } from './sync';
 import { getScheduler } from './scheduler';
 import { currentWait, scheduleNext, type SchedulerKind } from '../engine/schedule';
 import { getProfile, loadReview, recordReviewAnswer, saveReviewCard } from './repo';
@@ -77,8 +77,11 @@ export interface ReviewOutcome {
   schedule: ReviewSchedule | null;
 }
 
-/** How long after an answer it can be undone; uploads wait longer (sync.ts, AFTER_ANSWER_MS). */
-export const UNDO_WINDOW_MS = 8_000;
+/**
+ * How long Undo stays on the finish screen after the round's last answer. Before that, an answer
+ * can be undone until the next one, and is held back from upload meanwhile (decision 249).
+ */
+export const UNDO_WINDOW_MS = 3_000;
 
 const toSchedule = (r: ReviewItem): ReviewSchedule => ({
   stage: r.stage,
@@ -379,6 +382,7 @@ export class ReviewSession {
       const finishedRound = this.recordIfFinished(now);
       const roundScoreId = finishedRound ? await this.saveRoundScore(now) : null;
       this.last = { eventId, at: now, finishedRound, roundScoreId, ...before };
+      holdBack(roundScoreId ? [eventId, roundScoreId] : [eventId]);
       answerSaved.emit();
       await this.advance();
       return { counted: true, schedule };
@@ -388,14 +392,26 @@ export class ReviewSession {
   }
 
   /**
-   * Whether the last answer can be undone: within UNDO_WINDOW_MS, and only while it hasn't
-   * been uploaded, since an uploaded answer is on every device (learner feedback, 27 November:
-   * a tap on the wrong button).
+   * Whether the last answer can be undone: until the next answer or `release`, and only while it
+   * hasn't been uploaded, since an uploaded answer is on every device (learner feedback, 27
+   * November: a tap on the wrong button; 2 December: keep it until the next card is answered).
    */
-  canUndo(now = this.clock.now()): boolean {
-    return (
-      this.last !== null && now - this.last.at < UNDO_WINDOW_MS && !isUploading(this.last.eventId)
-    );
+  canUndo(): boolean {
+    return this.last !== null && !isUploading(this.last.eventId);
+  }
+
+  /**
+   * Keeps the last answer undoable in a session read again after a sync or a course update,
+   * which would otherwise drop it and let it upload (decision 249).
+   */
+  adoptUndo(previous: ReviewSession): void {
+    if (!this.last) this.last = previous.last;
+  }
+
+  /** Ends the chance to undo: the finish screen's few seconds are over, or Review closed. */
+  release(): void {
+    this.last = null;
+    holdBack([]);
   }
 
   /**
@@ -426,6 +442,7 @@ export class ReviewSession {
         },
       );
       this.last = null;
+      holdBack([]);
       if (!undone) return false;
       this.reviews.set(last.review.item_id, last.review);
       this.session = last.session;
