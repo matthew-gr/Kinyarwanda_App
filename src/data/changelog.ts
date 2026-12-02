@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.44.0',
+    date: '2026-12-02',
+    changes: [
+      'New exercise, Word Building (opens at 450 words learned): split a word into its pieces, or say it’s one piece, and see what each piece means (umu-, the class 1 prefix, for people; -ntu, the stem). Or join pieces into a word, such as n + ra + kin + a, and see the sound change that applied (n before r becomes nd: ndakina).',
+    ],
+  },
+  {
     version: '0.43.0',
     date: '2026-12-02',
     changes: [

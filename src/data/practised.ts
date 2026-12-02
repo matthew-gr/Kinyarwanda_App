@@ -34,6 +34,7 @@ const BY_PATH: ReadonlyArray<[RegExp, string]> = [
   [/^\/drills\/classes/, 'Noun Classes'],
   [/^\/drills\/families/, 'Word Families'],
   [/^\/drills\/connections/, 'Connections'],
+  [/^\/drills\/building/, 'Word Building'],
   [/^\/drills\/elision/, 'Elision'],
   [/^\/walk/, 'Nyamirambo Walk'],
 ];
@@ -121,6 +122,7 @@ async function findOpenDrills(recall: RecallStatus, learned: number): Promise<st
         ['Noun Classes', classes.length >= CLASS_NOUNS],
         ['Word Families', usableFamilies(families.families).length >= MIN_FAMILIES],
         ['Connections', openKinds(links, createAppRng()).length > 0],
+        ['Word Building', true],
         ['Elision', elision.length >= ELISION_NOUNS],
         ['Nyamirambo Walk', true],
       ] as [string, boolean][]

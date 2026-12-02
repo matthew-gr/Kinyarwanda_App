@@ -26,6 +26,7 @@ import { SoundPairs } from './routes/SoundPairs';
 import { NounClasses } from './routes/NounClasses';
 import { WordFamilies } from './routes/WordFamilies';
 import { Connections } from './routes/Connections';
+import { WordBuilding } from './routes/WordBuilding';
 import { Elision } from './routes/Elision';
 import { Conversations } from './routes/Conversations';
 import { HintList } from './routes/HintList';
@@ -115,6 +116,7 @@ export function App() {
             <Route path="drills/classes" element={<NounClasses />} />
             <Route path="drills/families" element={<WordFamilies />} />
             <Route path="drills/connections" element={<Connections />} />
+            <Route path="drills/building" element={<WordBuilding />} />
             <Route path="drills/elision" element={<Elision />} />
             <Route path="conversations" element={<Conversations />} />
             <Route path="walk" element={<Walk />} />

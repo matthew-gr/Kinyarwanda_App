@@ -271,6 +271,12 @@ export function Home() {
       onClick: () => navigate('/drills/elision'),
     },
     {
+      title: 'Word Building',
+      description: 'Split words into their pieces, and join pieces into words.',
+      meta: 'umu + ntu, n + ra + kin + a',
+      onClick: () => navigate('/drills/building'),
+    },
+    {
       title: 'Nyamirambo Walk',
       description: 'Walk the streets, greet the people by the road and talk.',
       meta: '12 stops, your own rules',
@@ -360,7 +366,7 @@ export function Home() {
           </p>
         </section>
       ) : null}
-      <SectionHeader title="Modules" subtitle="Fourteen ways to practise" />
+      <SectionHeader title="Modules" subtitle="Fifteen ways to practise" />
       <ModuleCarousel cards={modules} />
       <SectionHeader title="Practice" subtitle="Start where you left off" />
       <div className="rows">

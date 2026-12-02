@@ -2581,3 +2581,59 @@ textarea.field-input {
   padding: 0;
   margin: 0;
 }
+
+/* Word Building (decision 255). */
+.build-question {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+  text-align: center;
+}
+.build-letters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0;
+}
+.build-letter-wrap {
+  display: inline-flex;
+  align-items: stretch;
+}
+.build-gap {
+  width: 18px;
+  min-height: 48px;
+  border-radius: 4px;
+  color: var(--green-word);
+  cursor: pointer;
+}
+.build-gap:hover:not(:disabled),
+.build-gap.is-cut {
+  background: color-mix(in srgb, var(--green-word) 14%, transparent);
+}
+.build-pieces {
+  font-size: 22px;
+  margin: 0;
+}
+.build-join {
+  display: flex;
+  gap: var(--space-10);
+  width: 100%;
+  max-width: 340px;
+}
+.build-join .field-input {
+  flex: 1;
+}
+.build-verdict {
+  text-align: center;
+}
+.build-explain {
+  text-align: center;
+}
+.build-explain ul {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-6) 0;
+}

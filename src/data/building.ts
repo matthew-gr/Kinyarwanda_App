@@ -1,0 +1,82 @@
+// The questions for Word Building (decision 255): learned words split by their class prefix or
+// infinitive prefix, stem and ending; a few words of one piece; and Verb Builder forms, whose
+// stored pieces are joined, or split where they join as they are.
+
+import type { JoinQuestion, SplitQuestion, BuildPiece } from '../engine/building';
+import { CLASS_MEANINGS, wordShape } from '../engine/morphology';
+import { formPieces } from '../engine/verbs';
+import { db, type KinyaDb } from './db';
+import { getProfile } from './repo';
+import { bundledVerbForms, bundledVerbs } from './verbSeed';
+
+/** Words of one piece: no prefix or ending to take off. A short, safe list. */
+const ONE_PIECE = ['yego', 'oya', 'ariko', 'kandi', 'cyangwa', 'rero', 'mama', 'papa'];
+
+function meaningOf(role: string, text: string, cls: string | null, en: string): string {
+  if (role === 'prefix' && cls)
+    return `the class ${cls} prefix: ${CLASS_MEANINGS[cls] ?? 'a noun class'}`;
+  if (role === 'prefix')
+    return 'the infinitive prefix, "to": ku-, or gu- before a voiceless consonant (Dahl’s law); kw- or gw- before a vowel';
+  if (role === 'ending') return text === 'a' ? 'the plain final vowel of a verb' : 'the ending';
+  return `the stem, which carries the meaning: ${en}`;
+}
+
+export async function loadBuilding(
+  d: KinyaDb = db,
+): Promise<{ splits: SplitQuestion[]; joins: JoinQuestion[] }> {
+  const [items, reviews, profile] = await Promise.all([
+    d.items.toArray(),
+    d.review_items.toArray(),
+    getProfile(d),
+  ]);
+  const learned = new Set(reviews.map((r) => r.item_id));
+  const splits: SplitQuestion[] = [];
+  for (const i of items) {
+    if (i.retired || i.kind !== 'word' || !learned.has(i.id) || i.base.includes(' ')) continue;
+    if (ONE_PIECE.includes(i.base)) {
+      splits.push({
+        kind: 'split',
+        id: i.id,
+        word: i.base,
+        en: i.en,
+        pieces: [{ text: i.base, meaning: 'one piece: no prefix or ending to take off' }],
+      });
+      continue;
+    }
+    const shape = wordShape({
+      text: i.base,
+      base: i.base,
+      wordType: i.word_type,
+      nounClass: i.noun_class,
+      number: 'singular',
+    });
+    if (!shape || shape.parts.length < 2) continue;
+    splits.push({
+      kind: 'split',
+      id: i.id,
+      word: i.base,
+      en: i.en,
+      pieces: shape.parts.map((p): BuildPiece => ({
+        text: p.text,
+        meaning: meaningOf(p.role, p.text, shape.nounClass, i.en),
+      })),
+    });
+  }
+
+  const level = Math.max(2, profile.verb_level);
+  const verbs = new Map(bundledVerbs.map((v) => [v.id, v]));
+  const joins: JoinQuestion[] = [];
+  for (const f of bundledVerbForms) {
+    const verb = verbs.get(f.verb_id);
+    if (!verb || f.level > level || f.word.includes(' ')) continue;
+    const pieces = formPieces(f, verb)
+      .filter((p) => p.piece !== '')
+      .map((p): BuildPiece => ({ text: p.piece, meaning: p.label }));
+    const q = { id: f.id, word: f.word, en: f.en, pieces };
+    joins.push({ kind: 'join', ...q });
+    // A form whose pieces join as they are can be split too.
+    if (pieces.map((p) => p.text).join('') === f.word)
+      splits.push({ kind: 'split', ...q, id: `v${f.id}`, fromVerbs: true });
+  }
+  return { splits, joins };
+}

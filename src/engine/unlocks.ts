@@ -17,6 +17,7 @@ export const UNLOCK_AT: Readonly<Record<string, number>> = {
   Connections: 330,
   'Word Families': 350,
   Elision: 400,
+  'Word Building': 450,
   'Nyamirambo Walk': 600,
 };
 
