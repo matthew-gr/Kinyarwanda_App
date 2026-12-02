@@ -305,7 +305,7 @@
 .kn-flash:not(.is-back) .kn-flash-back {
   visibility: hidden;
 }
-.kn-flash.is-back .kn-flash-back {
+.kn-flash.is-turning .kn-flash-back {
   animation: kn-flash-turn-in 0.25s ease-out;
 }
 @keyframes kn-flash-turn-in {
@@ -317,7 +317,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kn-flash.is-back .kn-flash-back {
+  .kn-flash.is-turning .kn-flash-back {
     animation: none;
   }
 }
@@ -350,6 +350,37 @@
   /* --card-face: darker in the dark theme (dark.css, decision 214). */
   background: var(--card-face, var(--surface));
   border: 0.8px solid var(--green-line);
+}
+/* In the dark theme the back takes a dark shade of the front's colour, so it reads as the same
+   card rather than a black one (learner feedback of 2 December, decision 251). --card-back-tint
+   is 0% in the light theme. */
+.kn-flash-green .kn-flash-back {
+  background: color-mix(
+    in srgb,
+    var(--green-card) var(--card-back-tint, 0%),
+    var(--card-face, var(--surface))
+  );
+}
+.kn-flash-yellow .kn-flash-back {
+  background: color-mix(
+    in srgb,
+    var(--yellow-card) var(--card-back-tint, 0%),
+    var(--card-face, var(--surface))
+  );
+}
+.kn-flash-blue .kn-flash-back {
+  background: color-mix(
+    in srgb,
+    var(--blue-card) var(--card-back-tint, 0%),
+    var(--card-face, var(--surface))
+  );
+}
+.kn-flash-orange .kn-flash-back {
+  background: color-mix(
+    in srgb,
+    var(--orange-card) var(--card-back-tint, 0%),
+    var(--card-face, var(--surface))
+  );
 }
 .kn-flash-flip {
   position: absolute;

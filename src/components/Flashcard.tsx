@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useRef, type ReactNode, type Ref } from 'react';
 import { Badge } from './Badge';
 import { cx } from './cx';
 import { Icon } from './Icon';
@@ -126,6 +126,7 @@ export function Flashcard({
   flipRef,
   className,
 }: FlashcardProps) {
+  const sawFront = useRef(side === 'front');
   if (side === 'both') {
     return (
       <div
@@ -169,12 +170,16 @@ export function Flashcard({
   }
 
   const isBack = side === 'back';
+  // The back turns in only when flipped here, not when a card is shown already turned, such as
+  // a missed card kept on screen with its notes (learner feedback of 2 December, decision 251).
+  if (!isBack) sawFront.current = true;
   return (
     <div
       className={cx(
         'kn-flash',
         `kn-flash-${tone}`,
         isBack && 'is-back',
+        isBack && sawFront.current && 'is-turning',
         notes ? 'kn-flash-has-notes' : false,
         className,
       )}

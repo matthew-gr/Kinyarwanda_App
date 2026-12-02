@@ -168,8 +168,10 @@ function LearnDeck({ deck }: { deck: Deck }) {
     if (flipped) gotRef.current?.focus();
   }, [flipped]);
 
-  // Play the introduction's audio, when it has any, unless the learner marked it wrong.
-  const introAudio = step?.type === 'intro' ? view?.form : undefined;
+  // Play the introduction's audio, when it has any, unless the learner marked it wrong. Not while
+  // a missed card is held on screen or the batch's finish screen shows: the introduction is
+  // behind them (learner feedback of 2 December, decision 251).
+  const introAudio = step?.type === 'intro' && !held && !batchDone ? view?.form : undefined;
   useEffect(() => {
     if (introAudio?.audio_path && !isAudioWrong(introAudio.id)) playAudio(introAudio.audio_path);
   }, [view?.key, introAudio?.audio_path, introAudio?.id]);
@@ -219,8 +221,9 @@ function LearnDeck({ deck }: { deck: Deck }) {
         });
       // Every 20 answers make a batch, a block on today's wall (decisions 204 and 213).
       const batch = shown !== null && recordLearnAnswer(result, shown, Date.now()) !== null;
+      // A missed last word of a batch is held too: its finish screen comes after Next.
       if (batch) setBatchDone(true);
-      else if (hold) setHeld(before);
+      if (hold) setHeld(before);
       // The learner's spoken bridge plays by itself after a miss (decision 227).
       if (result === 'missed' && view.item) void playBridgeAudio(view.item.id);
       setView(session.view());
@@ -269,7 +272,20 @@ function LearnDeck({ deck }: { deck: Deck }) {
       </p>
       <ReviewFirst />
 
-      {view === null ? null : batchDone ? (
+      {view === null ? null : held?.item ? (
+        <CardArea
+          key={`held-${held.key}`}
+          view={held}
+          flipped
+          flipRef={flipRef}
+          nextRef={nextRef}
+          gotRef={gotRef}
+          onFlip={flip}
+          onNext={next}
+          onAnswer={answer}
+          onContinue={() => setHeld(null)}
+        />
+      ) : batchDone ? (
         <section className="learn-done" aria-labelledby="batch-done">
           <h2 id="batch-done" className="h2-bold">
             Batch done
@@ -315,19 +331,6 @@ function LearnDeck({ deck }: { deck: Deck }) {
             Back to Home
           </button>
         </section>
-      ) : held?.item ? (
-        <CardArea
-          key={`held-${held.key}`}
-          view={held}
-          flipped
-          flipRef={flipRef}
-          nextRef={nextRef}
-          gotRef={gotRef}
-          onFlip={flip}
-          onNext={next}
-          onAnswer={answer}
-          onContinue={() => setHeld(null)}
-        />
       ) : (
         <CardArea
           view={view}
@@ -405,9 +408,7 @@ function CardArea({
   // Re-renders when a recording is confirmed (decision 205).
   useSyncExternalStore(onAudioChecks, audioChecksVersion);
   // The form whose stem was tapped, for its panel under the card (decision 208).
-  const [stemOf, setStemOf] = useState<string | null>(
-    onContinue && view.form ? `${view.key}:${view.form.id}` : null,
-  );
+  const [stemOf, setStemOf] = useState<string | null>(onContinue && view.form ? view.key : null);
   const { item, step, choices } = view;
   const dealt = view.form;
   if (!item || !dealt || step.type === 'done') return null;
@@ -430,7 +431,8 @@ function CardArea({
   });
   const ghosts = Math.min(GHOSTS.length, Math.max(0, view.inPlay - 1));
   const shape = shapeOf(item, form);
-  const stemKey = `${view.key}:${form.id}`;
+  // Kept open when the form is switched (learner feedback of 2 December, decision 251).
+  const stemKey = view.key;
   const stemOpen = stemOf === stemKey && (isIntro || flipped);
 
   return (

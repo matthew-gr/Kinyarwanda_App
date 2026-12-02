@@ -98,3 +98,36 @@ test('Learn comes in batches of 20 answers, each a block on the wall, blue when 
   await page.getByRole('button', { name: 'Another batch' }).click();
   await expect(page.getByRole('button', { name: /Tap to reveal meaning|^Next$/ })).toBeVisible();
 });
+
+test('A missed last word of a batch stays on screen with its notes, then the batch is done', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Words/ }).click();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  const flip = page.getByRole('button', { name: /Tap to reveal meaning/ });
+  const done = page.getByRole('heading', { name: 'Batch done' });
+  let answers = 0;
+  for (let i = 0; i < 80 && answers < 19; i++) {
+    await expect(next.or(flip)).toBeVisible();
+    await toNextCard(page, async () => {
+      if (await next.isVisible()) return next.click();
+      await flip.click();
+      answers++;
+      await page.getByRole('button', { name: /I knew it/ }).click();
+    });
+  }
+  // The 20th answer is a miss (learner feedback of 2 December, decision 251).
+  while (!(await flip.isVisible())) await toNextCard(page, () => next.click());
+  await flip.click();
+  await page.getByRole('button', { name: /I didn't/ }).click();
+  await expect(next.or(done)).toBeVisible();
+  if (await next.isVisible()) {
+    // Held with its notes: the finish screen waits for Next.
+    await expect(done).toHaveCount(0);
+    await expect(page.getByText('Missed. Have a look, then go on.')).toBeVisible();
+    await next.click();
+  }
+  await expect(done).toBeVisible();
+});

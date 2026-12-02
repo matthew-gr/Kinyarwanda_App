@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.40.0',
+    date: '2026-12-02',
+    changes: [
+      'In the dark theme, the back of a card is a dark shade of its colour instead of black.',
+      'A missed card no longer turns over a second time.',
+      'Learn: after “I didn’t”, the next word’s recording waits until that word is on screen, also at the end of a batch.',
+      'Learn: a missed last word of a batch stays on screen with its notes; the finish screen comes after Next.',
+      '“About this word” stays open when you switch the form.',
+    ],
+  },
+  {
     version: '0.39.0',
     date: '2026-12-02',
     changes: [

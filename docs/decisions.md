@@ -573,6 +573,13 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Which form.** After "I mixed them up", a word with more than one form offers its forms (up to 12, the dictionary form first, each with singular or plural, or its person and time); tapping one keeps it with the pair (`withFormId` in `confusions.ts`), tapping it again lets go. The card's own form is kept too (`formId`), from Review and Learn. Sound Pairs asks about a pair in those forms, with their recordings; a pair marked without forms is asked as before, by dictionary form.
     - **Marks on recordings** (right or wrong, decision 205) go to the server when signed in, in `audio_checks` (migration `20261202100000_audio_checks`): one row per learner and form, with the recording that was judged. A learner reads and changes only their own; admins read all. Only sent, never read back, so each device still shows its own marks. This is the first step to cutting wrong recordings again from the ones marked right: the new cuts are to be offered in Fix recordings, for an admin to listen to before they replace anything.
 
+251. **Card fixes** (Jonathan, 2 December 2026; learner feedback of 2 December, with screenshots). Version 0.40.0.
+    - **Black backs.** The "black" cards were the dark theme's back face (#0b1218, decision 214), not a drawing bug: decision 249's guess at Safari was likely wrong, though its flat card stays. In the dark theme the back now mixes 45% of the front's colour into that face (`--card-back-tint`, 0% in the light theme), so a green card's back is dark green.
+    - **A missed card turned over again**: decision 249's turn-in ran again when the missed card was shown anew with its notes. It now runs only when the card is turned on screen (`is-turning`), not when a card is first shown already turned.
+    - **Learn played the next word's recording after a miss**: behind a missed card held with its notes, or behind the batch's finish screen, the next step had already started, and an introduction played its recording. It now waits until that introduction shows.
+    - **Learn's last word of a batch**, missed, went straight to the finish screen; it is now held with its notes like any other, and the finish screen follows Next.
+    - **About this word** stays open when the card's form is switched (it was keyed by the form).
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

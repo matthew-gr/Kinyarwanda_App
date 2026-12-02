@@ -64,6 +64,7 @@
     --shadow-flashcard: 0 3.2px 3.2px rgba(0, 0, 0, 0.35);
     /* Decision 214: darker card faces, and the Home banner's gradient with light text. */
     --card-face: #0b1218;
+    --card-back-tint: 45%;
     --green-card: #1c4834;
     --hero-start: #0c3d5a;
     --hero-mid: #0d4c50;
@@ -130,6 +131,7 @@
   --shadow-flashcard: 0 3.2px 3.2px rgba(0, 0, 0, 0.35);
   /* Decision 214: darker card faces, and the Home banner's gradient with light text. */
   --card-face: #0b1218;
+  --card-back-tint: 45%;
   --green-card: #1c4834;
   --hero-start: #0c3d5a;
   --hero-mid: #0d4c50;
