@@ -471,3 +471,8 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Add an exercise to connect words with opposite or similar meaning. Which other words could also be connected in an exercise? Come up with ideas.
 >
 > Add an exercise for pronounciation and stress (e.g., "nd" is pronounced as "nh").
+
+### 2026-12-02 13:11 UTC · General · 0.42.0+00e09c2
+<!-- feedback:95497921-3125-459f-99fc-4bc97d4a8f7d -->
+
+> Add an exercise: Split words into stem and affixes. Or mark it as atomic. Also explain the meaning of the affixes.
