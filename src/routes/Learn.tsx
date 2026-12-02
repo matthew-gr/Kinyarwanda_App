@@ -488,7 +488,7 @@ function CardArea({
           />
         </FlashcardDeck>
       </div>
-      {stemOpen ? <WordNotesPanel item={item} shape={shape} /> : null}
+      {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}
 
       <p className="sr-only" aria-live="polite">
         {flipped ? `Meaning: ${form.en}` : ''}

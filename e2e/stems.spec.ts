@@ -122,10 +122,44 @@ test('A noun’s back shows its class prefix in colour, its family, and memory h
   await page.getByRole('button', { name: 'Start' }).click();
   const options = page.getByRole('group', { name: 'Words' }).getByRole('button');
   await expect(options).toHaveCount(2);
-  expect((await options.allTextContents()).map((t) => t.trim()).sort()).toEqual([
-    'umuntu',
-    'umunyu',
-  ]);
+  // In the form the card showed, umuntu or abantu (decision 250).
+  const texts = (await options.allTextContents()).map((t) => t.trim());
+  expect(texts).toContain('umunyu');
+  expect(texts.filter((t) => t !== 'umunyu')[0]).toMatch(/^(umuntu|abantu)$/);
+});
+
+test('A mix-up can name the other word’s form, and Sound Pairs asks about that form', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('button.kn-practice', { hasText: 'Review' })).toContainText(
+    'Opens when you learn your first word',
+  );
+  await seedDue(page, ['umuntu'], ['umuntu']);
+  await page.goto('/review');
+  await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
+  await page.getByRole('button', { name: /I didn't/ }).click();
+  const panel = page.locator('.stem-panel');
+  await panel.getByText(/^Don’t confuse with/).click();
+  await panel.getByRole('searchbox', { name: 'Mixed it up with another word?' }).fill('child');
+  await panel
+    .getByRole('button', { name: /^I mixed up \S+ and umwana$/ })
+    .first()
+    .click();
+  // Which form: singular or plural (decision 250).
+  const forms = panel.getByRole('group', { name: 'Which form did you mix it up with?' });
+  await forms.getByRole('button', { name: /^abana \(plural\)$/ }).click();
+  await expect(forms.getByRole('button', { name: /^abana/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+
+  await page.goto('/drills/pairs');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const options = page.getByRole('group', { name: 'Words' }).getByRole('button');
+  await expect(options).toHaveCount(2);
+  expect((await options.allTextContents()).map((t) => t.trim())).toContain('abana');
 });
 
 test('The changelog opens at the top', async ({ page }) => {

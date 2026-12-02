@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.39.0',
+    date: '2026-12-02',
+    changes: [
+      'I mixed them up: choose which form of the other word it was (singular or plural, I, you, he or she …). Sound Pairs then asks about those forms, as they were on the card.',
+      'Signed in, your marks on recordings (right or wrong) are saved with your account, so the wrong ones can be cut again. Only you and the course admins can see them.',
+    ],
+  },
+  {
     version: '0.38.0',
     date: '2026-12-02',
     changes: [

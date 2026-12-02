@@ -13,6 +13,7 @@ export async function loadSoundPairs(d: KinyaDb = db): Promise<SoundPair[]> {
     d.review_items.toArray(),
   ]);
   const learned = new Set(reviews.map((r) => r.item_id));
+  const formById = new Map(forms.filter((f) => !f.retired).map((f) => [f.id, f]));
   const baseForm = new Map(forms.filter((f) => f.is_base && !f.retired).map((f) => [f.item_id, f]));
   const words: PairWord[] = items
     .filter((i) => i.kind === 'word' && !i.retired)
@@ -29,10 +30,27 @@ export async function loadSoundPairs(d: KinyaDb = db): Promise<SoundPair[]> {
   // Pairs the learner said they confused, one letter apart or not (decision 223).
   const byId = new Map(words.map((w) => [w.itemId, w]));
   const pairs = findPairs(words);
+  // In the forms that were mixed up, when the learner said which (decision 250).
+  const inForm = (w: PairWord, formId: string | undefined): PairWord => {
+    const f = formId ? formById.get(formId) : undefined;
+    if (!f || f.item_id !== w.itemId || f.is_base) return w;
+    return {
+      ...w,
+      text: f.text,
+      en: f.en,
+      audioPath: f.audio_path && !isAudioWrong(f.id) ? f.audio_path : null,
+    };
+  };
   for (const c of confusions()) {
-    const a = byId.get(c.itemId);
-    const b = byId.get(c.withId);
-    if (!a || !b) continue;
+    const plainA = byId.get(c.itemId);
+    const plainB = byId.get(c.withId);
+    if (!plainA || !plainB) continue;
+    const a = inForm(plainA, c.formId);
+    const b = inForm(plainB, c.withFormId);
+    if (a !== plainA || b !== plainB) {
+      pairs.push({ a, b, confused: true });
+      continue;
+    }
     const found = pairs.find(
       (p) =>
         (p.a.itemId === a.itemId && p.b.itemId === b.itemId) ||

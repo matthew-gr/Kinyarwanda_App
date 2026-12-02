@@ -23,6 +23,8 @@ import { removeFromReview } from './myWords';
 import { uploadNextDue } from './reminders';
 import { getProfile } from './repo';
 import { answerSaved, progressChanged } from './signals';
+import { onAudioChecks } from './audioChecks';
+import { pushAudioChecks } from './audioChecksSync';
 import { supabase } from './supabase';
 
 const PUSH_BATCH = 500;
@@ -644,6 +646,8 @@ async function runOnce(d: KinyaDb): Promise<void> {
     // Time spent learning (decision 190): waits here until the server has its table.
     await pushActivity(userId, d).catch(() => undefined);
     await pullActivity(userId, d).catch(() => undefined);
+    // Marks on recordings (decision 250), for cutting the wrong ones again.
+    await pushAudioChecks(userId, d).catch(() => undefined);
     if (wordsChanged > 0 && added === 0) await applyProgress(Date.now(), d);
     if ((scoresAdded > 0 || storiesAdded > 0 || wordsChanged > 0) && added === 0)
       progressChanged.emit();
@@ -701,6 +705,8 @@ export function startSync(): void {
     void countPending(db).then((pending) => setStatus({ pending }));
     requestSync(AFTER_ANSWER_MS);
   });
+  // A mark on a recording goes up with the next sync (decision 250).
+  onAudioChecks(() => requestSync(AFTER_ANSWER_MS));
   window.addEventListener('online', () => requestSync());
   window.addEventListener('offline', () => setStatus({ state: 'offline' }));
   document.addEventListener('visibilitychange', () => {

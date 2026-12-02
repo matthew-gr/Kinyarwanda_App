@@ -569,6 +569,10 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **The play button on the back** no longer covers anything: the PHRASE tag moved to the left corner, as on the front, and the centre of a card with a picture no longer starts at 40 px, above the bottom of the button (decision 241's rule is gone; the card scrolls instead).
     - **Undo last answer** stays until the next card is answered, however long that takes, and for 3 seconds on the finish screen (`UNDO_WINDOW_MS`, was 8 seconds after every answer). Meanwhile that answer, and the round score it finished, are held back from upload (`holdBack` in sync.ts), since an uploaded answer can't be taken back; leaving Review releases them. A session read again after a sync keeps the answer undoable (`adoptUndo`); before, a sync dropped it.
 
+250. **Which form was mixed up, and marks on recordings on the server** (Jonathan, 2 December 2026; learner feedback of 2 December). Version 0.39.0.
+    - **Which form.** After "I mixed them up", a word with more than one form offers its forms (up to 12, the dictionary form first, each with singular or plural, or its person and time); tapping one keeps it with the pair (`withFormId` in `confusions.ts`), tapping it again lets go. The card's own form is kept too (`formId`), from Review and Learn. Sound Pairs asks about a pair in those forms, with their recordings; a pair marked without forms is asked as before, by dictionary form.
+    - **Marks on recordings** (right or wrong, decision 205) go to the server when signed in, in `audio_checks` (migration `20261202100000_audio_checks`): one row per learner and form, with the recording that was judged. A learner reads and changes only their own; admins read all. Only sent, never read back, so each device still shows its own marks. This is the first step to cutting wrong recordings again from the ones marked right: the new cuts are to be offered in Fix recordings, for an admin to listen to before they replace anything.
+
 ## Planned later
 
 - **Words 1,501 to 2,000** (Matt, 5 November 2026): the rest of Common 2000, next after decisions 185 to 187.

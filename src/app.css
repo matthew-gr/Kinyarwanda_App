@@ -2106,6 +2106,15 @@ textarea.field-input {
 .look-alike-marked {
   color: var(--text-secondary);
 }
+/* Which form of the other word was mixed up (decision 250). */
+.form-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
 
 /* The learner's own memory bridge (decision 224). */
 .own-bridge {

@@ -2,7 +2,8 @@
 // November): it sounds right (the play button turns green), it sounds wrong (the play button
 // turns red and the clip no longer plays by itself), or neither yet (gray). Also any re-record
 // request sent for it, so the next review still shows it. Kept on this device: what one learner
-// hears isn't shared with the others.
+// hears isn't shown to the others. Signed in, the marks also go to the server, where only the
+// learner and admins can read them, to cut wrong recordings again (decision 250).
 
 export type AudioCheck = 'ok' | 'wrong';
 
@@ -49,6 +50,8 @@ export const isAudioOk = (formId: string) => checks[formId] === 'ok';
 /** Marked wrong: the clip plays only when its button is tapped. */
 export const isAudioWrong = (formId: string) => checks[formId] === 'wrong';
 export const audioChecksVersion = () => version;
+/** Every mark on this device, by form ID. */
+export const allAudioChecks = (): Readonly<Record<string, AudioCheck>> => checks;
 
 export function setAudioCheck(formId: string, value: AudioCheck | null): void {
   if ((checks[formId] ?? null) === value) return;

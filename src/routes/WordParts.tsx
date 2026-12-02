@@ -4,7 +4,16 @@
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { getHintLanguages, onHintLanguages } from '../data/hintLanguages';
-import { addConfusion, confusionsVersion, isConfused, onConfusions } from '../data/confusions';
+import {
+  addConfusion,
+  confusionOf,
+  confusionsVersion,
+  isConfused,
+  onConfusions,
+  setConfusionForm,
+} from '../data/confusions';
+import { db } from '../data/db';
+import { cx } from '../components/cx';
 import { bridgeQuality } from '../data/bridgeQuality';
 import {
   bridgeAudioVersion,
@@ -16,7 +25,7 @@ import {
 import { getOwnBridge, MAX_OWN_BRIDGE, onOwnBridges, setOwnBridge } from '../data/ownBridges';
 import { findByMeaning, loadWordNotes, type LookAlike, type WordNotes } from '../data/stems';
 import { CLASS_MEANINGS, type WordShape } from '../engine/morphology';
-import type { Item } from '../engine/types';
+import type { Item, ItemForm } from '../engine/types';
 import { Recorder } from './Recorder';
 import { useDebugMode } from './useDebugMode';
 
@@ -82,14 +91,23 @@ const MixedUp = createContext<{ marked: string | null; mark: (id: string) => voi
   mark: () => undefined,
 });
 
-export function WordNotesPanel({ item, shape }: { item: Item; shape: WordShape | null }) {
+export function WordNotesPanel({
+  item,
+  shape,
+  formId,
+}: {
+  item: Item;
+  shape: WordShape | null;
+  /** The form on the card, kept with a mix-up (decision 250). */
+  formId?: string;
+}) {
   const [marked, setMarked] = useState<string | null>(null);
   return (
     <MixedUp.Provider
       value={{
         marked,
         mark: (id) => {
-          addConfusion(item.id, id);
+          addConfusion(item.id, id, Date.now(), formId);
           setMarked(id);
         },
       }}
@@ -324,7 +342,10 @@ function LookAlikeLine({ item, word }: { item: Item; word: LookAlike }) {
       <span lang="rw">{word.text}</span>: {word.en}
       {word.learned ? <span className="family-learned"> ✓ learned</span> : null}{' '}
       {marked === word.itemId ? (
-        <span className="body-small look-alike-marked">· mixed up, in Sound Pairs</span>
+        <>
+          <span className="body-small look-alike-marked">· mixed up, in Sound Pairs</span>
+          <FormChoice item={item} withId={word.itemId} />
+        </>
       ) : marked ? null : (
         <>
           {before ? <span className="body-small look-alike-marked">· mixed up before </span> : null}
@@ -339,6 +360,80 @@ function LookAlikeLine({ item, word }: { item: Item; word: LookAlike }) {
         </>
       )}
     </li>
+  );
+}
+
+const PERSONS: Record<string, string> = {
+  '1sg': 'I',
+  '2sg': 'you',
+  '3sg': 'he or she',
+  '1pl': 'we',
+  '2pl': 'you all',
+  '3pl': 'they',
+};
+
+/** What sets a form apart: singular or plural, or the person and time of a verb. */
+function formLabel(f: Pick<ItemForm, 'is_base' | 'number' | 'person' | 'tense'>): string {
+  if (f.number) return f.number;
+  if (f.person) return [PERSONS[f.person] ?? f.person, f.tense].filter(Boolean).join(', ');
+  return f.is_base ? 'dictionary form' : '';
+}
+
+/** Forms offered at most when choosing which form was mixed up. */
+const MAX_FORMS = 12;
+
+/**
+ * Which form of the other word was it: singular or plural, which person (learner feedback of
+ * 2 December, decision 250). Sound Pairs then asks about that form. Only for words with more
+ * than one form.
+ */
+function FormChoice({ item, withId }: { item: Item; withId: string }) {
+  const [forms, setForms] = useState<ItemForm[]>([]);
+  const chosen = useSyncExternalStore(
+    onConfusions,
+    () => confusionOf(item.id, withId)?.withFormId ?? null,
+  );
+  useEffect(() => {
+    let alive = true;
+    void db.item_forms
+      .where('item_id')
+      .equals(withId)
+      .toArray()
+      .then((all) => {
+        if (!alive) return;
+        const seen = new Set<string>();
+        setForms(
+          all
+            .filter((f) => !f.retired)
+            .sort((a, b) => Number(b.is_base) - Number(a.is_base))
+            .filter((f) => !seen.has(f.text) && !!seen.add(f.text))
+            .slice(0, MAX_FORMS),
+        );
+      });
+    return () => {
+      alive = false;
+    };
+  }, [withId]);
+  if (forms.length < 2) return null;
+  return (
+    <span className="form-choice" role="group" aria-label="Which form did you mix it up with?">
+      <span className="body-small">Which form?</span>
+      {forms.map((f) => {
+        const label = formLabel(f);
+        return (
+          <button
+            key={f.id}
+            type="button"
+            className={cx('mywords-tag body-small', chosen === f.id && 'mywords-tag-on')}
+            aria-pressed={chosen === f.id}
+            onClick={() => setConfusionForm(item.id, withId, chosen === f.id ? null : f.id)}
+          >
+            <span lang="rw">{f.text}</span>
+            {label ? ` (${label})` : ''}
+          </button>
+        );
+      })}
+    </span>
   );
 }
 
