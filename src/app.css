@@ -2268,6 +2268,9 @@ textarea.field-input {
 }
 
 .walk-photo {
+  /* The full width of the screen: with the photo and its label laid over the frame, nothing
+     inside gives it a width, and it shrank to a dot where no one sat (decision 260). */
+  width: 100%;
   margin: 0;
   display: grid;
   gap: var(--space-5);

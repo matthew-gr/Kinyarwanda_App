@@ -246,6 +246,9 @@ test('In debug mode on an admin’s device, every direction has its photo, someo
         'src',
         new RegExp(`/walk-photos/${at}-${facing[0]!.toUpperCase()}\\.jpg`),
       );
+      // Seen at the screen's width, someone there or not (decision 260).
+      const box = (await page.locator('.walk-photo-img').boundingBox())!;
+      expect(box.width).toBeGreaterThan(300);
     }
     if (at === 'S1') {
       await page.getByRole('button', { name: 'Turn right' }).click();
