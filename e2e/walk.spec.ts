@@ -161,3 +161,22 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await page.getByRole('button', { name: 'Remove Ndashaka amaz → Amazi ari hano.' }).click();
   await expect(rules).not.toContainText('Ndashaka amaz');
 });
+
+test('The walk’s photos are asked for only on an admin’s device, in debug mode (decision 256)', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('walk-photos')) asked.push(r.url());
+  });
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.debug', '1'));
+  await page.goto('/walk');
+  await page.getByLabel('When do you go out today?').fill('09:00');
+  await page.getByRole('button', { name: 'Go out' }).click();
+  await expect(page.getByText('S1, facing south', { exact: true })).toBeVisible();
+  // Not signed in as an admin: the placeholder, and no photo asked for.
+  await expect(page.getByRole('img', { name: 'Photo of S1, facing south' })).toBeVisible();
+  await expect(page.locator('.walk-photo-img')).toHaveCount(0);
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+});

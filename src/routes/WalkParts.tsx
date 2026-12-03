@@ -1,24 +1,53 @@
 // Parts of the Nyamirambo walk's screen (decision 231): the photo of a view and the map.
 
+import { useEffect, useState } from 'react';
+import { walkPhotoUrl } from '../data/walkPhotos';
+import { useDebugMode } from './useDebugMode';
+
 import {
   CHECKPOINTS,
   DIR_NAMES,
+  DIRS,
   POSITION,
   scenePrompt,
   type Place,
   type Scene,
 } from '../engine/walk';
 
-/** The photo of this stop in this direction: a placeholder until the photos come. */
+/**
+ * The photo of this stop in this direction. The photos are shown only in debug mode on an
+ * admin's device until the people are drawn into them (decision 256); elsewhere a placeholder.
+ */
 export function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
+  const debug = useDebugMode();
+  const [photo, setPhoto] = useState<{ key: string; url: string } | null>(null);
+  const key = `${place.at}-${place.facing}`;
+  useEffect(() => {
+    if (!debug) return;
+    let alive = true;
+    void walkPhotoUrl(place.at, place.facing).then((url) => {
+      if (alive && url) setPhoto({ key, url });
+    });
+    // The other three ways from here, so a turn shows at once.
+    for (const d of DIRS)
+      if (d !== place.facing)
+        void walkPhotoUrl(place.at, d).then((url) => {
+          if (url) new Image().src = url;
+        });
+    return () => {
+      alive = false;
+    };
+  }, [debug, place.at, place.facing, key]);
+  const url = debug && photo?.key === key ? photo.url : null;
   return (
     <figure className="walk-photo">
       <div
-        className="walk-photo-frame"
+        className={url ? 'walk-photo-frame has-photo' : 'walk-photo-frame'}
         role="img"
         aria-label={`Photo of ${place.at}, facing ${DIR_NAMES[place.facing]}`}
       >
-        <span className="body-small">
+        {url ? <img className="walk-photo-img" src={url} alt="" /> : null}
+        <span className="body-small walk-photo-label">
           Photo {place.at} · facing {DIR_NAMES[place.facing]}
         </span>
         {scene ? (
@@ -51,8 +80,10 @@ const ARROW: Readonly<Record<Place['facing'], string>> = { N: '▲', E: '▶', S
 /** The square from above: the stops, where people sit, and where the learner is. */
 export function MiniMap({ place }: { place: Place }) {
   const at = (c: (typeof CHECKPOINTS)[number]) => {
+    // Four steps west to east (the north road has five stops since decision 256), three south
+    // to north.
     const [x, y] = POSITION[c];
-    return { cx: 14 + x * 34, cy: 116 - y * 34 };
+    return { cx: 14 + x * 25.5, cy: 116 - y * 34 };
   };
   return (
     <svg
@@ -63,7 +94,13 @@ export function MiniMap({ place }: { place: Place }) {
     >
       <rect x="14" y="14" width="102" height="102" className="walk-map-road" />
       {/* The house, on the north side of S1 (decision 236). */}
-      <text x={14 + 2 * 34} y={104} textAnchor="middle" fontSize="12" aria-hidden="true">
+      <text
+        x={14 + POSITION.S1[0] * 25.5}
+        y={104}
+        textAnchor="middle"
+        fontSize="12"
+        aria-hidden="true"
+      >
         🏠
       </text>
       {CHECKPOINTS.map((c) => {

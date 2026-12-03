@@ -37,6 +37,17 @@ describe('the walk round the square', () => {
     }
     expect(seen).toEqual([...CHECKPOINTS, 'S1']);
   });
+  it('puts N3 between N2 and NE, with no E1, and every road goes both ways (decision 256)', () => {
+    expect(CHECKPOINTS).not.toContain('E1');
+    expect(forward({ at: 'N2', facing: 'E' })?.at).toBe('N3');
+    expect(forward({ at: 'N3', facing: 'E' })?.at).toBe('NE');
+    expect(forward({ at: 'NE', facing: 'S' })?.at).toBe('E2');
+    for (const c of CHECKPOINTS)
+      for (const d of DIRS) {
+        const next = forward({ at: c, facing: d });
+        if (next) expect(forward(turnAround(next))?.at, `${c} ${d}`).toBe(c);
+      }
+  });
   it('has no road off the square', () => {
     expect(forward({ at: 'S1', facing: 'N' })).toBeNull();
     expect(forward({ at: 'S1', facing: 'S' })).toBeNull();

@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.45.0',
+    date: '2026-12-03',
+    changes: [
+      'Nyamirambo Walk: the stop E1 is gone, and N3 is new, between N2 and NE; Nsengiyumva now sits there.',
+      'Nyamirambo Walk, for admins in debug mode: the real photos of each stop, one for each direction.',
+    ],
+  },
+  {
     version: '0.44.0',
     date: '2026-12-02',
     changes: [

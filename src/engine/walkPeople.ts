@@ -42,8 +42,8 @@ export const PEOPLE: Readonly<Partial<Record<Checkpoint, Person>>> = {
   NW: p('Hakizimana', 'Gitega', 'umwarimu', true, 2, 0.9, 9, 115),
   N1: p('Issa', 'Biryogo', 'umucuruzi', true, 4, 0.1, 5, 150),
   N2: p('Bizimana', 'Rwezamenyo', 'umwubatsi', true, 1, 0.6, 8, 125),
+  N3: p('Nsengiyumva', 'Nyamirambo', null, true, 6, 1, 10, 105),
   NE: p('Ndayisaba', 'Kivugiza', 'umukanishi', false, 0, 0.4, 6, 135),
-  E1: p('Nsengiyumva', 'Nyamirambo', null, true, 6, 1, 10, 105),
   E2: p('Abdul', 'Biryogo', 'umushoferi', true, 2, 0, 7, 145),
   SE: p('Mutabazi', 'Nyamirambo', 'umuhinzi', false, 0, 0.8, 9, 120),
 };

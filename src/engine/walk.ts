@@ -4,17 +4,17 @@
 // React, no storage, no clock.
 //
 // The square, north up. Twelve checkpoints, clockwise from S1: S1, S2, SW, W1, W2, NW, N1, N2,
-// NE, E1, E2, SE. They sit on a grid, so walking is a step to the next checkpoint in the
-// direction faced, if there is one:
+// N3, NE, E2, SE (learner feedback of 3 December, decision 256: E1 gone, N3 added between N2
+// and NE). Each has the checkpoint down the road in each direction, if there is one:
 //
-//   NW(0,3) — N1(1,3) — N2(2,3) — NE(3,3)
-//     |                             |
-//   W2(0,2)                       E1(3,2)
-//     |                             |
-//   W1(0,1)                       E2(3,1)
-//     |                             |
-//   SW(0,0) — S2(1,0) — S1(2,0) — SE(3,0)
-
+//   NW — N1 — N2 — N3 — NE
+//    |                   |
+//   W2                   |
+//    |                  E2
+//   W1                   |
+//    |                   |
+//   SW ——— S2 ——— S1 ——— SE
+//
 export type Dir = 'N' | 'E' | 'S' | 'W';
 export const DIRS: readonly Dir[] = ['N', 'E', 'S', 'W'];
 export const DIR_NAMES: Readonly<Record<Dir, string>> = {
@@ -22,12 +22,6 @@ export const DIR_NAMES: Readonly<Record<Dir, string>> = {
   E: 'east',
   S: 'south',
   W: 'west',
-};
-const STEP: Readonly<Record<Dir, [number, number]>> = {
-  N: [0, 1],
-  E: [1, 0],
-  S: [0, -1],
-  W: [-1, 0],
 };
 
 export const CHECKPOINTS = [
@@ -39,26 +33,43 @@ export const CHECKPOINTS = [
   'NW',
   'N1',
   'N2',
+  'N3',
   'NE',
-  'E1',
   'E2',
   'SE',
 ] as const;
 export type Checkpoint = (typeof CHECKPOINTS)[number];
 
+/** Where each checkpoint is drawn on the map: x from west to east, y from south to north. */
 export const POSITION: Readonly<Record<Checkpoint, [number, number]>> = {
-  S1: [2, 0],
-  S2: [1, 0],
+  S1: [8 / 3, 0],
+  S2: [4 / 3, 0],
   SW: [0, 0],
   W1: [0, 1],
   W2: [0, 2],
   NW: [0, 3],
   N1: [1, 3],
   N2: [2, 3],
-  NE: [3, 3],
-  E1: [3, 2],
-  E2: [3, 1],
-  SE: [3, 0],
+  N3: [3, 3],
+  NE: [4, 3],
+  E2: [4, 1.5],
+  SE: [4, 0],
+};
+
+/** The checkpoint down the road in each direction; none where no road leads. */
+export const ROADS: Readonly<Record<Checkpoint, Partial<Record<Dir, Checkpoint>>>> = {
+  S1: { W: 'S2', E: 'SE' },
+  S2: { W: 'SW', E: 'S1' },
+  SW: { N: 'W1', E: 'S2' },
+  W1: { S: 'SW', N: 'W2' },
+  W2: { S: 'W1', N: 'NW' },
+  NW: { S: 'W2', E: 'N1' },
+  N1: { W: 'NW', E: 'N2' },
+  N2: { W: 'N1', E: 'N3' },
+  N3: { W: 'N2', E: 'NE' },
+  NE: { W: 'N3', S: 'E2' },
+  E2: { N: 'NE', S: 'SE' },
+  SE: { N: 'E2', W: 'S1' },
 };
 
 /** Walking from one checkpoint to the next takes this long, in the walk's time. */
@@ -82,9 +93,7 @@ export const WALK_MS = 10_000;
 
 /** The checkpoint ahead, if a road leads that way. */
 export function ahead(p: Place): Checkpoint | null {
-  const [x, y] = POSITION[p.at];
-  const [dx, dy] = STEP[p.facing];
-  return CHECKPOINTS.find((c) => POSITION[c][0] === x + dx && POSITION[c][1] === y + dy) ?? null;
+  return ROADS[p.at]?.[p.facing] ?? null;
 }
 
 export const forward = (p: Place): Place | null => {
@@ -124,8 +133,8 @@ export const SCENES: readonly Scene[] = [
   { at: 'NW', people: 1, muslim: false, side: 'N' },
   { at: 'N1', people: 2, muslim: true, side: 'N' },
   { at: 'N2', people: 1, muslim: false, side: 'S' },
+  { at: 'N3', people: 1, muslim: false, side: 'N' },
   { at: 'NE', people: 2, muslim: false, side: 'E' },
-  { at: 'E1', people: 1, muslim: false, side: 'E' },
   { at: 'E2', people: 2, muslim: true, side: 'W' },
   { at: 'SE', people: 1, muslim: false, side: 'S' },
 ];
