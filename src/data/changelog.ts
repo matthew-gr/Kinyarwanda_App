@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.48.0',
+    date: '2026-12-03',
+    changes: [
+      'Nyamirambo Walk, for admins: the photos show only in debug mode again, in every direction, and the photo’s frame says why when one is missing.',
+    ],
+  },
+  {
     version: '0.47.0',
     date: '2026-12-03',
     changes: [

@@ -15,28 +15,32 @@ import {
 } from '../engine/walk';
 
 /**
- * The photo of this stop in this direction, on an admin's device, whether or not someone sits
- * there and before the people are drawn in (decisions 256 and 258); elsewhere a placeholder.
+ * The photo of this stop in this direction, in debug mode on an admin's device, whether or not
+ * someone sits there (decisions 256 and 259); elsewhere a placeholder. In debug mode the frame
+ * says why a photo is missing.
  */
 export function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
-  const [photo, setPhoto] = useState<{ key: string; url: string } | null>(null);
+  const debug = useDebugMode();
   const key = `${place.at}-${place.facing}`;
+  const [photo, setPhoto] = useState<{ key: string; url?: string; problem?: string } | null>(null);
   useEffect(() => {
+    if (!debug) return;
     let alive = true;
-    void walkPhotoUrl(place.at, place.facing).then((url) => {
-      if (alive && url) setPhoto({ key, url });
+    void walkPhotoUrl(place.at, place.facing).then((l) => {
+      if (alive) setPhoto('url' in l ? { key, url: l.url } : { key, problem: l.error });
     });
     // The other three ways from here, so a turn shows at once.
     for (const d of DIRS)
       if (d !== place.facing)
-        void walkPhotoUrl(place.at, d).then((url) => {
-          if (url) new Image().src = url;
+        void walkPhotoUrl(place.at, d).then((l) => {
+          if ('url' in l) new Image().src = l.url;
         });
     return () => {
       alive = false;
     };
-  }, [place.at, place.facing, key]);
-  const url = photo?.key === key ? photo.url : null;
+  }, [debug, place.at, place.facing, key]);
+  const shown = debug && photo?.key === key ? photo : null;
+  const url = shown?.url ?? null;
   return (
     <figure className="walk-photo">
       <div
@@ -44,9 +48,17 @@ export function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
         role="img"
         aria-label={`Photo of ${place.at}, facing ${DIR_NAMES[place.facing]}`}
       >
-        {url ? <img className="walk-photo-img" src={url} alt="" /> : null}
+        {url ? (
+          <img
+            className="walk-photo-img"
+            src={url}
+            alt=""
+            onError={() => setPhoto({ key, problem: 'the picture did not load' })}
+          />
+        ) : null}
         <span className="body-small walk-photo-label">
           Photo {place.at} · facing {DIR_NAMES[place.facing]}
+          {shown?.problem ? ` · no photo: ${shown.problem}` : debug && !shown ? ' · loading…' : ''}
         </span>
         {scene ? (
           <span className="walk-people" aria-hidden="true">
@@ -87,8 +99,8 @@ export function StreetSound({ at }: { at: Place['at'] }) {
   useEffect(() => {
     if (!debug || !name) return;
     let alive = true;
-    void walkSoundUrl(at).then((url) => {
-      if (alive && url) setSrc((s) => (s?.name === name ? s : { name, url }));
+    void walkSoundUrl(at).then((l) => {
+      if (alive && 'url' in l) setSrc((s) => (s?.name === name ? s : { name, url: l.url }));
     });
     return () => {
       alive = false;

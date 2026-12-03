@@ -155,7 +155,7 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await expect(rules).not.toContainText('Ndashaka amaz');
 });
 
-test('The walk’s photos and sounds are asked for only on an admin’s device (decisions 256 to 258)', async ({
+test('The walk’s photos and sounds are asked for only in debug mode on an admin’s device (decisions 256 to 259)', async ({
   page,
 }) => {
   const asked: string[] = [];
@@ -171,6 +171,85 @@ test('The walk’s photos and sounds are asked for only on an admin’s device (
   await expect(page.getByRole('img', { name: 'Photo of S1, facing south' })).toBeVisible();
   await expect(page.locator('.walk-photo-img')).toHaveCount(0);
   await expect(page.locator('audio.walk-sound')).toHaveCount(0);
+  // In debug mode the frame says why (decision 259).
+  await expect(page.locator('.walk-photo-label')).toContainText(
+    'no photo: not signed in as an admin on this device',
+  );
   await page.waitForTimeout(500);
   expect(asked).toEqual([]);
+});
+
+test('In debug mode on an admin’s device, every direction has its photo, someone there or not (decision 259)', async ({
+  page,
+}) => {
+  // A stand-in admin session: the server's answers are given here.
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', exp, role: 'authenticated' })}.x`;
+  const session = {
+    access_token: jwt,
+    refresh_token: 'r',
+    expires_at: exp,
+    expires_in: 3600,
+    token_type: 'bearer',
+    user: {
+      id: 'u1',
+      aud: 'authenticated',
+      role: 'authenticated',
+      app_metadata: {},
+      user_metadata: {},
+    },
+  };
+  await page.addInitScript((s) => {
+    localStorage.setItem('sb-ujrfelmkvqckurpkqyre-auth-token', JSON.stringify(s));
+  }, session);
+  const signed: string[] = [];
+  await page.route('**/rest/v1/admins**', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: '[{"user_id":"u1"}]' }),
+  );
+  await page.route('**/storage/v1/object/sign/**', (r) => {
+    const url = r.request().url();
+    if (url.includes('token=t'))
+      return r.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>',
+      });
+    const name = url.split('/').pop()!;
+    signed.push(name);
+    return r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ signedURL: `/object/sign/walk-photos/${name}?token=t` }),
+    });
+  });
+
+  // Debug mode off: no photo asked for.
+  await page.goto('/walk');
+  await page.getByLabel('When do you go out today?').fill('09:00');
+  await page.getByRole('button', { name: 'Go out' }).click();
+  await expect(page.getByText('S1, facing south', { exact: true })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(signed).toEqual([]);
+
+  // On: each way at S1 and at S2, where the seller and Habimana sit on one side only.
+  await page.evaluate(() => localStorage.setItem('kinyarwanda.debug', '1'));
+  await page.reload();
+  await page.getByLabel('When do you go out today?').fill('09:00');
+  await page.getByRole('button', { name: 'Go out' }).click();
+  for (const at of ['S1', 'S2']) {
+    for (const facing of ['west', 'north', 'east', 'south']) {
+      if (!(await page.getByText(`${at}, facing ${facing}`, { exact: true }).isVisible()))
+        await page.getByRole('button', { name: 'Turn right' }).click();
+      await expect(page.getByText(`${at}, facing ${facing}`, { exact: true })).toBeVisible();
+      await expect(page.locator('.walk-photo-img')).toHaveAttribute(
+        'src',
+        new RegExp(`/walk-photos/${at}-${facing[0]!.toUpperCase()}\\.jpg`),
+      );
+    }
+    if (at === 'S1') {
+      await page.getByRole('button', { name: 'Turn right' }).click();
+      await page.getByRole('button', { name: 'Walk on to S2' }).click();
+    }
+  }
 });
