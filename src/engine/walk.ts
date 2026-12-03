@@ -88,9 +88,6 @@ export const START: Place = { at: 'S1', facing: 'S' };
 export const HOME: Place = { at: 'S1', facing: 'N' };
 export const atHome = (p: Place) => p.at === HOME.at && p.facing === HOME.facing;
 
-/** Walking from one stop to the next takes this long in real time, the clock running fast. */
-export const WALK_MS = 10_000;
-
 /** The checkpoint ahead, if a road leads that way. */
 export function ahead(p: Place): Checkpoint | null {
   return ROADS[p.at]?.[p.facing] ?? null;

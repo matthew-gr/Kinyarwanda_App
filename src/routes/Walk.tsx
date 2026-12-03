@@ -20,7 +20,6 @@ import {
   greetingAt,
   atHome,
   HOME,
-  WALK_MS,
   MINUTES_PER_STEP,
   parseClock,
   periodAt,
@@ -342,26 +341,19 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
   const [tally, setTally] = useState<Tally>(EMPTY);
   /** When their patience runs out and they go on, epoch ms; null while not waiting. */
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
-  /** On the way to the next stop: where to, and since when, epoch ms. */
-  const [transit, setTransit] = useState<{ to: Place; since: number } | null>(null);
-
   // The walk's clock runs in real time.
   useEffect(() => {
-    // Faster while walking, so the clock is seen running on (decision 236).
-    const t = setInterval(() => setNow(Date.now()), transit ? 100 : 1000);
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [transit]);
+  }, []);
   // The tick can be up to a second older than the clock's last start; never read before it.
   const real = Math.max(now, clock.since ?? 0);
-  // On the way, the clock runs the stretch's 3 minutes in WALK_MS.
-  const minutes =
-    clockAt(clock, real) +
-    (transit ? MINUTES_PER_STEP * Math.min(1, (real - transit.since) / WALK_MS) : 0);
+  const minutes = clockAt(clock, real);
   const period = periodAt(minutes);
   const scene = sceneAt(place.at);
   const facingThem = talk !== null && scene !== null && sideOf(place, scene) === 'ahead';
   const next = ahead(place);
-  const busy = asking !== null || transit !== null;
+  const busy = asking !== null;
 
   /** They say a line, word by word at their pace; their patience counts from its end. */
   const themSay = (t: Talk, text: string): Talk => {
@@ -375,7 +367,10 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
   });
   const talked = (at: Checkpoint) => setTally((x) => ({ ...x, talks: add(x.talks, at) }));
 
-  /** Walking on takes WALK_MS (decision 236); the stop is reached at its end. */
+  /**
+   * Walking on reaches the next stop at once (learner feedback of 3 December, decision 258); the
+   * walk's clock still moves on the stretch's minutes.
+   */
   const walkOn = () => {
     const to = forward(place);
     if (!to || busy) return;
@@ -383,20 +378,10 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
     setPanel(null);
     setWaitUntil(null);
     setTalk(null);
-    setTransit({ to, since: Date.now() });
+    arrive(to);
   };
-  useEffect(() => {
-    if (!transit) return;
-    const t = setTimeout(
-      () => arrive(transit.to),
-      Math.max(0, transit.since + WALK_MS - Date.now()),
-    );
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transit]);
 
   const arrive = (to: Place) => {
-    setTransit(null);
     setPlace(to);
     const at = addMinutes(clock, MINUTES_PER_STEP);
     setClock(at);
@@ -586,14 +571,12 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
           🕐 {clockText(minutes)}
         </span>
         <span className="body-small">
-          {transit
-            ? `On the way to ${transit.to.at}…`
-            : `${place.at}, facing ${DIR_NAMES[place.facing]}`}
+          {`${place.at}, facing ${DIR_NAMES[place.facing]}`}
           {clock.since === null ? ' · clock stopped' : ''}
         </span>
       </div>
       <Photo place={place} scene={scene && sideOf(place, scene) === 'ahead' ? scene : null} />
-      <StreetSound at={transit ? transit.to.at : place.at} />
+      <StreetSound at={place.at} />
       <div className="walk-controls" role="group" aria-label="Walk">
         <button
           type="button"

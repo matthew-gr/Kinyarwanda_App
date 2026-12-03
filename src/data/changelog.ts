@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.47.0',
+    date: '2026-12-03',
+    changes: [
+      'Nyamirambo Walk: walking on reaches the next stop at once; the clock still moves on three minutes.',
+      'Nyamirambo Walk, for admins: the photos show all the time, not only in debug mode.',
+    ],
+  },
+  {
     version: '0.46.0',
     date: '2026-12-03',
     changes: [

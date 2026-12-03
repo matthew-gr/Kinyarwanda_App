@@ -1,7 +1,7 @@
 // The Nyamirambo walk's photos (decision 256), one for each direction at each checkpoint, and
 // its street sounds (decision 257), one for each stretch of the square: in private buckets only
-// admins can read. Asked for only in debug mode on an admin's device; the links last an hour and
-// the browser keeps what it fetched.
+// admins can read, so only an admin's device fetches them; the sounds only in debug mode
+// (decision 258). The links last an hour and the browser keeps what it fetched.
 
 import type { Checkpoint, Dir } from '../engine/walk';
 import { isAdmin } from './admin';

@@ -45,12 +45,8 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
 
   // On to S2, three minutes later: Habimana, on the left, greets for the afternoon.
   await page.getByRole('button', { name: 'Walk on to S2' }).click();
-  // Ten seconds on the way, the clock running fast.
-  await expect(page.getByText('On the way to S2…')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Turn left' })).toBeDisabled();
-  await page.clock.fastForward(5_000);
-  await expect(page.getByLabel(/^Walk time 15:0[12]$/)).toBeVisible();
-  await page.clock.fastForward(5_500);
+  // There at once, the clock three minutes on (decision 258).
+  await expect(page.getByText('S2, facing west', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Walk time 15:03')).toBeVisible();
   await expect(talk).toContainText('Mwiriwe.');
   await expect(page.getByText('A man sits on your left.')).toBeVisible();
@@ -118,15 +114,12 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   // Walking on ends the conversation; two men greet at the corner.
   await page.getByRole('button', { name: 'Turn right' }).click();
   await page.getByRole('button', { name: 'Walk on to SW' }).click();
-  await page.clock.fastForward(10_500);
   await expect(page.getByText('Two men sit in front of you.')).toBeVisible();
   await expect(talk).not.toContainText('Amazi ari hano.');
   // Home again: back to S1, and in through the door on the north side.
   await page.getByRole('button', { name: 'Turn around' }).click();
   await page.getByRole('button', { name: 'Walk on to S2' }).click();
-  await page.clock.fastForward(10_500);
   await page.getByRole('button', { name: 'Walk on to S1' }).click();
-  await page.clock.fastForward(10_500);
   await expect(page.getByRole('button', { name: '🏠 Go into the house' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Turn left' }).click();
   await page.getByRole('button', { name: '🏠 Go into the house' }).click();
@@ -162,7 +155,7 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await expect(rules).not.toContainText('Ndashaka amaz');
 });
 
-test('The walk’s photos and sounds are asked for only on an admin’s device, in debug mode (decisions 256, 257)', async ({
+test('The walk’s photos and sounds are asked for only on an admin’s device (decisions 256 to 258)', async ({
   page,
 }) => {
   const asked: string[] = [];

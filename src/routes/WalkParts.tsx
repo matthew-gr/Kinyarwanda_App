@@ -15,15 +15,13 @@ import {
 } from '../engine/walk';
 
 /**
- * The photo of this stop in this direction. The photos are shown only in debug mode on an
- * admin's device until the people are drawn into them (decision 256); elsewhere a placeholder.
+ * The photo of this stop in this direction, on an admin's device, whether or not someone sits
+ * there and before the people are drawn in (decisions 256 and 258); elsewhere a placeholder.
  */
 export function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
-  const debug = useDebugMode();
   const [photo, setPhoto] = useState<{ key: string; url: string } | null>(null);
   const key = `${place.at}-${place.facing}`;
   useEffect(() => {
-    if (!debug) return;
     let alive = true;
     void walkPhotoUrl(place.at, place.facing).then((url) => {
       if (alive && url) setPhoto({ key, url });
@@ -37,8 +35,8 @@ export function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
     return () => {
       alive = false;
     };
-  }, [debug, place.at, place.facing, key]);
-  const url = debug && photo?.key === key ? photo.url : null;
+  }, [place.at, place.facing, key]);
+  const url = photo?.key === key ? photo.url : null;
   return (
     <figure className="walk-photo">
       <div
