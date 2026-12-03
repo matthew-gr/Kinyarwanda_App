@@ -1,7 +1,7 @@
 // Parts of the Nyamirambo walk's screen (decision 231): the photo of a view and the map.
 
 import { useEffect, useState } from 'react';
-import { walkPhotoUrl } from '../data/walkPhotos';
+import { walkPhotoUrl, walkSoundName, walkSoundUrl } from '../data/walkPhotos';
 import { useDebugMode } from './useDebugMode';
 
 import {
@@ -72,6 +72,43 @@ export function Photo({ place, scene }: { place: Place; scene: Scene | null }) {
         </details>
       ) : null}
     </figure>
+  );
+}
+
+/** How loud the street plays behind the walk: quiet enough to read and think. */
+const STREET_VOLUME = 0.35;
+
+/**
+ * The street around the learner (decision 257): the recording of this stretch of the square,
+ * looped, in debug mode on an admin's device. A new stretch changes it; the same one plays on.
+ */
+export function StreetSound({ at }: { at: Place['at'] }) {
+  const debug = useDebugMode();
+  const name = walkSoundName(at);
+  const [src, setSrc] = useState<{ name: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!debug || !name) return;
+    let alive = true;
+    void walkSoundUrl(at).then((url) => {
+      if (alive && url) setSrc((s) => (s?.name === name ? s : { name, url }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [debug, name, at]);
+  if (!debug || !src || src.name !== name) return null;
+  return (
+    <audio
+      key={src.name}
+      className="walk-sound"
+      src={src.url}
+      autoPlay
+      loop
+      ref={(el) => {
+        if (el) el.volume = STREET_VOLUME;
+      }}
+      aria-label={`Street sound near ${src.name.replaceAll('_', ', ')}`}
+    />
   );
 }
 

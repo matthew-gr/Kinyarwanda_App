@@ -53,7 +53,7 @@ import {
   type Person,
 } from '../engine/walkPeople';
 import { ideasFor } from '../engine/walkHelp';
-import { MiniMap, Photo } from './WalkParts';
+import { MiniMap, Photo, StreetSound } from './WalkParts';
 import { RuleList } from './WalkRules';
 import { isTyping } from './typing';
 
@@ -593,6 +593,7 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
         </span>
       </div>
       <Photo place={place} scene={scene && sideOf(place, scene) === 'ahead' ? scene : null} />
+      <StreetSound at={transit ? transit.to.at : place.at} />
       <div className="walk-controls" role="group" aria-label="Walk">
         <button
           type="button"

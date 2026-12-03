@@ -162,12 +162,12 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await expect(rules).not.toContainText('Ndashaka amaz');
 });
 
-test('The walk’s photos are asked for only on an admin’s device, in debug mode (decision 256)', async ({
+test('The walk’s photos and sounds are asked for only on an admin’s device, in debug mode (decisions 256, 257)', async ({
   page,
 }) => {
   const asked: string[] = [];
   page.on('request', (r) => {
-    if (r.url().includes('walk-photos')) asked.push(r.url());
+    if (/walk-(photos|sounds)/.test(r.url())) asked.push(r.url());
   });
   await page.addInitScript(() => localStorage.setItem('kinyarwanda.debug', '1'));
   await page.goto('/walk');
@@ -177,6 +177,7 @@ test('The walk’s photos are asked for only on an admin’s device, in debug mo
   // Not signed in as an admin: the placeholder, and no photo asked for.
   await expect(page.getByRole('img', { name: 'Photo of S1, facing south' })).toBeVisible();
   await expect(page.locator('.walk-photo-img')).toHaveCount(0);
+  await expect(page.locator('audio.walk-sound')).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(asked).toEqual([]);
 });
