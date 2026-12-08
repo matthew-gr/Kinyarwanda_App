@@ -115,6 +115,30 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await page.getByRole('textbox', { name: 'Line 2 in English' }).fill('the dog is asleep');
   await page.getByRole('textbox', { name: 'Line 2 in English' }).press('Enter');
   await expect(page.getByRole('button', { name: /^↻ Practise/ })).toHaveCount(0);
+  // Two runs on today's wall, coloured by the share right the first time (decision 267): half,
+  // then all of it once line 2 was typed again.
+  const wall = await page.evaluate(
+    () =>
+      (
+        JSON.parse(localStorage.getItem('kinyarwanda.wall') ?? '{}') as {
+          blocks?: { kind: string; done: number; known: number }[];
+        }
+      ).blocks ?? [],
+  );
+  expect(wall.filter((b) => b.kind === 'story').map((b) => [b.known, b.done])).toEqual([
+    [2, 4],
+    [4, 4],
+  ]);
+  // The story's records: the best share, and the time to all right at once.
+  const records = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('kinyarwanda.storyRecords') ?? '{}') as Record<
+        string,
+        { bestShare: number; bestMs: number | null }
+      >,
+  );
+  expect(records[STORY_ID]!.bestShare).toBe(1);
+  expect(records[STORY_ID]!.bestMs).toBeGreaterThan(0);
   // And the whole story can be typed again.
   await page.getByRole('button', { name: '⌨️ Type it again' }).click();
   await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeVisible();

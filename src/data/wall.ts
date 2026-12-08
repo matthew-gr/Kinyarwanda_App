@@ -8,7 +8,8 @@ import type { AnswerResult } from '../engine/learn';
 export const LEARN_BATCH = 20;
 
 export interface WallBlock {
-  kind: 'review' | 'learn';
+  /** A Review round, a Learn batch, or a story typed (decision 267). */
+  kind: 'review' | 'learn' | 'story';
   done: number;
   known: number;
   /** Missed words in the form they were shown. */
@@ -62,6 +63,15 @@ export const wallToday = (now: number): WallBlock[] => load(now).blocks;
 
 /** How far into the Learn batch under way. */
 export const learnBatchDone = (now: number): number => load(now).learn.done;
+
+/**
+ * A story typed to the end (decision 267): `done` its lines' Kinyarwanda and English, `known`
+ * those right letter for letter at the first try, `missed` the lines that weren't.
+ */
+export function addStoryBlock(block: Omit<WallBlock, 'kind'>, now: number): void {
+  const state = load(now);
+  save({ ...state, blocks: [...state.blocks, { kind: 'story', ...block }] });
+}
 
 export function addReviewRound(block: Omit<WallBlock, 'kind'>, now: number): void {
   const state = load(now);

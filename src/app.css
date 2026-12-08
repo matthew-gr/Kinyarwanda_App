@@ -2766,3 +2766,9 @@ textarea.field-input {
   text-decoration: underline wavy #d64545;
   text-underline-offset: 4px;
 }
+
+/* A story's personal records in the list (decision 267). */
+.story-row-record {
+  display: block;
+  color: var(--text-secondary);
+}

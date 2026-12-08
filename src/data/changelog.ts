@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.55.0',
+    date: '2026-12-08',
+    changes: [
+      'Each story you type to the end adds a block to today’s wall, coloured like a Review round by the share of lines (Kinyarwanda and English) right the first time.',
+      'Stories show your records for each story you have typed: the best share right the first time, and the fastest time to get every line right at once.',
+    ],
+  },
+  {
     version: '0.54.0',
     date: '2026-12-08',
     changes: [

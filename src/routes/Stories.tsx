@@ -50,7 +50,10 @@ import { useAdmin } from './admin/useAdmin';
 import { DictationField, DictationResult } from './StoryDictation';
 import {
   dictationDone,
+  finishTyping,
   freshDictation,
+  startTypingClock,
+  storyRecord,
   hasAudio,
   loadDictation,
   saveDictation,
@@ -311,11 +314,32 @@ function StoryList({ stories, now }: { stories: StoryRow[]; now: number }) {
             <span className="body-small story-row-meta">
               {s.title_en} · {readingLine(s, now)}
             </span>
+            <RecordLine storyId={s.id} />
           </button>
         </li>
       ))}
     </ul>
   );
+}
+
+/** A story's personal records from typing it (decision 267), when it has been typed. */
+function RecordLine({ storyId }: { storyId: string }) {
+  const r = storyRecord(storyId);
+  if (!r) return null;
+  return (
+    <span className="body-small story-row-record">
+      🏆 Best: {Math.round(r.bestShare * 100)}% right the first time
+      {r.bestMs !== null ? ` · all right in ${minutesText(r.bestMs)}` : ''}
+    </span>
+  );
+}
+
+/** "45 s", "3 min", "1 h 5 min". */
+function minutesText(ms: number): string {
+  const s = Math.max(1, Math.round(ms / 1000));
+  if (s < 60) return `${s} s`;
+  const m = Math.round(s / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
 /** Where the line-by-line English choice is kept. */
@@ -593,8 +617,12 @@ export function StoryReader() {
     const next = dict.map((l, j) => (j === i ? { ...l, [side]: part } : l));
     setDict(next);
     saveDictation(story.id, next);
-    // The last line done: its English stays in view, as it was while typing.
-    if (dictationDone(next)) setEnglish(true);
+    // The last line done: its English stays in view, as it was while typing; the run goes on
+    // today's wall and counts for the story's records (decision 267).
+    if (dictationDone(next) && !dictationDone(dict)) {
+      setEnglish(true);
+      finishTyping(story, next, Date.now());
+    }
   };
   const typing = !dictationDone(dict);
   /** Lines typed, but not every letter right the first time (decision 264). */
@@ -746,6 +774,7 @@ export function StoryReader() {
                 const fresh = freshDictation(story);
                 setDict(fresh);
                 saveDictation(story.id, fresh);
+                startTypingClock(story.id, Date.now());
               }}
             >
               {dict ? '⌨️ Type it again' : '⌨️ Type it: what you hear, then in English'}

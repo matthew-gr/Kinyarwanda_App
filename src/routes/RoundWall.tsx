@@ -57,16 +57,22 @@ export function RoundWall({
   const [hover, setHover] = useState<Shown | null>(null);
   // Numbered within their kind: Round 3, Learn batch 2.
   const names = (() => {
-    const seen = { review: 0, learn: 0 };
+    const seen = { review: 0, learn: 0, story: 0 };
     return blocks.map((b) =>
-      b.kind === 'learn' ? `Learn batch ${++seen.learn}` : `Round ${++seen.review}`,
+      b.kind === 'learn'
+        ? `Learn batch ${++seen.learn}`
+        : b.kind === 'story'
+          ? `Story ${++seen.story}`
+          : `Round ${++seen.review}`,
     );
   })();
   const pct = (b: WallBlock) => (b.done ? Math.round((100 * b.known) / b.done) : 0);
   const say = (b: WallBlock, i: number) =>
     b.kind === 'learn'
       ? `${names[i]}: ${b.known} of ${b.done} right`
-      : `${names[i]}: ${pct(b)}% known`;
+      : b.kind === 'story'
+        ? `${names[i]}: ${pct(b)}% right the first time`
+        : `${names[i]}: ${pct(b)}% known`;
   const sayPredicted = (kind: 'soon' | 'later') =>
     kind === 'soon'
       ? `About ${rounds(forecast?.soon ?? 0)} for what is due now`
@@ -139,7 +145,7 @@ export function RoundWall({
       {shownBlock && current && 'block' in current ? (
         <div className="round-wall-detail body-small" aria-live="polite">
           <p className="body-small-bold">
-            {shownBlock.kind === 'learn'
+            {shownBlock.kind !== 'review'
               ? say(shownBlock, current.block)
               : `${names[current.block]}: ${pct(shownBlock)}% known (${shownBlock.known} of ${shownBlock.done})`}
           </p>
@@ -152,7 +158,11 @@ export function RoundWall({
               ))}
             </ul>
           ) : (
-            <p className="body-small">No words missed.</p>
+            <p className="body-small">
+              {shownBlock.kind === 'story'
+                ? 'Every line right the first time.'
+                : 'No words missed.'}
+            </p>
           )}
           {shownBlock.kind === 'review' &&
           shownBlock.done >= 20 &&

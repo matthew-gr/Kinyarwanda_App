@@ -156,9 +156,19 @@ test('Stories open at 100 words; a story reads, explains words, asks questions a
   await expect(page.getByText(/Sign in on Profile to get stories/)).toBeVisible();
 
   await putStory(page, word);
+  // A story typed before shows its records (decision 267).
+  await page.evaluate(
+    (id) =>
+      localStorage.setItem(
+        'kinyarwanda.storyRecords',
+        JSON.stringify({ [id]: { bestShare: 0.75, bestMs: 185_000 } }),
+      ),
+    STORY_ID,
+  );
   await page.reload();
   const row = page.getByRole('button', { name: /Umwana n’imbwa/ });
   await expect(row).toContainText('New');
+  await expect(row).toContainText('🏆 Best: 75% right the first time · all right in 3 min');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/stories-list.png` });
   // The seed course has exactly 100 words, so one comes back out to show Add to Learn.
   await unlearn(page, word.id);
