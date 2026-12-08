@@ -481,3 +481,12 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:3b111e9a-6077-492f-a54c-8850e70b56bd -->
 
 > Story: Before the Kinyarwanda text, English text, and English audio unlock, let the learner type what he hears (in Kinyarwanda). Line by line: Every correct word gets locked so that the learner only needs to re-enter the remaining words. After three unsuccessful attempts, the correct Kinyarwanda sentence shows up. Then, the learner enters the English translation, line by line. Again, he has three attempts and every correct English words gets locked. The learner does not have to type the lines in the stories order and may also translate a line to English before the other lines have been transcribed in Kinyarwanda, as long as the translated line has been transcribed.
+
+### 2026-12-08 07:37 UTC · Stories · 0.49.0+373cb4e
+<!-- feedback:2ec7e786-71a1-4238-b1d5-359695649448 -->
+
+> Auto scroll when listening to a story.
+>
+> Move split mark left/right with button by 0.01s.
+>
+> Enable audio speed 0.65x.
