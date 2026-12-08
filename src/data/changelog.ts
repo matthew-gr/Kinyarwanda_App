@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.51.0',
+    date: '2026-12-08',
+    changes: [
+      'Fix recordings (for admins): cutting a word from the clips beside it, or from the whole batch, suggests where its sound really starts and ends, so what was cut off comes back; play it, then save. “Suggest a cut” does the same from any cut.',
+    ],
+  },
+  {
     version: '0.50.0',
     date: '2026-12-08',
     changes: [

@@ -116,8 +116,11 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/audio-editor.png` });
   // Joined with the clips beside it, the word's own part marked, to take back what was cut off.
   await editor.getByRole('button', { name: 'With the clips beside it' }).click();
-  await expect(editor.getByText('Keeps 3.00 s of 9.00 s.')).toBeVisible();
-  await expect(editor.getByText(/^Start 3\.00 s$/)).toBeVisible();
+  // With a cut suggested from where the word's sound starts and ends, 60 ms either side
+  // (decision 262): the tone runs 4 to 5 s of the joined 9 s.
+  await expect(editor.getByText(/^Keeps 1\.1\d s of 9\.00 s\.$/)).toBeVisible();
+  await expect(editor.getByText(/^Start 3\.9\d s$/)).toBeVisible();
+  await expect(page.getByText(/A cut is suggested/)).toBeVisible();
   await editor.getByRole('button', { name: 'This clip' }).click();
   await expect(editor.getByText('Keeps 3.00 s of 3.00 s.')).toBeVisible();
   // The number drills' recordings are there too (decision 229).

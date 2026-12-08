@@ -25,6 +25,7 @@ import {
   type Recording,
 } from '../data/audioEdits';
 import { cut, peaks, soundBounds, wav } from '../engine/trim';
+import { suggestCut } from '../engine/suggestCut';
 import { audioContext, decodeJoined, type Decoded } from './audioDecode';
 import { useDebugMode } from './useDebugMode';
 
@@ -312,15 +313,28 @@ function ClipEditor({
       const d = await decodeJoined(paths);
       setClip(d);
       setFrom({ cutFrom, paths });
+      let a: number;
+      let b: number;
       if (cutFrom === 'take' && sources?.take) {
-        setStart(sources.take.start);
-        setEnd(sources.take.end);
+        a = sources.take.start;
+        b = sources.take.end;
       } else {
         const i = paths.indexOf(original);
-        const a = d.starts[i] ?? 0;
-        const b = d.starts[i + 1] ?? d.samples.length / d.rate;
+        a = d.starts[i] ?? 0;
+        b = d.starts[i + 1] ?? d.samples.length / d.rate;
+      }
+      if (cutFrom === 'clip') {
         setStart(a);
         setEnd(b);
+      } else {
+        // From the take or the neighbours, the word's own speech, as far as it really goes
+        // (decision 262): what was cut off is in there now.
+        const c = suggestCut(d.samples, d.rate, a, b);
+        setStart(c.start);
+        setEnd(c.end);
+        setNote(
+          'A cut is suggested from where the word’s speech starts and ends: play it, then save.',
+        );
       }
     } catch (e) {
       setNote(`Couldn’t load it: ${errorText(e)}`);
@@ -456,6 +470,18 @@ function ClipEditor({
               }}
             >
               Trim silence
+            </button>
+            <button
+              type="button"
+              className="btn btn-missed"
+              onClick={() => {
+                // Follows the word's speech from the cut there is now (decision 262).
+                const c = suggestCut(clip.samples, clip.rate, start, end);
+                setStart(c.start);
+                setEnd(c.end);
+              }}
+            >
+              Suggest a cut
             </button>
           </div>
           <div className="admin-actions">
