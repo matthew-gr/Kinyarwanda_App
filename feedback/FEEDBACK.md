@@ -508,3 +508,8 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Also type what you hear and translate it for known stories. Not only lock correct words, but also correct letters to allow the user to spot and fix typos. Highlight letters that the user gets immediately right in green. Use yellow for three attempts. Interpolate the color for two attempts. When he does not get them right within three attempts, highlight them in red.
 >
 > Add a button to reset everything lines that where not completely right in the first attempt to repeat transcribing and translating them until the user gets everything right in the first attempt.
+
+### 2026-12-08 10:50 UTC · General · 0.53.0+964e4be
+<!-- feedback:3c5be266-3cee-4daf-8f68-bc375866cdb9 -->
+
+> If a male voice is available, use it for 50 % of the Pindo calls.
