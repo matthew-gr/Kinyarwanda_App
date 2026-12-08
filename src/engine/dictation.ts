@@ -18,6 +18,8 @@ export interface DictationPart {
   done: boolean;
   /** Shown after the last try rather than typed. */
   revealed: boolean;
+  /** Times its recording was played: one a try (decision 270). Missing on progress saved before. */
+  plays?: number;
 }
 
 export interface DictationLine {
@@ -80,25 +82,21 @@ export function matchedWords(target: readonly string[], open: readonly number[],
   return out;
 }
 
-/** The positions in `a` of a longest run of letters `a` and `b` share, in order. */
+/**
+ * The positions in `a` right in `b`: the letters the two share from the start, and from the end,
+ * up to the first difference (decision 270). Letters with others typed between them don't
+ * count, so a typo shows where it is: akina for arakina keeps a and kina.
+ */
 function sharedLetters(a: string, b: string): number[] {
-  const n = a.length;
-  const m = b.length;
-  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--)
-      lcs[i]![j] =
-        a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
-  const out: number[] = [];
-  for (let i = 0, j = 0; i < n && j < m;) {
-    if (a[i] === b[j]) {
-      out.push(i);
-      i++;
-      j++;
-    } else if (lcs[i + 1]![j]! >= lcs[i]![j + 1]!) i++;
-    else j++;
-  }
-  return out;
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let end = 0;
+  const room = Math.min(a.length, b.length) - start;
+  while (end < room && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  return [
+    ...Array.from({ length: start }, (_, i) => i),
+    ...Array.from({ length: end }, (_, i) => a.length - end + i),
+  ];
 }
 
 /**
@@ -195,3 +193,6 @@ export const perfect = (part: DictationPart, text: string) =>
 
 /** A line is open for its English once its Kinyarwanda is done. */
 export const lineDone = (l: DictationLine) => l.rw.done && l.en.done;
+
+/** The line's recording may play once a try, three times before it is shown (decision 270). */
+export const canPlay = (part: DictationPart) => part.done || (part.plays ?? 0) <= part.tries;

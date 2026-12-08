@@ -69,6 +69,30 @@ interface TypingRun {
   kind: 'first' | 'practice';
   /** The lines practised; every line for a first run. */
   lines: number[];
+  /** Runs finished so far, the first one included (decision 270). */
+  runs?: number;
+  /** How the first run went, for the story's one block on the wall (decision 270). */
+  first?: { done: number; known: number; missed: { text: string; en: string }[] };
+}
+
+const JUST_FINISHED_KEY = 'kinyarwanda.storyJustFinished';
+
+/** A story whose every line just came right, to show on the story overview (decision 270). */
+export interface JustFinished {
+  storyId: string;
+  title: string;
+  summary: TypingSummary;
+}
+
+/** The story just finished, once: reading it clears it. */
+export function takeJustFinished(): JustFinished | null {
+  try {
+    const raw = localStorage.getItem(JUST_FINISHED_KEY);
+    localStorage.removeItem(JUST_FINISHED_KEY);
+    return raw ? (JSON.parse(raw) as JustFinished) : null;
+  } catch {
+    return null;
+  }
 }
 
 function readMap<T>(key: string): Record<string, T> {
@@ -92,14 +116,18 @@ function writeMap(key: string, value: unknown): void {
  */
 export function startTypingClock(storyId: string, now: number): void {
   writeMap(STARTED_KEY, { ...readMap<number>(STARTED_KEY), [storyId]: now });
-  writeMap(RUN_KEY, { ...readMap<TypingRun>(RUN_KEY), [storyId]: { kind: 'first', lines: [] } });
+  writeMap(RUN_KEY, {
+    ...readMap<TypingRun>(RUN_KEY),
+    [storyId]: { kind: 'first', lines: [], runs: 0 },
+  });
 }
 
 /** A practice run of these lines starts (decision 264); the clock runs on (decision 269). */
 export function startPractice(storyId: string, lines: readonly number[]): void {
+  const all = readMap<TypingRun>(RUN_KEY);
   writeMap(RUN_KEY, {
-    ...readMap<TypingRun>(RUN_KEY),
-    [storyId]: { kind: 'practice', lines: [...lines] },
+    ...all,
+    [storyId]: { ...all[storyId], kind: 'practice', lines: [...lines] },
   });
 }
 
@@ -149,6 +177,10 @@ export interface TypingSummary {
   allRight: boolean;
   /** From starting to type the story to all right, when it is; null before. */
   ms: number | null;
+  /** Runs so far, this one included. */
+  runs: number;
+  /** The first run's share right the first time, 0 to 1. */
+  firstShare: number;
   record: StoryRecord;
   newShare: boolean;
   newTime: boolean;
@@ -171,7 +203,9 @@ export function finishTyping(
     { ...story, sentences: practised.map((i) => story.sentences[i]!) },
     practised.map((i) => lines[i]!),
   );
-  addStoryBlock(block, now);
+  const first = run.kind === 'first' || !run.first ? block : run.first;
+  const runs = (run.runs ?? 0) + 1;
+  writeMap(RUN_KEY, { ...readMap<TypingRun>(RUN_KEY), [story.id]: { ...run, runs, first } });
   const whole = firstTryShare(story, lines);
   const allRight = whole.done > 0 && whole.known === whole.done;
   const started = readMap<number>(STARTED_KEY)[story.id];
@@ -183,14 +217,30 @@ export function finishTyping(
     bestMs: ms === null ? (old?.bestMs ?? null) : Math.min(old?.bestMs ?? Infinity, ms),
   };
   if (share !== null || ms !== null) writeMap(RECORDS_KEY, { ...records(), [story.id]: record });
-  return {
+  const summary: TypingSummary = {
     kind: run.kind,
     done: block.done,
     known: block.known,
     allRight,
     ms,
+    runs,
+    firstShare: first.done ? first.known / first.done : 0,
     record,
     newShare: share !== null && share > (old?.bestShare ?? -1),
     newTime: ms !== null && (old?.bestMs === null || old?.bestMs === undefined || ms < old.bestMs),
   };
+  // One block a story, once every line is right: its first run's share, and the runs it took
+  // (decision 270); shown on the story overview.
+  if (allRight) {
+    addStoryBlock({ ...first, runs }, now);
+    try {
+      localStorage.setItem(
+        JUST_FINISHED_KEY,
+        JSON.stringify({ storyId: story.id, title: story.title, summary } satisfies JustFinished),
+      );
+    } catch {
+      // Storage can be blocked: the overview just doesn't show it.
+    }
+  }
+  return summary;
 }

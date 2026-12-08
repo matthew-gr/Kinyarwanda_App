@@ -14,6 +14,8 @@ export interface WallBlock {
   known: number;
   /** Missed words in the form they were shown. */
   missed: { text: string; en: string }[];
+  /** For a story: the runs it took to get every line right (decision 270). */
+  runs?: number;
 }
 
 interface WallState {

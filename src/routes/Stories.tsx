@@ -54,6 +54,8 @@ import {
   dictationDone,
   finishTyping,
   startPractice,
+  takeJustFinished,
+  type JustFinished,
   type TypingSummary,
   freshDictation,
   startTypingClock,
@@ -62,7 +64,13 @@ import {
   loadDictation,
   saveDictation,
 } from '../data/storyDictation';
-import { freshLine, perfect, type DictationLine, type DictationPart } from '../engine/dictation';
+import {
+  canPlay,
+  freshLine,
+  perfect,
+  type DictationLine,
+  type DictationPart,
+} from '../engine/dictation';
 
 /** Hold a word this long to add it to Learn without opening its meaning. */
 const LONG_PRESS_MS = 550;
@@ -84,6 +92,8 @@ export function Stories() {
   const [writing, setWriting] = useState(false);
   const [problem, setProblem] = useState<'signed-out' | string | null>(null);
   const [model, setModel] = useState(getStoryModel);
+  /** A story whose every line just came right, shown here once (decision 270). */
+  const [justFinished] = useState(takeJustFinished);
   const now = Date.now();
 
   useEffect(() => {
@@ -124,6 +134,7 @@ export function Stories() {
   return (
     <main className="screen screen-learn screen-stories">
       <AppBar title="Stories" onBack={() => navigate('/')} backLabel="Back to Home" />
+      {justFinished ? <StoryFinished done={justFinished} /> : null}
       {!status ? null : !storiesOpen(status) ? (
         <section className="learn-done">
           <h2 className="h2-bold">Stories open at {status.needed} words</h2>
@@ -344,30 +355,46 @@ function TypingFinish({ summary, onClose }: { summary: TypingSummary; onClose: (
       <h3 id="story-finish-title" className="h3-bold">
         {summary.kind === 'first' ? 'Story typed' : 'Practice done'}
       </h3>
-      <RoundWall blocks={wallToday(Date.now())} />
       <p className="body">
         {summary.kind === 'first'
           ? `${pct}% right the first time (${summary.known} of ${summary.done}, Kinyarwanda and English).`
           : `${summary.known} of ${summary.done} practised right at once.`}
         {summary.newShare ? ' 🏆 New record!' : ''}
       </p>
-      {summary.ms !== null ? (
-        <p className="body">
-          Every line right in {minutesText(summary.ms)}.{summary.newTime ? ' 🏆 New record!' : ''}
-        </p>
-      ) : (
-        <p className="body-small">Practise the lines not right, until every one is.</p>
-      )}
-      <p className="body-small">
-        Your best: {Math.round(summary.record.bestShare * 100)}% right the first time
-        {summary.record.bestMs !== null
-          ? ` · all right in ${minutesText(summary.record.bestMs)}`
-          : ''}
-        .
+      <p className={summary.allRight ? 'body' : 'body-small'}>
+        {summary.allRight
+          ? 'Every line right. Go back to Stories to see it on today’s wall.'
+          : 'Practise the lines not right, until every one is.'}
       </p>
       <button type="button" className="btn btn-missed" onClick={onClose}>
         Close
       </button>
+    </section>
+  );
+}
+
+/**
+ * On the story overview, once a story's every line came right (decision 270): today's wall with
+ * its block, the share right the first time, the runs and time it took, and its records.
+ */
+function StoryFinished({ done }: { done: JustFinished }) {
+  const s = done.summary;
+  return (
+    <section className="panel story-finish" aria-labelledby="story-finished-title">
+      <h2 id="story-finished-title" className="h3-bold">
+        <span lang="rw">{done.title}</span>: every line right
+      </h2>
+      <RoundWall blocks={wallToday(Date.now())} />
+      <p className="body">
+        {Math.round(s.firstShare * 100)}% right the first time
+        {s.runs > 1 ? `; all right after ${s.runs} runs` : ''}
+        {s.ms !== null ? `, in ${minutesText(s.ms)}` : ''}.
+        {s.newShare || s.newTime ? ' 🏆 New record!' : ''}
+      </p>
+      <p className="body-small">
+        Your best: {Math.round(s.record.bestShare * 100)}% right the first time
+        {s.record.bestMs !== null ? ` · all right in ${minutesText(s.record.bestMs)}` : ''}.
+      </p>
     </section>
   );
 }
@@ -732,7 +759,8 @@ export function StoryReader() {
         <button
           type="button"
           className="btn btn-missed story-tool"
-          disabled={voicing}
+          // Not while lines are being typed: each line plays once a try (decision 270).
+          disabled={voicing || typing}
           onClick={() =>
             playing === null ? void playStory() : (stopRef.current?.(), setPlaying(null))
           }
@@ -873,7 +901,18 @@ export function StoryReader() {
                 <button
                   type="button"
                   className="kn-reset-btn story-replay"
-                  onClick={() => play(i, false)}
+                  // Once a try, three times before the line is shown (decision 270).
+                  disabled={!canPlay(dict[i]!.rw)}
+                  title={
+                    canPlay(dict[i]!.rw)
+                      ? 'Play the line: once for each try'
+                      : 'Played for this try: type what you heard'
+                  }
+                  onClick={() => {
+                    const part = dict[i]!.rw;
+                    setPart(i, 'rw', { ...part, plays: (part.plays ?? 0) + 1 });
+                    play(i, false);
+                  }}
                   aria-label={`Play sentence ${i + 1}`}
                 >
                   <Icon name="speaker" size={20} />

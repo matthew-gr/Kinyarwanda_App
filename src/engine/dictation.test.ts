@@ -8,6 +8,7 @@ import {
   normWord,
   perfect,
   tryPart,
+  canPlay,
 } from './dictation';
 
 describe('typing a story line (decision 261)', () => {
@@ -67,5 +68,23 @@ describe('typing a story line (decision 261)', () => {
     );
     expect(p.locked).toEqual([0, 2, 3, 4]);
     expect(p.letters![1]).toBeUndefined();
+  });
+
+  it('keeps only the letters right from the start and from the end (decision 270)', () => {
+    const line = 'Umwana arakina mu rugo.';
+    // "arakkina": one k too many in the middle; arak and kina are right, nothing between.
+    const p = tryPart(freshPart(), line, 'umwana arakkina mu rugo');
+    expect(p.letters![1]).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    // "arxkina": a wrong letter inside; the x's place stays open.
+    const q = tryPart(freshPart(), line, 'umwana arxkina mu rugo');
+    expect(q.letters![1]).toEqual([1, 1, 0, 1, 1, 1, 1]);
+  });
+
+  it('lets the recording play once a try (decision 270)', () => {
+    const p = freshPart();
+    expect(canPlay(p)).toBe(true);
+    expect(canPlay({ ...p, plays: 1 })).toBe(false);
+    expect(canPlay({ ...p, plays: 1, tries: 1 })).toBe(true);
+    expect(canPlay({ ...p, plays: 3, tries: 3, done: true })).toBe(true);
   });
 });

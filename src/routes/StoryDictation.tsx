@@ -16,7 +16,19 @@ import {
  * A word's letters, each coloured by the try it was right on (1 green, 2 between, 3 yellow, 0
  * red), or a blank for one not right yet while `hide` is set. Punctuation shows with the word.
  */
-function Letters({ shown, tries, hide }: { shown: string; tries: number[]; hide: boolean }) {
+function Letters({
+  shown,
+  tries,
+  hide,
+  whole = false,
+}: {
+  shown: string;
+  tries: number[];
+  hide: boolean;
+  /** English: the word in one colour, as it is checked word by word (decision 270). */
+  whole?: boolean;
+}) {
+  if (whole) return <span className={`dictation-t${tries[0] ?? 0}`}>{shown}</span>;
   const out: ReactNode[] = [];
   let at = 0;
   [...shown].forEach((ch, i) => {
@@ -64,7 +76,7 @@ export function DictationResult({
     <p className={className ? `dictation-result ${className}` : 'dictation-result'} lang={lang}>
       {lineWords(text).map((w, i) => (
         <span key={i} className="dictation-word">
-          <Letters shown={w.shown} tries={tries[i] ?? []} hide={false} />
+          <Letters shown={w.shown} tries={tries[i] ?? []} hide={false} whole={lang === 'en'} />
         </span>
       ))}
     </p>
@@ -119,7 +131,12 @@ export function DictationField({
                     : 'Part of this word is right; type the whole word again.'
               }
             >
-              <Letters shown={w.shown} tries={tries[i] ?? []} hide={!part.locked.includes(i)} />
+              <Letters
+                shown={w.shown}
+                tries={tries[i] ?? []}
+                hide={!part.locked.includes(i)}
+                whole={lang === 'en'}
+              />
             </span>
           ) : (
             <span key={i} className="dictation-gap" title="A word still to type">

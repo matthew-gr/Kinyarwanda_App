@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.58.0',
+    date: '2026-12-09',
+    changes: [
+      'Story typing: a story adds one block to today’s wall, once every line is right, coloured by your first run and saying how many runs it took; going back to Stories shows it, with how it went and your records.',
+      'Story typing: English words are coloured whole; in Kinyarwanda, only letters right from a word’s start and from its end count, up to the first difference, so letters with others typed between them no longer turn green.',
+      'Story typing: each line plays once a try, three times before it is shown; Play the story waits until the lines are typed.',
+    ],
+  },
+  {
     version: '0.57.0',
     date: '2026-12-09',
     changes: [

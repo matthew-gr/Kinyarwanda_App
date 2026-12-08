@@ -71,7 +71,9 @@ export function RoundWall({
     b.kind === 'learn'
       ? `${names[i]}: ${b.known} of ${b.done} right`
       : b.kind === 'story'
-        ? `${names[i]}: ${pct(b)}% right the first time`
+        ? `${names[i]}: ${pct(b)}% right the first time${
+            (b.runs ?? 1) > 1 ? `, all right after ${b.runs} runs` : ''
+          }`
         : `${names[i]}: ${pct(b)}% known`;
   const sayPredicted = (kind: 'soon' | 'later') =>
     kind === 'soon'

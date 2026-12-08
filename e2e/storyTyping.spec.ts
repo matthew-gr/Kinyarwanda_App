@@ -62,6 +62,12 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await expect(page.getByRole('button', { name: 'Show English' })).toHaveCount(0);
   await expect(page.getByText('0 of 2 lines done.')).toBeVisible();
 
+  // Each line plays once a try (decision 270): after one play, not again until a try.
+  const play2 = page.getByRole('button', { name: 'Play sentence 2' });
+  await play2.click();
+  await expect(play2).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Play the story' })).toBeDisabled();
+
   // Line 2 first: any order. One word wrong locks the others.
   const line2 = page.getByRole('textbox', { name: 'Line 2: what you hear' });
   await line2.fill('imbwa irasinzira');
@@ -71,6 +77,7 @@ test('A new story is typed line by line, first as heard, then in English (decisi
     /^Imbwairasinzir___$/,
   );
   await expect(page.getByText('1 of 2 words right · 2 tries left')).toBeVisible();
+  await expect(play2).toBeEnabled();
   await line2.fill('irasinziriye');
   await line2.press('Enter');
   // Done: green where right at once, between where right on the second try.
@@ -84,9 +91,8 @@ test('A new story is typed line by line, first as heard, then in English (decisi
     await en2.fill('x');
     await en2.press('Enter');
   }
-  await expect(page.locator('.story-text > li').nth(1).locator('.dictation-t0')).toHaveCount(
-    'Thedogisasleep'.length,
-  );
+  // English is coloured word by word (decision 270): four words, red.
+  await expect(page.locator('.story-text > li').nth(1).locator('.dictation-t0')).toHaveCount(4);
   await expect(page.getByText('1 of 2 lines done.')).toBeVisible();
 
   // Line 1, in one go, capitals and full stop aside; then its English.
@@ -102,7 +108,6 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await expect(finish).toContainText(
     '50% right the first time (2 of 4, Kinyarwanda and English). 🏆 New record!',
   );
-  await expect(finish.getByRole('group', { name: 'Today’s rounds' })).toBeVisible();
   await expect(finish).toContainText('Practise the lines not right, until every one is.');
   await finish.getByRole('button', { name: 'Close' }).click();
 
@@ -130,23 +135,21 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   // with every line right now, the time to all right is kept (decision 269).
   const practice = page.getByRole('region', { name: 'Practice done' });
   await expect(practice).toContainText('2 of 2 practised right at once.');
-  await expect(practice).toContainText(/Every line right in \d+ s\. 🏆 New record!/);
   await expect(practice).toContainText(
-    /Your best: 50% right the first time · all right in \d+ s\./,
+    'Every line right. Go back to Stories to see it on today’s wall.',
   );
-  // Two runs on today's wall, coloured by the share right the first time (decision 267): half,
-  // then all of it once line 2 was typed again.
+  // One block for the story, once every line is right: its first run's share, and the runs it
+  // took (decision 270).
   const wall = await page.evaluate(
     () =>
       (
         JSON.parse(localStorage.getItem('kinyarwanda.wall') ?? '{}') as {
-          blocks?: { kind: string; done: number; known: number }[];
+          blocks?: { kind: string; done: number; known: number; runs?: number }[];
         }
       ).blocks ?? [],
   );
-  expect(wall.filter((b) => b.kind === 'story').map((b) => [b.known, b.done])).toEqual([
-    [2, 4],
-    [2, 2],
+  expect(wall.filter((b) => b.kind === 'story').map((b) => [b.known, b.done, b.runs])).toEqual([
+    [2, 4, 2],
   ]);
   // The story's records: the best share, and the time to all right at once.
   const records = await page.evaluate(
@@ -158,6 +161,22 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   );
   expect(records[STORY_ID]!.bestShare).toBe(0.5);
   expect(records[STORY_ID]!.bestMs).toBeGreaterThan(0);
+  // On the overview: the wall with the story's block, and how it went (decision 270).
+  await page.goto('/stories');
+  const finished = page.getByRole('region', { name: /every line right$/ });
+  await expect(finished.getByRole('group', { name: 'Today’s rounds' })).toBeVisible();
+  await expect(
+    finished.getByRole('button', {
+      name: 'Story 1: 50% right the first time, all right after 2 runs',
+    }),
+  ).toBeVisible();
+  await expect(finished).toContainText(
+    /50% right the first time; all right after 2 runs, in \d+ s\./,
+  );
+  // Once: not on the next visit.
+  await page.reload();
+  await expect(page.getByRole('region', { name: /every line right$/ })).toHaveCount(0);
+  await page.goto(`/stories/${STORY_ID}`);
   // And the whole story can be typed again.
   await page.getByRole('button', { name: '⌨️ Type it again' }).click();
   await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeVisible();
