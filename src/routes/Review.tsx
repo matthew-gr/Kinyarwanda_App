@@ -381,8 +381,11 @@ function RoundDone({
       <p className="body">
         {round.done} reviewed, {round.known} known. {pace.reviewedToday} reviewed today.
       </p>
-      {view.today.length > 0 ? <RoundWall blocks={view.today} forecast={view.forecast} /> : null}
-      <FreezeLine />
+      {view.today.length > 0 ? (
+        <RoundWall blocks={view.today} forecast={view.forecast} perfectNote={<FreezeLine />} />
+      ) : null}
+      {/* A freeze just earned shows at once; the count, under a star (decision 265). */}
+      <FreezeLine justEarnedOnly />
       {waiting > 0 && !view.gate.open && view.gate.opensAt !== null ? (
         <>
           <p className="body">

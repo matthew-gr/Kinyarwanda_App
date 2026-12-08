@@ -117,10 +117,10 @@ const MAX_FORECAST = 40;
 export const DEFAULT_ACCURACY = 0.85;
 
 /**
- * How many more rounds today will take. The cards waiting now, plus the 5-minute rechecks
- * their likely misses bring (from today's accuracy), plus cards that come due while those are
- * worked through at the learner's pace, make the rounds soon; the rest due before the day ends,
- * with the misses' 1-hour rechecks, make the rounds later.
+ * How many more rounds today will take. Full rounds of the cards waiting now are due now; the
+ * rest of them, the rechecks their likely misses bring (from today's accuracy), the cards that
+ * come due while they are worked through at the learner's pace, and the rest due before the day
+ * ends make the rounds later (decision 265).
  */
 export function forecastRounds(args: {
   waiting: number;
@@ -136,12 +136,17 @@ export function forecastRounds(args: {
   const misses = Math.round(args.waiting * miss);
   const workEnd = args.now + (args.waiting + misses) * args.secondsPerCard * 1000;
   const comingSoon = args.dueAt.filter((t) => t > args.now && t <= workEnd).length;
-  const soonCards = args.waiting + misses + comingSoon;
   const laterDue = args.dueAt.filter((t) => t > workEnd && t <= args.endOfDay).length + misses;
-  // Cards short of a full round wait for more when more come today (startRound): they make a
-  // later round, not one due now (learner feedback of 2 December, decision 254).
-  const rest = laterDue > 0 ? soonCards % size : 0;
-  const soon = Math.min(MAX_FORECAST, Math.ceil((soonCards - rest) / size));
-  const later = Math.min(MAX_FORECAST - soon, Math.ceil((laterDue + rest) / size));
+  // Due now are only full rounds of the cards waiting now (learner feedback of 8 December,
+  // decision 265): the rest, the rechecks their misses bring and what comes due meanwhile wait
+  // for a full round later, as `startRound` waits for them. With nothing more coming today, the
+  // last few make a round now.
+  const rest = args.waiting % size;
+  const more = misses + comingSoon + laterDue;
+  const soon = Math.min(
+    MAX_FORECAST,
+    Math.floor(args.waiting / size) + (more === 0 && rest > 0 ? 1 : 0),
+  );
+  const later = Math.min(MAX_FORECAST - soon, Math.ceil((more > 0 ? rest + more : 0) / size));
   return { soon, later };
 }

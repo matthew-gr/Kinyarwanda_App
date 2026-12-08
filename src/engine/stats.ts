@@ -108,9 +108,9 @@ export interface Streak {
   freshFreeze: string | null;
   /** Streak freezes in hand now (decision 208). */
   freezes: number;
-  /** Perfect rounds of FREEZE_ROUND in a row since the last freeze earned. */
+  /** Perfect rounds of FREEZE_ROUND today since the last freeze earned (decision 265). */
   perfectInARow: number;
-  /** Perfect rounds in a row the next freeze takes: one more than the freezes in hand. */
+  /** Perfect rounds in a day the next freeze takes: one more than the freezes in hand. */
   nextFreezeAfter: number;
   /** When the round that earned the latest freeze finished, or null. */
   lastEarnedAt: number | null;
@@ -133,10 +133,11 @@ export const FREEZE_ROUND = 20;
  * streak breaks.
  *
  * Freezes (decision 208; learner feedback of 27 November): one free each week, on its Monday
- * (or the first day practised), unless one is still in hand. And one more for every run of
- * perfect full rounds in a row, where the next freeze takes one more perfect round than the
- * freezes in hand: 1 for the first, 2 in a row for the second, 7 in a row for the seventh. A
- * full round with a miss starts the run again; a shorter round doesn't count either way.
+ * (or the first day practised), unless one is still in hand. And one more for perfect full
+ * rounds on one day, where the next freeze takes one more perfect round than the freezes in
+ * hand: 1 for the first, 2 for the second, 7 for the seventh. Since decision 265 (learner
+ * feedback of 8 December) they need not come in a row: a round with a miss between doesn't
+ * start the count again, but a new day does. A shorter round doesn't count either way.
  * Worked out from the practice days and the synced rounds alone, so every device agrees.
  */
 export function dayStreak(
@@ -178,11 +179,10 @@ export function dayStreak(
       }
       best = Math.max(best, run);
     }
+    // A new day counts its perfect rounds from nothing.
+    chain = 0;
     for (const r of roundsByDay.get(day) ?? []) {
-      if (r.correct < r.answers) {
-        chain = 0;
-        continue;
-      }
+      if (r.correct < r.answers) continue;
       chain++;
       if (chain >= bank + 1) {
         bank++;

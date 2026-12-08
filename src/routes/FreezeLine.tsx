@@ -24,18 +24,20 @@ const freezesText = (n: number) => `${n} streak ${n === 1 ? 'freeze' : 'freezes'
 
 /**
  * On Review's finish screen (decision 208): a freeze just earned, or the freezes in hand and
- * the perfect rounds of 20 in a row the next one takes.
+ * the perfect rounds of 20 today the next one takes. Since decision 265 the second only under
+ * a round with a star, when it is hovered or tapped: `justEarned` shows the first alone.
  */
-export function FreezeLine() {
+export function FreezeLine({ justEarnedOnly = false }: { justEarnedOnly?: boolean }) {
   const s = useStreak();
   if (!s) return null;
   const justEarned = s.lastEarnedAt !== null && Date.now() - s.lastEarnedAt < JUST_NOW_MS;
+  if (justEarnedOnly && !justEarned) return null;
   return (
     <p className="body-small freeze-line">
       <span aria-hidden="true">❄️ </span>
       {justEarned
         ? `Perfect round! You earned a streak freeze. You have ${freezesText(s.freezes)}.`
-        : `You have ${freezesText(s.freezes)}. Perfect rounds of 20 in a row: ${s.perfectInARow} of ${s.nextFreezeAfter} for the next one.`}
+        : `You have ${freezesText(s.freezes)}. Perfect rounds of 20 today: ${s.perfectInARow} of ${s.nextFreezeAfter} for the next one.`}
     </p>
   );
 }

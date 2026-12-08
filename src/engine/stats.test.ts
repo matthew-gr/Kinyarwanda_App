@@ -174,13 +174,20 @@ describe('streak freezes earned by perfect rounds (decision 208)', () => {
     expect(s.lastEarnedAt).toBe(at(2026, 3, 10, 10));
   });
 
-  it('restarts the run after a round with a miss; short rounds count neither way', () => {
+  it('counts perfect rounds on one day, a miss between or not; short rounds count neither way (decision 265)', () => {
     const s = dayStreak(['2026-03-10'], now, [
       round(10, 9),
       round(10, 10, 19),
       { at: at(2026, 3, 10, 11), answers: 5, correct: 4 },
       round(10, 12),
     ]);
+    // Two perfect rounds that day, with a miss between: the second freeze.
+    expect(s).toMatchObject({ freezes: 2, perfectInARow: 0 });
+  });
+
+  it('starts the count again each day (decision 265)', () => {
+    const s = dayStreak(['2026-03-09', '2026-03-10'], now, [round(9, 20), round(10, 9)]);
+    // One on Monday and one on Tuesday: not two on one day.
     expect(s).toMatchObject({ freezes: 1, perfectInARow: 1 });
   });
 

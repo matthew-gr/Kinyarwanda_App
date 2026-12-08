@@ -4,7 +4,7 @@
 // block's goes from red (0%) through purple to blue (100%). Tapping a block shows how it went
 // and the words missed; tapping a gray one, the rounds still to come.
 
-import { useState, type PointerEvent } from 'react';
+import { useState, type PointerEvent, type ReactNode } from 'react';
 import type { WallBlock } from '../data/wall';
 import type { Forecast } from '../engine/rounds';
 
@@ -41,7 +41,16 @@ const same = (a: Shown | null, b: Shown) =>
 
 const rounds = (n: number) => `${n} more ${n === 1 ? 'round' : 'rounds'}`;
 
-export function RoundWall({ blocks, forecast }: { blocks: WallBlock[]; forecast?: Forecast }) {
+export function RoundWall({
+  blocks,
+  forecast,
+  perfectNote,
+}: {
+  blocks: WallBlock[];
+  forecast?: Forecast;
+  /** Shown under a perfect Review round of 20 when it is hovered or tapped (decision 265). */
+  perfectNote?: ReactNode;
+}) {
   // Descriptions show only for the cell tapped, or the one under the pointer (learner feedback,
   // 27 November: a cleaner finish screen).
   const [open, setOpen] = useState<Shown | null>(null);
@@ -145,6 +154,11 @@ export function RoundWall({ blocks, forecast }: { blocks: WallBlock[]; forecast?
           ) : (
             <p className="body-small">No words missed.</p>
           )}
+          {shownBlock.kind === 'review' &&
+          shownBlock.done >= 20 &&
+          shownBlock.known === shownBlock.done
+            ? perfectNote
+            : null}
         </div>
       ) : null}
     </div>

@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.53.0',
+    date: '2026-12-08',
+    changes: [
+      'Streak freezes: perfect rounds of 20 on the same day count towards the next one, a round with a miss between or not; a new day starts the count again.',
+      'Round done: how many perfect rounds the next freeze takes shows under a round with a star, when you tap or hover over it. A freeze just earned still shows at once.',
+      'Today’s wall: no gray block for “due now” until a full round of 20 is due.',
+    ],
+  },
+  {
     version: '0.52.0',
     date: '2026-12-08',
     changes: [
