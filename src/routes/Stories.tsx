@@ -50,6 +50,7 @@ import { useDebugMode } from './useDebugMode';
 import { useProgressVersion } from './useProgressVersion';
 import { useAdmin } from './admin/useAdmin';
 import { DictationField, DictationResult } from './StoryDictation';
+import { wordsMetInStories } from '../data/stories';
 import {
   dictationDone,
   finishTyping,
@@ -94,15 +95,20 @@ export function Stories() {
   const [model, setModel] = useState(getStoryModel);
   /** A story whose every line just came right, shown here once (decision 270). */
   const [justFinished] = useState(takeJustFinished);
+  /** Learned words met in a story so far (decision 271). */
+  const [met, setMet] = useState<{ met: number; learned: number } | null>(null);
   const now = Date.now();
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([storiesStatus(), loadStories()]).then(([st, list]) => {
-      if (!alive) return;
-      setStatus(st);
-      setStories(list);
-    });
+    void Promise.all([storiesStatus(), loadStories(), wordsMetInStories()]).then(
+      ([st, list, m]) => {
+        if (!alive) return;
+        setStatus(st);
+        setStories(list);
+        setMet(m);
+      },
+    );
     return () => {
       alive = false;
     };
@@ -157,6 +163,12 @@ export function Stories() {
             <p className="body">
               Written for you by AI, mostly from words you know. Tap any word for its meaning.
             </p>
+            {met && met.learned > 0 ? (
+              <p className="body-small story-met">
+                You’ve met {met.met} of your {met.learned} learned words in a story. Each new story
+                brings in some of the rest.
+              </p>
+            ) : null}
             <label className="field">
               <span className="body-bold">Written by (while we compare them)</span>
               <select
@@ -397,6 +409,22 @@ function StoryFinished({ done }: { done: JustFinished }) {
       </p>
     </section>
   );
+}
+
+/**
+ * The learned words the story was asked to bring in (decision 271) that it used, in some form:
+ * a word counts when a word of the story starts with its stem, a rough test.
+ */
+function focusUsed(story: StoryRow): string[] {
+  const focus = Array.isArray(story.settings.focus) ? (story.settings.focus as string[]) : [];
+  const words = story.sentences.flatMap((x) => x.rw.toLowerCase().split(/[^\p{L}]+/u));
+  return focus.filter((f) => {
+    const stem = f
+      .toLowerCase()
+      .replace(/^(ku|gu|kw|gw)/, '')
+      .slice(0, 4);
+    return words.some((w) => w === f.toLowerCase() || (stem.length >= 3 && w.includes(stem)));
+  });
 }
 
 /** A story's personal records from typing it (decisions 267 and 269), once it has some. */
@@ -747,6 +775,11 @@ export function StoryReader() {
                 : 'AI story'}
           </Badge>
           <span className="body-small">About {story.coverage}% words you know</span>
+          {focusUsed(story).length > 0 ? (
+            <span className="body-small story-focus">
+              New in a story: <span lang="rw">{focusUsed(story).join(', ')}</span>
+            </span>
+          ) : null}
           {storyModelLabel(story.source) ? (
             <span className="body-small">
               {isTranslation(story) ? 'Translated' : 'Written'} by {storyModelLabel(story.source)}

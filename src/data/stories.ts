@@ -46,6 +46,9 @@ export async function loadStories(d: KinyaDb = db): Promise<StoryRow[]> {
 
 export const loadStory = (id: string, d: KinyaDb = db) => d.stories.get(id);
 
+/** Learned words a new story is asked to bring in. */
+const FOCUS_WORDS = 10;
+
 /** Every form of every learned item, as written: the words a story should mostly use. */
 async function knownWords(d: KinyaDb): Promise<string[]> {
   const ids = await d.review_items.toCollection().primaryKeys();
@@ -60,6 +63,55 @@ async function knownWords(d: KinyaDb): Promise<string[]> {
       .map((f) => f.text),
     ...mine,
   ];
+}
+
+/** A story's words as compared: lower case, letters only, every sentence's. */
+const storyTokens = (stories: readonly StoryRow[]) =>
+  new Set(
+    stories.flatMap((st) =>
+      st.sentences.flatMap((x) =>
+        x.rw
+          .toLowerCase()
+          .split(/\s+/)
+          .map((w) => w.replace(/[^\p{L}’']/gu, '').replace(/^.*[’']/, '')),
+      ),
+    ),
+  );
+
+/**
+ * Learned course words met in no story yet, in any of their forms (decision 271): the next story
+ * is asked to bring in the oldest learned of them, so every learned word turns up in time.
+ * With how many learned words have been met in a story, for the Stories page.
+ */
+export async function wordsMetInStories(
+  d: KinyaDb = db,
+): Promise<{ met: number; learned: number; unmet: string[] }> {
+  const [reviews, items, stories] = await Promise.all([
+    d.review_items.toArray(),
+    d.items.toArray(),
+    d.stories.toArray(),
+  ]);
+  const words = new Map(items.filter((i) => i.kind === 'word' && !i.retired).map((i) => [i.id, i]));
+  const learned = reviews
+    .filter((r) => words.has(r.item_id))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const forms = await d.item_forms
+    .where('item_id')
+    .anyOf(learned.map((r) => r.item_id))
+    .toArray();
+  const formsOf = new Map<string, string[]>();
+  for (const f of forms)
+    formsOf.set(f.item_id, [...(formsOf.get(f.item_id) ?? []), f.text.toLowerCase()]);
+  const seen = storyTokens(stories);
+  const unmet: string[] = [];
+  let met = 0;
+  for (const r of learned) {
+    const item = words.get(r.item_id)!;
+    const all = [item.base.toLowerCase(), ...(formsOf.get(r.item_id) ?? [])];
+    if (all.some((t) => seen.has(t))) met++;
+    else if (!item.base.includes(' ')) unmet.push(item.base);
+  }
+  return { met, learned: learned.length, unmet };
 }
 
 /** Renamed when Sonnet became the default, so a choice saved before starts over on Sonnet. */
@@ -165,11 +217,12 @@ export async function newStory(
   if (!supabase) return { type: 'error', message: 'Stories need a connection to the server.' };
   const { data } = await supabase.auth.getSession();
   if (!data.session) return { type: 'signed-out' };
-  const [known, status, profile, stories] = await Promise.all([
+  const [known, status, profile, stories, met] = await Promise.all([
     knownWords(d),
     storiesStatus(d),
     getProfile(d),
     d.stories.toArray(),
+    wordsMetInStories(d),
   ]);
   const body = {
     ...buildRequest({
@@ -179,6 +232,8 @@ export async function newStory(
       stories: stories.filter((x) => !isTranslation(x)),
       rng: createAppRng(),
     }),
+    // The oldest learned words not met in a story yet (decision 271).
+    focus: met.unmet.slice(0, FOCUS_WORDS),
     model,
   };
   const { data: out, error } = await supabase.functions.invoke<{ story: Omit<StoryRow, 'dirty'> }>(

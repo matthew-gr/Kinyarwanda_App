@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.59.0',
+    date: '2026-12-09',
+    changes: [
+      'Stories bring in your learned words: each new story is asked to use 10 learned words you haven’t met in a story yet, the ones learned longest ago first. A story shows which it used, and Stories how many of your learned words you’ve met in a story so far.',
+    ],
+  },
+  {
     version: '0.58.0',
     date: '2026-12-09',
     changes: [

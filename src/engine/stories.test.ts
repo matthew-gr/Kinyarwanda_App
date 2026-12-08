@@ -205,6 +205,16 @@ describe('story prompt', () => {
     expect(p).toContain('Known words: muraho, amazi, gukina');
   });
 
+  it('asks for learned words not met in a story yet, when there are any (decision 271)', () => {
+    expect(buildStoryPrompt(request)).not.toContain('not met them in a story');
+    const p = buildStoryPrompt({ ...request, focus: ['umusaya', 'kunanirwa'] });
+    expect(p).toContain(
+      'The learner has learned these words but not met them in a story yet: use each of them at least once, in a form that fits the sentence: umusaya, kunanirwa.',
+    );
+    expect(requestProblem({ ...request, focus: ['umusaya'] })).toBeNull();
+    expect(requestProblem({ ...request, focus: Array(13).fill('x') })).toBe('focus');
+  });
+
   it('adds verb forms as Verb Builder levels open', () => {
     expect(verbFormsFor(1)).not.toContain('future');
     expect(verbFormsFor(2)).toContain('future');

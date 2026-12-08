@@ -18,6 +18,11 @@ export interface StoryRequest {
   feedback: 'too_hard' | 'too_easy' | null;
   /** The words the learner knows, as they are written. */
   known: string[];
+  /**
+   * Learned words the learner has not met in any story yet, to use each at least once (decision
+   * 271). Older apps leave it out.
+   */
+  focus?: string[];
   /** Which Claude model writes it, from STORY_MODELS. Left out, the first one does. */
   model?: string;
 }
@@ -41,6 +46,8 @@ export function storyModelLabel(source: string): string | null {
 }
 
 export const MAX_KNOWN = 4000;
+/** Learned words a story is asked to bring in, at most (decision 271). */
+export const MAX_FOCUS = 12;
 export const MAX_NOTE = 140;
 export const MIN_SHARE = 60;
 export const MAX_SHARE = 90;
@@ -57,6 +64,13 @@ export function requestProblem(r: StoryRequest): string | null {
   if (!Array.isArray(r.known) || r.known.length === 0 || r.known.length > MAX_KNOWN) return 'known';
   if (r.known.some((w) => typeof w !== 'string' || w.length === 0 || w.length > 60)) return 'known';
   if (r.model !== undefined && !STORY_MODELS.some((m) => m.id === r.model)) return 'model';
+  if (
+    r.focus !== undefined &&
+    (!Array.isArray(r.focus) ||
+      r.focus.length > MAX_FOCUS ||
+      r.focus.some((w) => typeof w !== 'string' || w.length === 0 || w.length > 60))
+  )
+    return 'focus';
   return null;
 }
 
@@ -94,7 +108,11 @@ export function buildStoryPrompt(r: StoryRequest): string {
     .filter(Boolean)
     .join('. ');
   return [
-    `Please create a simple story in Kinyarwanda primarily using only the following words. About ${r.share}% of the words used in the story should be from the words provided. Use only these verb forms: ${verbFormsFor(r.verb_level)}. ${tense}. Use correct grammar and conjugation in every sentence. The story should not exceed ${r.limit} words.${feedback ? ` ${feedback}.` : ''} Known words: ${r.known.join(', ')}`,
+    `Please create a simple story in Kinyarwanda primarily using only the following words. About ${r.share}% of the words used in the story should be from the words provided. Use only these verb forms: ${verbFormsFor(r.verb_level)}. ${tense}. Use correct grammar and conjugation in every sentence. The story should not exceed ${r.limit} words.${feedback ? ` ${feedback}.` : ''}${
+      r.focus?.length
+        ? ` The learner has learned these words but not met them in a story yet: use each of them at least once, in a form that fits the sentence: ${r.focus.join(', ')}.`
+        : ''
+    } Known words: ${r.known.join(', ')}`,
     '',
     'Return it in the JSON format given: a short Kinyarwanda title and its English; the story one sentence at a time, each with a natural English translation; a glossary with every distinct word in the story exactly as it is written there (lowercase, without punctuation) and its short English meaning in that sentence; and 2 or 3 multiple-choice comprehension questions in simple English, each with 3 options and the index of the right one.',
   ].join('\n');

@@ -170,6 +170,10 @@ test('Stories open at 100 words; a story reads, explains words, asks questions a
   await expect(row).toContainText('🏆 Best: 75% right the first time · all right in 3 min');
   // Its words a line, on average (decision 268): 2 and 3 words.
   await expect(row).toContainText('2.5 words a line');
+  // How many learned words a story has brought so far (decision 271).
+  await expect(page.locator('.story-met')).toHaveText(
+    /^You’ve met [1-9]\d* of your 100 learned words in a story\. Each new story brings in some of the rest\.$/,
+  );
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/stories-list.png` });
   // The seed course has exactly 100 words, so one comes back out to show Add to Learn.
   await unlearn(page, word.id);
