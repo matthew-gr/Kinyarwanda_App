@@ -196,3 +196,11 @@ export const lineDone = (l: DictationLine) => l.rw.done && l.en.done;
 
 /** The line's recording may play once a try, three times before it is shown (decision 270). */
 export const canPlay = (part: DictationPart) => part.done || (part.plays ?? 0) <= part.tries;
+
+/**
+ * English counts as right when every word came right within the three tries, none red: there
+ * are several right translations and the learner has to find the one stored, so trying again
+ * isn't a miss (learner feedback of 9 December, decision 272).
+ */
+export const englishAccepted = (part: DictationPart) =>
+  part.done && !part.revealed && part.tries > 0;

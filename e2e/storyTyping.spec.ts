@@ -66,6 +66,9 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   const play2 = page.getByRole('button', { name: 'Play sentence 2' });
   await play2.click();
   await expect(play2).toBeDisabled();
+  // And looks it: struck through, 0× (decision 272).
+  await expect(play2).toHaveClass(/is-used/);
+  await expect(play2).toContainText('0×');
   await expect(page.getByRole('button', { name: 'Play the story' })).toBeDisabled();
 
   // Line 2 first: any order. One word wrong locks the others.
@@ -248,4 +251,29 @@ test('A word typed with a letter too many is marked, and an apostrophe needn’t
   await line1.press('Enter');
   await expect(page.locator('.dictation-extra')).toHaveCount(1);
   await expect(page.getByText('3 of 4 words right · 2 tries left')).toBeVisible();
+});
+
+test('English right within three tries, none red, doesn’t send a line back (decision 272)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('button.kn-practice', { hasText: 'Review' })).toBeVisible();
+  await putStory(page);
+  await page.goto(`/stories/${STORY_ID}`);
+  const type = async (name: string, ...tries: string[]) => {
+    const field = page.getByRole('textbox', { name });
+    for (const t of tries) {
+      await field.fill(t);
+      await field.press('Enter');
+    }
+  };
+  await type('Line 1: what you hear', 'umwana arakina mu rugo');
+  // Another right translation first, then the stored one.
+  await type('Line 1 in English', 'the kid plays in the house', 'child at home');
+  await type('Line 2: what you hear', 'imbwa irasinziriye');
+  await type('Line 2 in English', 'the dog is asleep');
+  await expect(page.getByRole('region', { name: 'Story typed' })).toContainText(
+    '100% right the first time',
+  );
+  await expect(page.getByRole('button', { name: /^↻ Practise/ })).toHaveCount(0);
 });

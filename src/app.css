@@ -2787,3 +2787,37 @@ textarea.field-input {
 .story-finish p {
   margin: 0;
 }
+
+/* A line's play while it is typed: one a try (decisions 270 and 272). */
+.story-replay-once {
+  position: relative;
+}
+.story-replay-badge {
+  position: absolute;
+  right: -10px;
+  bottom: -6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 6px;
+  color: var(--surface);
+  background: var(--green-word);
+}
+.story-replay-once.is-used {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.story-replay-once.is-used::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: #d64545;
+  transform: rotate(45deg);
+}
+.story-replay-once.is-used .story-replay-badge {
+  background: #d64545;
+}

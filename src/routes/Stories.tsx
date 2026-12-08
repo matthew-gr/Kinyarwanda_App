@@ -67,6 +67,7 @@ import {
 } from '../data/storyDictation';
 import {
   canPlay,
+  englishAccepted,
   freshLine,
   perfect,
   type DictationLine,
@@ -738,7 +739,7 @@ export function StoryReader() {
       ? dict.filter(
           (l, i) =>
             (l.rw.done && l.rw.tries > 0 && !perfect(l.rw, story.sentences[i]!.rw)) ||
-            (l.en.done && l.en.tries > 0 && !perfect(l.en, story.sentences[i]!.en)),
+            (l.en.done && l.en.tries > 0 && !englishAccepted(l.en)),
         ).length
       : 0;
 
@@ -907,7 +908,7 @@ export function StoryReader() {
                 // The lines not right the first time, to type again until they are.
                 const again = dict.map((l, i) =>
                   (l.rw.done && l.rw.tries > 0 && !perfect(l.rw, story.sentences[i]!.rw)) ||
-                  (l.en.done && l.en.tries > 0 && !perfect(l.en, story.sentences[i]!.en))
+                  (l.en.done && l.en.tries > 0 && !englishAccepted(l.en))
                     ? freshLine()
                     : l,
                 );
@@ -933,13 +934,17 @@ export function StoryReader() {
               <div className="story-rw story-typing-line">
                 <button
                   type="button"
-                  className="kn-reset-btn story-replay"
+                  className={cx(
+                    'kn-reset-btn story-replay story-replay-once',
+                    // Used up for this try: dimmed and struck through (decision 272).
+                    !canPlay(dict[i]!.rw) && 'is-used',
+                  )}
                   // Once a try, three times before the line is shown (decision 270).
                   disabled={!canPlay(dict[i]!.rw)}
                   title={
                     canPlay(dict[i]!.rw)
-                      ? 'Play the line: once for each try'
-                      : 'Played for this try: type what you heard'
+                      ? 'Play the line: one play for each try'
+                      : 'One play per try: type what you heard, then it plays again'
                   }
                   onClick={() => {
                     const part = dict[i]!.rw;
@@ -949,6 +954,9 @@ export function StoryReader() {
                   aria-label={`Play sentence ${i + 1}`}
                 >
                   <Icon name="speaker" size={20} />
+                  <span className="story-replay-badge" aria-hidden="true">
+                    {canPlay(dict[i]!.rw) ? '1×' : '0×'}
+                  </span>
                 </button>
                 <DictationField
                   text={s.rw}

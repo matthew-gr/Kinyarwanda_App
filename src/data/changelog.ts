@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.60.0',
+    date: '2026-12-09',
+    changes: [
+      'Story typing: English that came right within three tries, with no red word, counts as right, and its line isn’t practised again, as long as the Kinyarwanda was right at once: there are several right translations to find the one asked for among.',
+      'Story typing: a line’s 🔊 shows 1× while it can play for this try, and is struck through with 0× once it has.',
+    ],
+  },
+  {
     version: '0.59.0',
     date: '2026-12-09',
     changes: [

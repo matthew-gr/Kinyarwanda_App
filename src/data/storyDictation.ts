@@ -1,7 +1,13 @@
 // How far the learner has typed each story (decision 261): per line, the Kinyarwanda and then
 // the English. Kept on this device, by story.
 
-import { freshLine, lineDone, perfect, type DictationLine } from '../engine/dictation';
+import {
+  englishAccepted,
+  freshLine,
+  lineDone,
+  perfect,
+  type DictationLine,
+} from '../engine/dictation';
 import type { StoryRow } from './db';
 import { addStoryBlock } from './wall';
 
@@ -160,7 +166,8 @@ export function firstTryShare(story: StoryRow, lines: readonly DictationLine[]) 
   lines.forEach((l, i) => {
     const s = story.sentences[i]!;
     const rw = perfect(l.rw, s.rw);
-    const en = perfect(l.en, s.en);
+    // English within three tries, none red, counts too (decision 272).
+    const en = perfect(l.en, s.en) || englishAccepted(l.en);
     known += (rw ? 1 : 0) + (en ? 1 : 0);
     if (!rw || !en) missed.push({ text: s.rw, en: s.en });
   });
