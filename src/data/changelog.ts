@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.50.0',
+    date: '2026-12-08',
+    changes: [
+      'Stories: a new story with its recording is typed first. Listen to each line and type what you hear; then type it in English. Right words stay, so a retry asks only for the rest; after three tries the line is shown. Lines can be done in any order, and a line can be translated as soon as it’s typed. Its text, English and English reading open as you go; “Show it all without typing” skips it.',
+    ],
+  },
+  {
     version: '0.49.0',
     date: '2026-12-03',
     changes: [

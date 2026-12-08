@@ -47,6 +47,9 @@ import { StorySplit } from './StorySplit';
 import { useDebugMode } from './useDebugMode';
 import { useProgressVersion } from './useProgressVersion';
 import { useAdmin } from './admin/useAdmin';
+import { DictationField } from './StoryDictation';
+import { dictationDone, loadDictation, saveDictation } from '../data/storyDictation';
+import type { DictationLine, DictationPart } from '../engine/dictation';
 
 /** Hold a word this long to add it to Learn without opening its meaning. */
 const LONG_PRESS_MS = 550;
@@ -356,6 +359,8 @@ export function StoryReader() {
     );
   const [story, setStory] = useState<StoryRow | null | undefined>(undefined);
   const [english, setEnglish] = useState(false);
+  /** Typing the story line by line before its text and English show (decision 261). */
+  const [dict, setDict] = useState<DictationLine[] | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
   const [word, setWord] = useState<{
     word: string;
@@ -373,7 +378,9 @@ export function StoryReader() {
   useEffect(() => {
     let alive = true;
     void loadStory(id).then((s) => {
-      if (alive) setStory(s ?? null);
+      if (!alive) return;
+      setStory(s ?? null);
+      setDict(s ? loadDictation(s) : null);
     });
     return () => {
       alive = false;
@@ -426,7 +433,8 @@ export function StoryReader() {
         stopRef.current = playThen(path, () => after(i));
       };
       const sayEnglish = (i: number, then: () => void) => {
-        const text = story.sentences[i]?.en;
+        // A line's English is heard once it is translated (decision 261).
+        const text = dict && !dict[i]?.en.done ? null : story.sentences[i]?.en;
         if (!text || typeof speechSynthesis === 'undefined') return then();
         let cancelled = false;
         const line = new SpeechSynthesisUtterance(text);
@@ -484,7 +492,7 @@ export function StoryReader() {
       };
       go(from);
     },
-    [story, withEnglish],
+    [story, withEnglish, dict],
   );
 
   // Audio made on the first Play: start it as soon as the story has it.
@@ -556,6 +564,17 @@ export function StoryReader() {
     setAdded((n) => n + 1);
   };
 
+  /** One side of a line typed, or shown after its last try. */
+  const setPart = (i: number, side: 'rw' | 'en', part: DictationPart) => {
+    if (!story || !dict) return;
+    const next = dict.map((l, j) => (j === i ? { ...l, [side]: part } : l));
+    setDict(next);
+    saveDictation(story.id, next);
+    // The last line done: its English stays in view, as it was while typing.
+    if (dictationDone(next)) setEnglish(true);
+  };
+  const typing = !dictationDone(dict);
+
   if (story === undefined) return null;
   if (story === null) {
     return (
@@ -608,14 +627,16 @@ export function StoryReader() {
         >
           {playing !== null ? 'Stop' : voicing ? 'Making audio…' : 'Play the story'}
         </button>
-        <button
-          type="button"
-          className="btn btn-missed story-tool"
-          aria-pressed={english}
-          onClick={() => setEnglish((e) => !e)}
-        >
-          {english ? 'Hide English' : 'Show English'}
-        </button>
+        {typing ? null : (
+          <button
+            type="button"
+            className="btn btn-missed story-tool"
+            aria-pressed={english}
+            onClick={() => setEnglish((e) => !e)}
+          >
+            {english ? 'Hide English' : 'Show English'}
+          </button>
+        )}
         <SpeedButton className="btn btn-missed story-tool story-tool-speed" short />
       </div>
       <label className="story-english-toggle body-small" htmlFor="story-english">
@@ -660,23 +681,35 @@ export function StoryReader() {
         )
       ) : null}
 
+      {typing && dict ? (
+        <div className="story-typing body-small">
+          <p>
+            Listen to each line (🔊) and type what you hear; then type it in English. Right words
+            stay; after three tries the line is shown. Any order.{' '}
+            {dict.filter((l) => l.rw.done && l.en.done).length} of {dict.length} lines done.
+          </p>
+          <button
+            type="button"
+            className="report-link body-small"
+            onClick={() => {
+              const shown = dict.map((l) => ({
+                rw: l.rw.done ? l.rw : { ...l.rw, done: true, revealed: true },
+                en: l.en.done ? l.en : { ...l.en, done: true, revealed: true },
+              }));
+              setDict(shown);
+              saveDictation(story.id, shown);
+            }}
+          >
+            Show it all without typing
+          </button>
+        </div>
+      ) : null}
+
       <ol className="story-text panel">
         {story.sentences.map((s, i) => (
           <li key={i} className={cx('story-sentence', playing === i && 'story-sentence-playing')}>
-            <p className="story-rw" lang="rw">
-              {tokens(s.rw).map((t, j) =>
-                t.word ? (
-                  <WordButton
-                    key={j}
-                    text={t.text}
-                    onTap={() => void show(t.word!)}
-                    onHold={() => void hold(t.word!)}
-                  />
-                ) : (
-                  <span key={j}>{t.text}</span>
-                ),
-              )}
-              {s.audio_path || story.audio_path ? (
+            {dict && !dict[i]!.rw.done ? (
+              <div className="story-rw story-typing-line">
                 <button
                   type="button"
                   className="kn-reset-btn story-replay"
@@ -685,9 +718,55 @@ export function StoryReader() {
                 >
                   <Icon name="speaker" size={20} />
                 </button>
-              ) : null}
-            </p>
-            {english ? <p className="body-small story-en">{s.en}</p> : null}
+                <DictationField
+                  text={s.rw}
+                  part={dict[i]!.rw}
+                  lang="rw"
+                  label={`Line ${i + 1}: what you hear`}
+                  onChange={(p) => setPart(i, 'rw', p)}
+                />
+              </div>
+            ) : (
+              <p className="story-rw" lang="rw">
+                {tokens(s.rw).map((t, j) =>
+                  t.word ? (
+                    <WordButton
+                      key={j}
+                      text={t.text}
+                      onTap={() => void show(t.word!)}
+                      onHold={() => void hold(t.word!)}
+                    />
+                  ) : (
+                    <span key={j}>{t.text}</span>
+                  ),
+                )}
+                {s.audio_path || story.audio_path ? (
+                  <button
+                    type="button"
+                    className="kn-reset-btn story-replay"
+                    onClick={() => play(i, false)}
+                    aria-label={`Play sentence ${i + 1}`}
+                  >
+                    <Icon name="speaker" size={20} />
+                  </button>
+                ) : null}
+              </p>
+            )}
+            {dict && dict[i]!.rw.done && !dict[i]!.en.done ? (
+              <DictationField
+                text={s.en}
+                part={dict[i]!.en}
+                lang="en"
+                label={`Line ${i + 1} in English`}
+                onChange={(p) => setPart(i, 'en', p)}
+              />
+            ) : dict && typing ? (
+              dict[i]!.en.done ? (
+                <p className="body-small story-en">{s.en}</p>
+              ) : null
+            ) : english ? (
+              <p className="body-small story-en">{s.en}</p>
+            ) : null}
           </li>
         ))}
       </ol>
