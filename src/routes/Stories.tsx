@@ -51,6 +51,8 @@ import { DictationField, DictationResult } from './StoryDictation';
 import {
   dictationDone,
   finishTyping,
+  firstTryShare,
+  savedDictation,
   freshDictation,
   startTypingClock,
   storyRecord,
@@ -313,8 +315,9 @@ function StoryList({ stories, now }: { stories: StoryRow[]; now: number }) {
             </span>
             <span className="body-small story-row-meta">
               {s.title_en} · {readingLine(s, now)}
+              <span className="story-row-words"> · {wordsPerLine(s)} words a line</span>
             </span>
-            <RecordLine storyId={s.id} />
+            <RecordLine story={s} />
           </button>
         </li>
       ))}
@@ -322,9 +325,27 @@ function StoryList({ stories, now }: { stories: StoryRow[]; now: number }) {
   );
 }
 
-/** A story's personal records from typing it (decision 267), when it has been typed. */
-function RecordLine({ storyId }: { storyId: string }) {
-  const r = storyRecord(storyId);
+/** The average number of words in a line of the story, to one decimal (decision 268). */
+const wordsPerLine = (s: StoryRow) => {
+  const words = s.sentences.reduce((n, x) => n + x.rw.split(/\s+/).filter(Boolean).length, 0);
+  return (Math.round((10 * words) / Math.max(1, s.sentences.length)) / 10).toLocaleString('en');
+};
+
+/**
+ * A story's personal records from typing it (decision 267), when it has been typed; for a story
+ * typed to the end before records were kept, its share from what was saved.
+ */
+function RecordLine({ story }: { story: StoryRow }) {
+  const saved = storyRecord(story.id);
+  const lines = saved ? null : savedDictation(story);
+  const r =
+    saved ??
+    (lines && dictationDone(lines) && lines.some((l) => l.rw.tries > 0)
+      ? (() => {
+          const run = firstTryShare(story, lines);
+          return { bestShare: run.done ? run.known / run.done : 0, bestMs: null };
+        })()
+      : null);
   if (!r) return null;
   return (
     <span className="body-small story-row-record">
@@ -699,23 +720,27 @@ export function StoryReader() {
         )}
         <SpeedButton className="btn btn-missed story-tool story-tool-speed" short />
       </div>
-      <label className="story-english-toggle body-small" htmlFor="story-english">
-        <input
-          id="story-english"
-          type="checkbox"
-          checked={withEnglish}
-          onChange={(e) => {
-            setWithEnglish(e.target.checked);
-            try {
-              if (e.target.checked) localStorage.setItem(ENGLISH_KEY, '1');
-              else localStorage.removeItem(ENGLISH_KEY);
-            } catch {
-              // Storage can be blocked; the choice holds until the story is closed.
-            }
-          }}
-        />
-        Play the story with each line in English after it
-      </label>
+      {/* Hearing the English after each line opens once the story's translations are typed or
+          shown (decision 268). */}
+      {typing ? null : (
+        <label className="story-english-toggle body-small" htmlFor="story-english">
+          <input
+            id="story-english"
+            type="checkbox"
+            checked={withEnglish}
+            onChange={(e) => {
+              setWithEnglish(e.target.checked);
+              try {
+                if (e.target.checked) localStorage.setItem(ENGLISH_KEY, '1');
+                else localStorage.removeItem(ENGLISH_KEY);
+              } catch {
+                // Storage can be blocked; the choice holds until the story is closed.
+              }
+            }}
+          />
+          Play the story with each line in English after it
+        </label>
+      )}
       {debug && wholeTake(story) ? (
         splitting ? (
           <StorySplit

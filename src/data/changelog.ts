@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.56.0',
+    date: '2026-12-08',
+    changes: [
+      'Stories: hearing each line in English after it opens once the translations are typed or shown.',
+      'The story list shows each story’s words per line, and the records of stories typed to the end before records were kept.',
+      'Story typing: hovering a blank, a word partly right or one underlined in red says what it means.',
+      'Home: the New badge on a module sits on its card again.',
+    ],
+  },
+  {
     version: '0.55.0',
     date: '2026-12-08',
     changes: [

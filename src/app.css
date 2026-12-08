@@ -2171,7 +2171,8 @@ textarea.field-input {
 }
 
 /* The module Home suggests next (decision 227): a badge over it and a ring round it. */
-.module-next {
+/* Every card holds its badge: a New one was placed against the page (decision 268). */
+.module-item {
   position: relative;
 }
 
@@ -2770,5 +2771,9 @@ textarea.field-input {
 /* A story's personal records in the list (decision 267). */
 .story-row-record {
   display: block;
+  color: var(--text-secondary);
+}
+
+.story-row-words {
   color: var(--text-secondary);
 }

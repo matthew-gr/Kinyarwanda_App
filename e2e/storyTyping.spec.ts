@@ -57,6 +57,8 @@ test('A new story is typed line by line, first as heard, then in English (decisi
 
   // The text and English are hidden until typed.
   await expect(page.getByText('Umwana arakina mu rugo.')).toHaveCount(0);
+  // So is hearing the English after each line (decision 268).
+  await expect(page.getByLabel('Play the story with each line in English after it')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Show English' })).toHaveCount(0);
   await expect(page.getByText('0 of 2 lines done.')).toBeVisible();
 

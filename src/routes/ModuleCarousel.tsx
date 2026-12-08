@@ -47,7 +47,11 @@ export function ModuleCarousel({ cards }: { cards: ModuleCard[] }) {
         }}
       >
         {cards.map((c, i) => (
-          <div key={c.title} role="listitem" className={c.next ? 'module-next' : undefined}>
+          <div
+            key={c.title}
+            role="listitem"
+            className={c.next ? 'module-item module-next' : 'module-item'}
+          >
             {c.next ? (
               <span className="module-next-badge caption">Next · {c.next}</span>
             ) : c.isNew ? (

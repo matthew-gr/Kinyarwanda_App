@@ -33,6 +33,12 @@ export function loadDictation(story: StoryRow): DictationLine[] | null {
   return fresh;
 }
 
+/** What was typed of a story so far, as saved, or null. */
+export function savedDictation(story: StoryRow): DictationLine[] | null {
+  const saved = readAll()[story.id];
+  return saved && saved.length === story.sentences.length ? saved : null;
+}
+
 export function saveDictation(storyId: string, lines: DictationLine[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [storyId]: lines }));

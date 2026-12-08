@@ -27,7 +27,7 @@ function Letters({ shown, tries, hide }: { shown: string; tries: number[]; hide:
     const t = tries[at++] ?? 0;
     out.push(
       hide && !t ? (
-        <span key={i} className="dictation-blank">
+        <span key={i} className="dictation-blank" title="A letter still to type">
           _
         </span>
       ) : (
@@ -113,14 +113,16 @@ export function DictationField({
               }
               title={
                 !part.locked.includes(i) && tries[i]!.every(Boolean)
-                  ? 'Not right yet: a letter too many?'
-                  : undefined
+                  ? 'Every letter of this word is there, but the word you typed has more: a letter too many, or a word run into the next. Type it again.'
+                  : part.locked.includes(i)
+                    ? 'Right'
+                    : 'Part of this word is right; type the whole word again.'
               }
             >
               <Letters shown={w.shown} tries={tries[i] ?? []} hide={!part.locked.includes(i)} />
             </span>
           ) : (
-            <span key={i} className="dictation-gap">
+            <span key={i} className="dictation-gap" title="A word still to type">
               …
             </span>
           ),
