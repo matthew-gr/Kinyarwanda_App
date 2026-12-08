@@ -111,6 +111,16 @@ test('Debug mode moves where a story’s recording splits into sentences, onto i
   const lines = editor.locator('.split-sentences li');
   // By length: 10, 40 and 10 letters (with spaces) of 4 s.
   await expect(lines.nth(0)).toContainText(/0\.00–0\.6\d s/);
+  // A split moves by a hundredth of a second (decision 263).
+  const before = (await lines.nth(0).innerText()).match(/–(\d\.\d\d) s/)![1]!;
+  await editor
+    .getByRole('button', { name: 'Move the split after sentence 1 0.01 s later' })
+    .click();
+  await expect(lines.nth(0)).toContainText(`–${(Number(before) + 0.01).toFixed(2)} s`);
+  await editor
+    .getByRole('button', { name: 'Move the split after sentence 1 0.01 s earlier' })
+    .click();
+  await expect(lines.nth(0)).toContainText(`–${before} s`);
   await editor.getByRole('button', { name: 'Find pauses' }).click();
   await expect(lines.nth(0)).toContainText(/0\.00–1\.2\d s/);
   await expect(lines.nth(1)).toContainText(/1\.2\d–2\.7\d s/);

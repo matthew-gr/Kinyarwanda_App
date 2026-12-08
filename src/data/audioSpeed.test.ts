@@ -12,11 +12,11 @@ describe('audio speed', () => {
   it('starts at normal speed and steps down, then back to normal', () => {
     expect(getAudioSpeed()).toBe(1);
     const seen = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       setAudioSpeed(nextAudioSpeed());
       seen.push(getAudioSpeed());
     }
-    expect(seen).toEqual([0.85, 0.7, 0.5, 1]);
+    expect(seen).toEqual([0.85, 0.7, 0.65, 0.5, 1]);
   });
 
   it('is kept on the device and tells listeners', () => {

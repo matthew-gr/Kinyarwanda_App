@@ -1,8 +1,75 @@
-// One side of a story line being typed (decision 261): the words locked so far, a blank for
-// each still to type, a field for the rest, and the tries left.
+// One side of a story line being typed (decisions 261 and 264): the words and letters right so
+// far, coloured by the try they came on, a blank for each still to type, a field for the rest,
+// and the tries left. And a side done, coloured letter by letter.
 
-import { useId, useState } from 'react';
-import { lineWords, MAX_TRIES, tryPart, type DictationPart } from '../engine/dictation';
+import { useId, useState, type ReactNode } from 'react';
+import {
+  letterTries,
+  lineWords,
+  MAX_TRIES,
+  normWord,
+  tryPart,
+  type DictationPart,
+} from '../engine/dictation';
+
+/**
+ * A word's letters, each coloured by the try it was right on (1 green, 2 between, 3 yellow, 0
+ * red), or a blank for one not right yet while `hide` is set. Punctuation shows with the word.
+ */
+function Letters({ shown, tries, hide }: { shown: string; tries: number[]; hide: boolean }) {
+  const out: ReactNode[] = [];
+  let at = 0;
+  [...shown].forEach((ch, i) => {
+    if (!normWord(ch)) {
+      if (!hide) out.push(<span key={i}>{ch}</span>);
+      return;
+    }
+    const t = tries[at++] ?? 0;
+    out.push(
+      hide && !t ? (
+        <span key={i} className="dictation-blank">
+          _
+        </span>
+      ) : (
+        <span key={i} className={`dictation-t${t}`}>
+          {ch}
+        </span>
+      ),
+    );
+  });
+  return <>{out}</>;
+}
+
+/** A side done: its words with each letter coloured by the try it was right on. */
+export function DictationResult({
+  text,
+  part,
+  lang,
+  className,
+}: {
+  text: string;
+  part: DictationPart;
+  lang: 'rw' | 'en';
+  className?: string;
+}) {
+  const tries = letterTries(part, text);
+  // Shown without typing ("Show it all"): no colours.
+  if (part.tries === 0)
+    return (
+      <p className={className} lang={lang}>
+        {text}
+      </p>
+    );
+  return (
+    <p className={className ? `dictation-result ${className}` : 'dictation-result'} lang={lang}>
+      {lineWords(text).map((w, i) => (
+        <span key={i} className="dictation-word">
+          <Letters shown={w.shown} tries={tries[i] ?? []} hide={false} />
+        </span>
+      ))}
+    </p>
+  );
+}
 
 export function DictationField({
   text,
@@ -20,6 +87,7 @@ export function DictationField({
   const [typed, setTyped] = useState('');
   const id = useId();
   const words = lineWords(text);
+  const tries = letterTries(part, text);
   const left = MAX_TRIES - part.tries;
   return (
     <form
@@ -32,11 +100,17 @@ export function DictationField({
       }}
     >
       <p className="dictation-mask" lang={lang} aria-label={`${label}: the words so far`}>
-        {words.map((w, i) => (
-          <span key={i} className={part.locked.includes(i) ? 'dictation-word' : 'dictation-gap'}>
-            {part.locked.includes(i) ? w.shown : '…'}
-          </span>
-        ))}
+        {words.map((w, i) =>
+          part.locked.includes(i) || tries[i]?.some(Boolean) ? (
+            <span key={i} className="dictation-word">
+              <Letters shown={w.shown} tries={tries[i] ?? []} hide={!part.locked.includes(i)} />
+            </span>
+          ) : (
+            <span key={i} className="dictation-gap">
+              …
+            </span>
+          ),
+        )}
       </p>
       <label className="sr-only" htmlFor={id}>
         {label}

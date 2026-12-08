@@ -377,4 +377,17 @@ test('Sounds wrong asks for a re-record in the same tap, still shown at the next
   await expect(page.getByRole('button', { name: /Re-record/ })).toHaveCount(0);
   await page.reload();
   await expect(sent).toBeVisible();
+
+  // Right after all: the request is withdrawn from the queue (decision 263).
+  const withdrawn: string[] = [];
+  await page.route('**/rest/v1/rpc/withdraw_rerecord', (route) => {
+    withdrawn.push(route.request().postData() ?? '');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '1' });
+  });
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: 'Sounds right' }).click();
+  await expect(page.getByText('✓ Recording confirmed')).toBeVisible();
+  await expect(page.getByText(/re-record requested/i)).toHaveCount(0);
+  await expect.poll(() => withdrawn.length).toBe(1);
+  expect(withdrawn[0]).toContain('p_form');
 });

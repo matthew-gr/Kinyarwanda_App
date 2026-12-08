@@ -2716,3 +2716,47 @@ textarea.field-input {
 .dictation-left {
   color: var(--text-secondary);
 }
+
+/* Moving a story's split by a hundredth of a second (decision 263). */
+.split-nudge {
+  display: inline-flex;
+  gap: var(--space-10);
+  margin-left: var(--space-6);
+}
+
+/* Each letter by the try it was right on (decision 264): green at once, yellow on the third,
+   between on the second, red not within three. A tint behind the letter, so it reads in both
+   themes. */
+.dictation-t1,
+.dictation-t2,
+.dictation-t3,
+.dictation-t0 {
+  border-radius: 2px;
+}
+.dictation-t1 {
+  background: color-mix(in srgb, #2f9e44 35%, transparent);
+}
+.dictation-t2 {
+  background: color-mix(in srgb, #8fa82a 40%, transparent);
+}
+.dictation-t3 {
+  background: color-mix(in srgb, #e0b400 45%, transparent);
+}
+.dictation-t0 {
+  background: color-mix(in srgb, #d64545 40%, transparent);
+}
+.dictation-blank {
+  color: var(--text-secondary);
+}
+.dictation-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-6);
+  margin: 0;
+}
+.story-typing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-16);
+  margin: 0;
+}

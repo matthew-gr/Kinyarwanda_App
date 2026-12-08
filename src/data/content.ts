@@ -2,6 +2,7 @@
 // launch; edits made in the admin screens download from Supabase afterwards. A row replaces the
 // stored one only when it is newer, so the bundled snapshot never undoes a downloaded edit.
 
+import { clearAudioChecks, sameRecording } from './audioChecks';
 import { focusTopic, learnConfigFor, reconcileOrder, type Deck } from '../engine/learn';
 import type { Item, ItemForm, NumberPhrase } from '../engine/types';
 import { db, type KinyaDb } from './db';
@@ -40,6 +41,13 @@ export async function applyContent(
       const newItems = items.filter((r, i) => isNewer(r, storedItems[i]));
       const newForms = forms.filter((r, i) => isNewer(r, storedForms[i]));
       if (newItems.length === 0 && newForms.length === 0) return false;
+      // A new recording loses the marks the old one had (decision 263).
+      const rerecorded = forms
+        .filter(
+          (r, i) => storedForms[i] && !sameRecording(storedForms[i]!.audio_path, r.audio_path),
+        )
+        .map((r) => r.id);
+      if (rerecorded.length > 0) clearAudioChecks(rerecorded);
 
       await d.items.bulkPut(newItems.filter((r) => !r.retired));
       await d.items.bulkDelete(newItems.filter((r) => r.retired).map((r) => r.id));
@@ -99,6 +107,10 @@ export async function applyNumbers(
     const stored = await d.number_phrases.bulkGet(rows.map((r) => r.id));
     const fresh = rows.filter((r, i) => isNewer(r, stored[i]));
     if (fresh.length === 0) return false;
+    const rerecorded = rows
+      .filter((r, i) => stored[i] && !sameRecording(stored[i]!.audio_path, r.audio_path))
+      .map((r) => r.id);
+    if (rerecorded.length > 0) clearAudioChecks(rerecorded);
     await d.number_phrases.bulkPut(fresh.filter((r) => !r.retired));
     await d.number_phrases.bulkDelete(fresh.filter((r) => r.retired).map((r) => r.id));
     return true;

@@ -47,9 +47,15 @@ import { StorySplit } from './StorySplit';
 import { useDebugMode } from './useDebugMode';
 import { useProgressVersion } from './useProgressVersion';
 import { useAdmin } from './admin/useAdmin';
-import { DictationField } from './StoryDictation';
-import { dictationDone, loadDictation, saveDictation } from '../data/storyDictation';
-import type { DictationLine, DictationPart } from '../engine/dictation';
+import { DictationField, DictationResult } from './StoryDictation';
+import {
+  dictationDone,
+  freshDictation,
+  hasAudio,
+  loadDictation,
+  saveDictation,
+} from '../data/storyDictation';
+import { freshLine, perfect, type DictationLine, type DictationPart } from '../engine/dictation';
 
 /** Hold a word this long to add it to Learn without opening its meaning. */
 const LONG_PRESS_MS = 550;
@@ -495,6 +501,14 @@ export function StoryReader() {
     [story, withEnglish, dict],
   );
 
+  // The line playing stays in view as the story plays (learner feedback of 8 December,
+  // decision 263).
+  useEffect(() => {
+    if (playing === null) return;
+    const line = document.querySelectorAll('.story-text > li')[playing];
+    line?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [playing]);
+
   // Audio made on the first Play: start it as soon as the story has it.
   useEffect(() => {
     if (!playWhenReady.current || !story?.audio_path) return;
@@ -574,6 +588,15 @@ export function StoryReader() {
     if (dictationDone(next)) setEnglish(true);
   };
   const typing = !dictationDone(dict);
+  /** Lines typed, but not every letter right the first time (decision 264). */
+  const misses =
+    dict && story
+      ? dict.filter(
+          (l, i) =>
+            (l.rw.done && l.rw.tries > 0 && !perfect(l.rw, story.sentences[i]!.rw)) ||
+            (l.en.done && l.en.tries > 0 && !perfect(l.en, story.sentences[i]!.en)),
+        ).length
+      : 0;
 
   if (story === undefined) return null;
   if (story === null) {
@@ -704,6 +727,42 @@ export function StoryReader() {
           </button>
         </div>
       ) : null}
+      {dict || hasAudio(story) ? (
+        <p className="story-typing-actions">
+          {!typing ? (
+            <button
+              type="button"
+              className="report-link body-small"
+              onClick={() => {
+                const fresh = freshDictation(story);
+                setDict(fresh);
+                saveDictation(story.id, fresh);
+              }}
+            >
+              {dict ? '⌨️ Type it again' : '⌨️ Type it: what you hear, then in English'}
+            </button>
+          ) : null}
+          {dict && misses > 0 ? (
+            <button
+              type="button"
+              className="report-link body-small"
+              onClick={() => {
+                // The lines not right the first time, to type again until they are.
+                const again = dict.map((l, i) =>
+                  (l.rw.done && l.rw.tries > 0 && !perfect(l.rw, story.sentences[i]!.rw)) ||
+                  (l.en.done && l.en.tries > 0 && !perfect(l.en, story.sentences[i]!.en))
+                    ? freshLine()
+                    : l,
+                );
+                setDict(again);
+                saveDictation(story.id, again);
+              }}
+            >
+              ↻ Practise the {misses} {misses === 1 ? 'line' : 'lines'} not right the first time
+            </button>
+          ) : null}
+        </p>
+      ) : null}
 
       <ol className="story-text panel">
         {story.sentences.map((s, i) => (
@@ -725,6 +784,18 @@ export function StoryReader() {
                   label={`Line ${i + 1}: what you hear`}
                   onChange={(p) => setPart(i, 'rw', p)}
                 />
+              </div>
+            ) : dict && typing ? (
+              <div className="story-rw story-typing-line">
+                <button
+                  type="button"
+                  className="kn-reset-btn story-replay"
+                  onClick={() => play(i, false)}
+                  aria-label={`Play sentence ${i + 1}`}
+                >
+                  <Icon name="speaker" size={20} />
+                </button>
+                <DictationResult text={s.rw} part={dict[i]!.rw} lang="rw" />
               </div>
             ) : (
               <p className="story-rw" lang="rw">
@@ -760,10 +831,13 @@ export function StoryReader() {
                 label={`Line ${i + 1} in English`}
                 onChange={(p) => setPart(i, 'en', p)}
               />
-            ) : dict && typing ? (
-              dict[i]!.en.done ? (
-                <p className="body-small story-en">{s.en}</p>
-              ) : null
+            ) : dict && dict[i]!.en.done && (typing || english) ? (
+              <DictationResult
+                text={s.en}
+                part={dict[i]!.en}
+                lang="en"
+                className="body-small story-en"
+              />
             ) : english ? (
               <p className="body-small story-en">{s.en}</p>
             ) : null}

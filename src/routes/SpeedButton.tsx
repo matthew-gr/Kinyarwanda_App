@@ -19,7 +19,7 @@ const useAudioSpeed = (): AudioSpeed =>
   useSyncExternalStore(onAudioSpeed, getAudioSpeed, getAudioSpeed);
 
 /**
- * A button that steps the audio speed down (1×, 0.85×, 0.7×, 0.5×), then back to 1×. `short`
+ * A button that steps the audio speed down (1×, 0.85×, 0.7×, 0.65×, 0.5×), then back to 1×. `short`
  * shows only the speed, for a toolbar with little room.
  */
 export function SpeedButton({ className, short }: { className?: string; short?: boolean }) {

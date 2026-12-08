@@ -3,9 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 const STORY_ID = '5e0c2c4e-6c43-4a8e-9a39-1d2b7a3f0261';
 
 /** A story never read, with its recording, as the server would have written it. */
-async function putStory(page: Page) {
+async function putStory(page: Page, reads = 0) {
   await page.evaluate(
-    (id) =>
+    ([id, reads]) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('kinyarwanda');
         open.onerror = () => reject(open.error);
@@ -29,7 +29,7 @@ async function putStory(page: Page) {
             audio_path: '/test-audio/story.wav',
             splits: null,
             status: 'ai_draft',
-            reads: 0,
+            reads,
             last_read_at: null,
             next_due_at: null,
             retired: false,
@@ -43,7 +43,7 @@ async function putStory(page: Page) {
           tx.onerror = () => reject(tx.error);
         };
       }),
-    STORY_ID,
+    [STORY_ID, reads] as const,
   );
 }
 
@@ -64,19 +64,27 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   const line2 = page.getByRole('textbox', { name: 'Line 2: what you hear' });
   await line2.fill('imbwa irasinzira');
   await line2.press('Enter');
-  await expect(page.getByLabel('Line 2: what you hear: the words so far')).toHaveText(/^Imbwa…$/);
+  // The word nearly right keeps its right letters, a blank for each missing (decision 264).
+  await expect(page.getByLabel('Line 2: what you hear: the words so far')).toHaveText(
+    /^Imbwairasinzir___$/,
+  );
   await expect(page.getByText('1 of 2 words right · 2 tries left')).toBeVisible();
   await line2.fill('irasinziriye');
   await line2.press('Enter');
-  await expect(page.getByText('Imbwa irasinziriye.')).toBeVisible();
+  // Done: green where right at once, between where right on the second try.
+  const result2 = page.locator('.story-text > li').nth(1).locator('.dictation-result').first();
+  await expect(result2).toHaveText('Imbwairasinziriye.');
+  await expect(result2.locator('.dictation-t2')).toHaveText(['i', 'y', 'e']);
 
   // Its English, before line 1 is heard. Three wrong tries show it.
   const en2 = page.getByRole('textbox', { name: 'Line 2 in English' });
   for (let i = 0; i < 3; i++) {
-    await en2.fill('a cat runs');
+    await en2.fill('x');
     await en2.press('Enter');
   }
-  await expect(page.getByText('The dog is asleep.')).toBeVisible();
+  await expect(page.locator('.story-text > li').nth(1).locator('.dictation-t0')).toHaveCount(
+    'Thedogisasleep'.length,
+  );
   await expect(page.getByText('1 of 2 lines done.')).toBeVisible();
 
   // Line 1, in one go, capitals and full stop aside; then its English.
@@ -87,14 +95,27 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await en1.fill('the child plays at home');
   await en1.press('Enter');
 
-  // Done: the story reads as before, its English in view.
+  // Done: the story reads as before, its English in view, coloured.
   await expect(page.getByText('Umwana arakina mu rugo.')).toBeVisible();
-  await expect(page.getByText('The child plays at home.')).toBeVisible();
+  await expect(page.locator('.story-en').first()).toHaveText('Thechildplaysathome.');
   await expect(page.getByRole('button', { name: 'Hide English' })).toBeVisible();
   // And so after a reload.
   await page.reload();
   await expect(page.getByText('Umwana arakina mu rugo.')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
+
+  // Line 2 wasn't right at once: it is typed again, line 1 stays (decision 264).
+  await page.getByRole('button', { name: 'Practise the 1 line not right the first time' }).click();
+  await expect(page.getByRole('textbox', { name: 'Line 2: what you hear' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Line 2: what you hear' }).fill('Imbwa irasinziriye');
+  await page.getByRole('textbox', { name: 'Line 2: what you hear' }).press('Enter');
+  await page.getByRole('textbox', { name: 'Line 2 in English' }).fill('the dog is asleep');
+  await page.getByRole('textbox', { name: 'Line 2 in English' }).press('Enter');
+  await expect(page.getByRole('button', { name: /^↻ Practise/ })).toHaveCount(0);
+  // And the whole story can be typed again.
+  await page.getByRole('button', { name: '⌨️ Type it again' }).click();
+  await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeVisible();
 });
 
 test('Typing a story can be skipped', async ({ page }) => {
@@ -105,4 +126,15 @@ test('Typing a story can be skipped', async ({ page }) => {
   await page.getByRole('button', { name: 'Show it all without typing' }).click();
   await expect(page.getByText('Umwana arakina mu rugo.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show English' })).toBeVisible();
+});
+
+test('A story read before can be typed too (decision 264)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('button.kn-practice', { hasText: 'Review' })).toBeVisible();
+  await putStory(page, 1);
+  await page.goto(`/stories/${STORY_ID}`);
+  await expect(page.getByText('Umwana arakina mu rugo.')).toBeVisible();
+  await page.getByRole('button', { name: '⌨️ Type it: what you hear, then in English' }).click();
+  await expect(page.getByText('Umwana arakina mu rugo.')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeVisible();
 });

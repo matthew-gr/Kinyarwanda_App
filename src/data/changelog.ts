@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.52.0',
+    date: '2026-12-08',
+    changes: [
+      'Stories: “Type it” for a story you have read too. Right letters stay as well as right words, so a typo shows where it is. Each letter is coloured by the try it came on: green at once, yellow on the third, between on the second, red if not within three. “Practise the lines not right the first time” sets those lines to type again.',
+      'Stories: the line playing stays in view; speed 0.65×; in debug mode, a split moves by 0.01 s with a button.',
+      'A recording’s right or wrong mark is cleared when the recording is made again.',
+      'Marking a recording right takes your re-record request for it out of the queue.',
+    ],
+  },
+  {
     version: '0.51.0',
     date: '2026-12-08',
     changes: [

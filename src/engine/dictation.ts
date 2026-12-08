@@ -1,12 +1,18 @@
-// Typing a story line by line (decision 261; learner feedback of 8 December): first what is
-// heard, in Kinyarwanda, then its English. Each right word locks, so a retry asks only for the
-// rest; after three tries the line is shown. Pure.
+// Typing a story line by line (decisions 261 and 264; learner feedback of 8 December): first
+// what is heard, in Kinyarwanda, then its English. Each right word locks, and each right letter
+// of a word typed nearly right, so a retry asks only for the rest; after three tries the line
+// is shown. Every letter keeps the try it was right on, for its colour. Pure.
 
 export const MAX_TRIES = 3;
 
 /** One side of a line: which of its words are locked, how many tries, and whether it's done. */
 export interface DictationPart {
   locked: number[];
+  /**
+   * For each word typed at all, the try each of its letters was right on (1 to 3), 0 for not
+   * yet. Letters of the word as compared (`normWord`). Missing on progress saved before.
+   */
+  letters?: Record<number, number[]>;
   tries: number;
   /** Every word typed right, or shown after the last try. */
   done: boolean;
@@ -21,6 +27,7 @@ export interface DictationLine {
 
 export const freshPart = (): DictationPart => ({
   locked: [],
+  letters: {},
   tries: 0,
   done: false,
   revealed: false,
@@ -72,21 +79,111 @@ export function matchedWords(target: readonly string[], open: readonly number[],
   return out;
 }
 
-/** One try at a side of a line: the words typed right lock; the last try shows the line. */
+/** The positions in `a` of a longest run of letters `a` and `b` share, in order. */
+function sharedLetters(a: string, b: string): number[] {
+  const n = a.length;
+  const m = b.length;
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      lcs[i]![j] =
+        a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  const out: number[] = [];
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (a[i] === b[j]) {
+      out.push(i);
+      i++;
+      j++;
+    } else if (lcs[i + 1]![j]! >= lcs[i]![j + 1]!) i++;
+    else j++;
+  }
+  return out;
+}
+
+/**
+ * The typed word set against each open word missed: the typed words left over between two
+ * words typed right go, in order, with the open words between them.
+ */
+function pairMissed(
+  open: readonly number[],
+  matched: readonly number[],
+  typed: readonly string[],
+  target: readonly string[],
+): [number, string][] {
+  // Where each matched word sits among the typed words, to cut both into the same gaps.
+  const at: number[] = [];
+  let j = 0;
+  for (const i of matched) {
+    while (j < typed.length && typed[j] !== target[i]) j++;
+    at.push(j++);
+  }
+  const pairs: [number, string][] = [];
+  let from = 0;
+  let typedFrom = 0;
+  for (let k = 0; k <= matched.length; k++) {
+    const stop = k < matched.length ? matched[k]! : Infinity;
+    const typedStop = k < matched.length ? at[k]! : typed.length;
+    const missed = open.filter((i) => i >= from && i < stop && !matched.includes(i));
+    const left = typed.slice(typedFrom, typedStop);
+    missed.forEach((i, n) => {
+      if (left[n] !== undefined) pairs.push([i, left[n]!]);
+    });
+    from = stop + 1;
+    typedFrom = typedStop + 1;
+  }
+  return pairs;
+}
+
+/**
+ * One try at a side of a line: the words typed right lock, and the right letters of the words
+ * typed nearly right; the last try shows the line.
+ */
 export function tryPart(part: DictationPart, text: string, typed: string): DictationPart {
   if (part.done || !typed.trim()) return part;
   const target = lineWords(text).map((w) => w.norm);
   const open = target.map((_, i) => i).filter((i) => !part.locked.includes(i));
-  const locked = [...part.locked, ...matchedWords(target, open, typed)].sort((a, b) => a - b);
   const tries = part.tries + 1;
+  const words = typed.split(/\s+/).map(normWord).filter(Boolean);
+  const matched = matchedWords(target, open, typed);
+  const letters: Record<number, number[]> = { ...(part.letters ?? {}) };
+  const mark = (i: number, positions: readonly number[]) => {
+    const row = [...(letters[i] ?? new Array<number>(target[i]!.length).fill(0))];
+    for (const p of positions) if (!row[p]) row[p] = tries;
+    letters[i] = row;
+  };
+  for (const i of matched)
+    mark(
+      i,
+      [...target[i]!].map((_, p) => p),
+    );
+  for (const [i, w] of pairMissed(open, matched, words, target))
+    mark(i, sharedLetters(target[i]!, w));
+  const locked = [...part.locked, ...matched].sort((a, b) => a - b);
   const all = locked.length === target.length;
   return {
     locked,
+    letters,
     tries,
     done: all || tries >= MAX_TRIES,
     revealed: !all && tries >= MAX_TRIES,
   };
 }
+
+/**
+ * Each letter's colour, word by word, for a side done: the try it was right on (1 to 3), or 0
+ * for not right within three tries.
+ */
+export function letterTries(part: DictationPart, text: string): number[][] {
+  return lineWords(text).map((w, i) => {
+    const row = part.letters?.[i];
+    const whole = part.locked.includes(i);
+    return [...w.norm].map((_, p) => row?.[p] || (whole ? part.tries : 0));
+  });
+}
+
+/** Every letter of the side right on the first try. */
+export const perfect = (part: DictationPart, text: string) =>
+  part.done && letterTries(part, text).every((w) => w.every((t) => t === 1));
 
 /** A line is open for its English once its Kinyarwanda is done. */
 export const lineDone = (l: DictationLine) => l.rw.done && l.en.done;

@@ -383,6 +383,16 @@ export async function requestRerecord(
   return { queued: true, waiting: run.waiting, batch: run.batch };
 }
 
+/**
+ * Takes back the open re-record request for a form, made by this account or, for an admin, by
+ * anyone (decision 263). True when one was withdrawn.
+ */
+export async function withdrawRerecord(formId: string): Promise<boolean> {
+  const { data, error } = await client().rpc('withdraw_rerecord', { p_form: formId });
+  if (error) throw error;
+  return (data as number) > 0;
+}
+
 /** Learners' re-record requests waiting for an admin, oldest first. */
 export async function listAudioRequests(): Promise<AudioRequestView[]> {
   const { data, error } = await client()

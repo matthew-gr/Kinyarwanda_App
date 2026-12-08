@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { freshPart, lineWords, matchedWords, MAX_TRIES, normWord, tryPart } from './dictation';
+import {
+  freshPart,
+  letterTries,
+  lineWords,
+  matchedWords,
+  MAX_TRIES,
+  normWord,
+  perfect,
+  tryPart,
+} from './dictation';
 
 describe('typing a story line (decision 261)', () => {
   it('compares words without capitals, accents or punctuation', () => {
@@ -20,13 +29,30 @@ describe('typing a story line (decision 261)', () => {
   it('asks only for the rest after a try, and shows the line after three', () => {
     const line = 'Umwana arakina mu rugo.';
     let p = tryPart(freshPart(), line, 'umwana akina mu rugo');
-    expect(p).toEqual({ locked: [0, 2, 3], tries: 1, done: false, revealed: false });
+    expect(p).toMatchObject({ locked: [0, 2, 3], tries: 1, done: false, revealed: false });
     p = tryPart(p, line, 'arakina');
-    expect(p).toEqual({ locked: [0, 1, 2, 3], tries: 2, done: true, revealed: false });
+    expect(p).toMatchObject({ locked: [0, 1, 2, 3], tries: 2, done: true, revealed: false });
     let q = freshPart();
     for (let i = 0; i < MAX_TRIES; i++) q = tryPart(q, line, 'oya');
     expect(q).toMatchObject({ done: true, revealed: true, tries: 3 });
     // An empty try isn't counted.
     expect(tryPart(freshPart(), line, '  ')).toEqual(freshPart());
+  });
+
+  it('keeps the right letters of a word typed nearly right, each with its try (decision 264)', () => {
+    const line = 'Umwana arakina mu rugo.';
+    // A typo: "akina" for "arakina". Its shared letters are right on the first try.
+    let p = tryPart(freshPart(), line, 'umwana akina mu rugo');
+    expect(p.letters![1]).toEqual([1, 0, 0, 1, 1, 1, 1]);
+    p = tryPart(p, line, 'arakina');
+    // The two letters missed came on the second try; the rest stay first-try.
+    expect(letterTries(p, line)[1]).toEqual([1, 2, 2, 1, 1, 1, 1]);
+    expect(letterTries(p, line)[0]).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(perfect(p, line)).toBe(false);
+    // Not right within three tries: 0, for red.
+    let q = freshPart();
+    for (let i = 0; i < MAX_TRIES; i++) q = tryPart(q, line, 'umwana');
+    expect(letterTries(q, line)[3]).toEqual([0, 0, 0, 0]);
+    expect(perfect(tryPart(freshPart(), line, 'umwana arakina mu rugo'), line)).toBe(true);
   });
 });

@@ -62,6 +62,43 @@ export function setAudioCheck(formId: string, value: AudioCheck | null): void {
   changed();
 }
 
+/**
+ * The same recording, though its path changed: the server turns a new WAV into an MP3 of the
+ * same name within the hour (convert-audio), and links may carry a query.
+ */
+export const sameRecording = (a: string | null | undefined, b: string | null | undefined) => {
+  const norm = (p: string | null | undefined) =>
+    (p ?? '').split('?')[0]!.replace(/\.(wav|mp3)$/i, '');
+  return norm(a) === norm(b);
+};
+
+/**
+ * Forgets the marks and re-record requests of forms whose recording changed (learner feedback
+ * of 8 December, decision 263): a new recording needs hearing again.
+ */
+export function clearAudioChecks(formIds: readonly string[]): void {
+  const gone = formIds.filter((id) => id in checks || id in requests);
+  if (gone.length === 0) return;
+  checks = { ...checks };
+  requests = { ...requests };
+  for (const id of gone) {
+    delete checks[id];
+    delete requests[id];
+  }
+  write(KEY, checks);
+  write(REQUESTS_KEY, requests);
+  changed();
+}
+
+/** Forgets a re-record request sent from this device, once it is withdrawn. */
+export function clearRerecordRequest(formId: string): void {
+  if (!(formId in requests)) return;
+  requests = { ...requests };
+  delete requests[formId];
+  write(REQUESTS_KEY, requests);
+  changed();
+}
+
 /** What became of a re-record request for this form, if one was sent from this device. */
 export const rerecordRequest = (formId: string): string | null => requests[formId] ?? null;
 

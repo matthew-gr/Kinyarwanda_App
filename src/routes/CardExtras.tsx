@@ -3,13 +3,14 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
+  clearRerecordRequest,
   audioCheckOf,
   onAudioChecks,
   rerecordRequest,
   setAudioCheck,
   setRerecordRequest,
 } from '../data/audioChecks';
-import { errorText, requestRerecord } from '../data/admin';
+import { errorText, requestRerecord, withdrawRerecord } from '../data/admin';
 import { requestSync } from '../data/sync';
 import { saveReport, type NewReport } from '../data/reports';
 import type { Item, ItemForm } from '../engine/types';
@@ -142,7 +143,14 @@ export function AudioCheck({ form }: { form: ItemForm }) {
             <button
               type="button"
               className="report-link body-small"
-              onClick={() => setAudioCheck(form.id, 'ok')}
+              onClick={() => {
+                setAudioCheck(form.id, 'ok');
+                // Right after all: its re-record request leaves the queue (decision 263).
+                if (sent) {
+                  clearRerecordRequest(form.id);
+                  void withdrawRerecord(form.id).catch(() => undefined);
+                }
+              }}
             >
               Sounds right
             </button>

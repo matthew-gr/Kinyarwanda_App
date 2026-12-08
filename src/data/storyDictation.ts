@@ -14,7 +14,7 @@ function readAll(): Record<string, DictationLine[]> {
   }
 }
 
-const hasAudio = (s: StoryRow) => !!s.audio_path || s.sentences.some((x) => x.audio_path);
+export const hasAudio = (s: StoryRow) => !!s.audio_path || s.sentences.some((x) => x.audio_path);
 
 /**
  * The story's typing, or null when it is read as before: a story never read whose recording
@@ -35,6 +35,9 @@ export function saveDictation(storyId: string, lines: DictationLine[]): void {
     // Storage can be blocked: the typing holds until the story is closed.
   }
 }
+
+/** Every line fresh, to type the story (again), read before or not (decision 264). */
+export const freshDictation = (story: StoryRow): DictationLine[] => story.sentences.map(freshLine);
 
 /** Every line typed, or shown: the story reads as before. */
 export const dictationDone = (lines: readonly DictationLine[] | null) =>
