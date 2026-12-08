@@ -513,3 +513,16 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:3c5be266-3cee-4daf-8f68-bc375866cdb9 -->
 
 > If a male voice is available, use it for 50 % of the Pindo calls.
+
+### 2026-12-08 10:50 UTC · Stories · 0.53.0+964e4be
+<!-- feedback:fc1b0323-00c1-44da-8b5e-6979036b6b0a -->
+
+> For each story, add a block to today's review wall. The color should show how many % of transcriptions and translations the person got right with the first attempt. Use the same color scheme as for the reviews.
+>
+> Next to each story, show this percentage and the time it took the user to get it 100 % right. Track only the personal records.
+>
+> Check letter by letter only for Kinyarwanda. For English, check word by word.
+>
+> Use 0.1 s steps instead of 0.01 s for cutting the story audio.
+>
+> Use 0.6 x instead of 0.65 x for playback speed.
