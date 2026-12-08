@@ -14,7 +14,22 @@ export const deck = (page: Page) => page.locator('[data-card]');
 export async function toNextCard(page: Page, action: () => Promise<void>): Promise<void> {
   const before = await deck(page).getAttribute('data-card');
   await action();
-  await expect(deck(page)).not.toHaveAttribute('data-card', before ?? '');
+  // The 20th Learn answer ends a batch, and its finish screen comes instead of the next card
+  // (decision 213): either will do. How many answers a walkthrough takes is chance, so a test
+  // sometimes met it and failed (decision 273).
+  const done = page.getByRole('heading', { name: 'Batch done' });
+  await expect
+    .poll(
+      async () =>
+        (await done.isVisible()) || (await deck(page).getAttribute('data-card')) !== before,
+    )
+    .toBe(true);
+}
+
+/** Goes on past a finished Learn batch, if its screen is up. */
+export async function pastBatch(page: Page): Promise<void> {
+  const again = page.getByRole('button', { name: 'Another batch' });
+  if (await again.isVisible()) await again.click();
 }
 
 /** The Kinyarwanda text on the card now on screen. */
@@ -26,6 +41,7 @@ export async function cardWord(page: Page): Promise<string> {
 export async function takeStep(page: Page): Promise<void> {
   const next = page.getByRole('button', { name: 'Next', exact: true });
   const flip = page.getByRole('button', { name: /Tap to reveal meaning/ });
+  await pastBatch(page);
   await expect(next.or(flip)).toBeVisible();
   await toNextCard(page, async () => {
     if (await next.isVisible()) {

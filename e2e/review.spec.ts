@@ -317,12 +317,21 @@ async function giveAudio(page: Page): Promise<void> {
 }
 
 test('A recording confirmed as right turns the play button green', async ({ page }) => {
+  // The course as bundled: with the live course arriving mid-test, the card would get its real
+  // recording, and a new recording loses its mark (decision 263), so what plays would change
+  // under the test (decision 273).
+  await page.route(/\/rest\/v1\/(items|item_forms)\?/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
   // Counts clips played, to see what plays by itself.
   await page.addInitScript(() => {
     const w = window as unknown as { plays: number };
     w.plays = 0;
     HTMLMediaElement.prototype.play = function () {
-      if (this.src.includes('missing.mp3')) w.plays++;
+      // Any recording, but not the moment of silence the first tap plays (cardText.ts): in CI
+      // the live course can arrive mid-test and give the card its real recording instead of
+      // missing.mp3 (decision 273).
+      if (this.src && !this.src.startsWith('data:')) w.plays++;
       return Promise.resolve();
     };
   });

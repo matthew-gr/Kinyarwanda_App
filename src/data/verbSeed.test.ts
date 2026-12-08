@@ -58,9 +58,9 @@ describe('the drafted verb table', () => {
       'guhamagara',
       'gukora',
     ]);
-    expect(forms).toHaveLength(1381);
+    expect(forms).toHaveLength(1723);
     const atLevel = (n: number) => forms.filter((f) => f.level === n).length;
-    expect([1, 2, 3, 4, 5, 6].map(atLevel)).toEqual([128, 256, 168, 256, 123, 450]);
+    expect([1, 2, 3, 4, 5, 6].map(atLevel)).toEqual([128, 256, 168, 256, 123, 792]);
     expect(forms.every((f) => f.status === 'ai_draft')).toBe(true);
     expect(forms.every((f) => ['high', 'medium', 'low'].includes(f.confidence))).toBe(true);
   });
@@ -113,6 +113,10 @@ describe('the drafted verb table', () => {
     expect(word('gukina', '1sg', 'going')).toBe('ngiye gukina');
     expect(word('gukina', '3sg', 'done')).toBe('yamaze gukina');
     expect(word('kuza', '1sg', 'soon')).toBeUndefined();
+    // Want, can and must (decision 273).
+    expect(word('gukina', '1sg', 'want')).toBe('ndashaka gukina');
+    expect(word('gukina', '3pl', 'can')).toBe('barashobora gukina');
+    expect(word('gukina', '1pl', 'must')).toBe('tugomba gukina');
     const sixes = forms.filter((f) => f.level === 6);
     expect(sixes.every((f) => f.source === 'ai:claude' && !f.whom && !f.family)).toBe(true);
     expect(workedExamples(6, verbs, forms).map((f) => f.word)).toEqual([

@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.61.0',
+    date: '2026-12-09',
+    changes: [
+      'Verb Builder level 6: want, can and must, before the dictionary form like the other helpers: ndashaka gukina (I want to play), ndashobora gukina (I can play), ngomba gukina (I must play).',
+    ],
+  },
+  {
     version: '0.60.0',
     date: '2026-12-09',
     changes: [

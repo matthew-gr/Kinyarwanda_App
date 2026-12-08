@@ -18,7 +18,18 @@ export type WhoKey = '1sg' | '2sg' | '3sg' | '1pl' | '2pl' | '3pl' | 'it7' | 'it
  * done are the helper verbs before an infinitive (ndaza gukina, ngiye gukina, namaze gukina).
  */
 export type WhenKey =
-  'now' | 'future' | 'narrative' | 'recent' | 'past' | 'wish' | 'soon' | 'going' | 'done';
+  | 'now'
+  | 'future'
+  | 'narrative'
+  | 'recent'
+  | 'past'
+  | 'wish'
+  | 'soon'
+  | 'going'
+  | 'done'
+  | 'want'
+  | 'can'
+  | 'must';
 /**
  * A verb family's extension (level 5): ana is together or each other (gukinana), ira is for
  * someone (gukorera), isha is making someone do it or using it (gukoresha).
@@ -87,9 +98,15 @@ export const WHEN_ORDER: WhenKey[] = [
   'soon',
   'going',
   'done',
+  'want',
+  'can',
+  'must',
 ];
-/** The helper verbs of level 6: two words, the helper and the infinitive. */
-export const HELPER_WHENS: readonly WhenKey[] = ['soon', 'going', 'done'];
+/**
+ * The helper verbs of level 6: two words, the helper and the infinitive; want, can and must
+ * since decision 273.
+ */
+export const HELPER_WHENS: readonly WhenKey[] = ['soon', 'going', 'done', 'want', 'can', 'must'];
 export const FAMILY_ORDER: FamilyKey[] = ['ana', 'ira', 'isha'];
 export const WHOM_ORDER: WhomKey[] = ['1sg', '2sg', '3sg', '1pl', '3pl'];
 
@@ -114,6 +131,9 @@ export const WHEN_PIECES: Record<WhenKey, { piece: string; label: string }> = {
   soon: { piece: 'raza ku', label: 'about to' },
   going: { piece: 'giye ku', label: 'going to' },
   done: { piece: 'amaze ku', label: 'finished' },
+  want: { piece: 'rashaka ku', label: 'want to' },
+  can: { piece: 'rashobora ku', label: 'can' },
+  must: { piece: 'gomba ku', label: 'must' },
 };
 
 /** What an ending tile means: a is plain, e is a wish, any other a past ending. */

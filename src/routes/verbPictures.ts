@@ -24,6 +24,9 @@ const WHEN: Record<WhenKey, string> = {
   soon: '⏩',
   going: '🚶',
   done: '✅',
+  want: '💭',
+  can: '💪',
+  must: '❗',
 };
 
 const FAMILY: Record<FamilyKey | 'none', string> = {

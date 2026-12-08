@@ -65,7 +65,7 @@ export const LEVEL_INFO: Record<number, LevelInfo> = {
   6: {
     name: 'Wishes and helpers',
     title: "You've unlocked wishes and helper verbs",
-    body: "For a wish or \"let's\", leave out the time piece and end in e: dukine, let's play; ukine, you should play. Then three helpers go before the dictionary form: ndaza gukina, I'm about to play; ngiye gukina, I'm going to play; namaze gukina, I've finished playing.",
+    body: "For a wish or \"let's\", leave out the time piece and end in e: dukine, let's play; ukine, you should play. Then three helpers go before the dictionary form: ndaza gukina, I'm about to play; ngiye gukina, I'm going to play; namaze gukina, I've finished playing. Want, can and must go the same way: ndashaka gukina, ndashobora gukina, ngomba gukina.",
   },
 };
 

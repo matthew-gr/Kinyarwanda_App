@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardWord, GRADUATED, learnUntilGraduation, takeStep, toNextCard } from './helpers.ts';
+import {
+  cardWord,
+  GRADUATED,
+  learnUntilGraduation,
+  pastBatch,
+  takeStep,
+  toNextCard,
+} from './helpers.ts';
 
 // These tests go straight on after a miss; typing the example is tested in typeExample.spec.ts.
 test.beforeEach(async ({ page }) => {
@@ -38,7 +45,9 @@ test('Learn walkthrough: words, then phrases without touching words', async ({ p
   await learnUntilGraduation(page);
   await expect(page.getByRole('status')).toContainText(GRADUATED);
 
-  // Reload mid-round and land on the same card.
+  // Reload mid-round and land on the same card (past a batch's finish screen, if the answers
+  // happened to make 20).
+  await pastBatch(page);
   const before = await cardWord(page);
   expect(before).not.toBe('');
   await page.reload();
@@ -58,6 +67,7 @@ test('Learn walkthrough: words, then phrases without touching words', async ({ p
   await expect(page.locator('.kn-flash-intro .kn-flash-word')).toHaveText('Mwaramutse');
   await learnUntilGraduation(page);
 
+  await pastBatch(page);
   const phraseCard = await cardWord(page);
   await page.reload();
   await expect.poll(() => cardWord(page)).toBe(phraseCard);
