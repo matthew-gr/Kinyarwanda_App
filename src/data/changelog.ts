@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.57.0',
+    date: '2026-12-09',
+    changes: [
+      'Story typing: “right the first time” counts only a story’s first run, not the practice runs after it, so a story practised to the end no longer shows 100%. Records kept before are cleared once; your next first run sets them again.',
+      'Story typing: finishing a story or a practice run shows today’s wall, the share right the first time, the time to get every line right, and your records.',
+      'Review: today’s wall, story blocks included, shows when you’re caught up or waiting for the next round too.',
+      'I mixed them up: every form of the other word is offered, in order (I, you, he or she, we, you all, they; the plain form first).',
+      'Hope (ibyiringiro) shows 🌅 and to promise (gusezeranya) 🤝, instead of crossed fingers.',
+    ],
+  },
+  {
     version: '0.56.0',
     date: '2026-12-08',
     changes: [

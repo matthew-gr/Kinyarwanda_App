@@ -385,21 +385,23 @@ const PERSON_ORDER = ['1sg', '2sg', '3sg', '1pl', '2pl', '3pl'];
 const rank = (order: string[], v: string | null) => (v === null ? -1 : order.indexOf(v) + 1 || 99);
 
 /**
- * The dictionary form first, then singular before plural, then each time in Verb Builder order
- * with its persons as conjugated: I, you, he or she, we, you all, they (learner feedback of
- * 2 December, decision 254).
+ * Singular before plural, then each time in Verb Builder order with its persons as conjugated:
+ * I, you, he or she, we, you all, they (decision 254); for one person and time, the plain form
+ * before -ana and -ira (shorter first), then by spelling. A dictionary form with no person
+ * comes first; a verb's own dictionary form is a person's form and takes its place among them
+ * (learner feedback of 9 December, decision 269).
  */
 function byFormOrder(a: ItemForm, b: ItemForm): number {
+  const baseFirst = (f: ItemForm) => (f.is_base && !f.person ? 0 : 1);
   return (
-    Number(b.is_base) - Number(a.is_base) ||
+    baseFirst(a) - baseFirst(b) ||
     rank(NUMBER_ORDER, a.number) - rank(NUMBER_ORDER, b.number) ||
     rank(TENSE_ORDER, a.tense) - rank(TENSE_ORDER, b.tense) ||
-    rank(PERSON_ORDER, a.person) - rank(PERSON_ORDER, b.person)
+    rank(PERSON_ORDER, a.person) - rank(PERSON_ORDER, b.person) ||
+    a.text.length - b.text.length ||
+    a.text.localeCompare(b.text)
   );
 }
-
-/** Forms offered at most when choosing which form was mixed up. */
-const MAX_FORMS = 12;
 
 /**
  * Which form of the other word was it: singular or plural, which person (learner feedback of
@@ -425,8 +427,8 @@ function FormChoice({ item, withId }: { item: Item; withId: string }) {
           all
             .filter((f) => !f.retired)
             .sort(byFormOrder)
-            .filter((f) => !seen.has(f.text) && !!seen.add(f.text))
-            .slice(0, MAX_FORMS),
+            // Every form: none left out (decision 269).
+            .filter((f) => !seen.has(f.text) && !!seen.add(f.text)),
         );
       });
     return () => {

@@ -97,6 +97,15 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await en1.fill('the child plays at home');
   await en1.press('Enter');
 
+  // Its finish screen: the share right the first time, today's wall (decision 269).
+  const finish = page.getByRole('region', { name: 'Story typed' });
+  await expect(finish).toContainText(
+    '50% right the first time (2 of 4, Kinyarwanda and English). 🏆 New record!',
+  );
+  await expect(finish.getByRole('group', { name: 'Today’s rounds' })).toBeVisible();
+  await expect(finish).toContainText('Practise the lines not right, until every one is.');
+  await finish.getByRole('button', { name: 'Close' }).click();
+
   // Done: the story reads as before, its English in view, coloured.
   await expect(page.getByText('Umwana arakina mu rugo.')).toBeVisible();
   await expect(page.locator('.story-en').first()).toHaveText('Thechildplaysathome.');
@@ -117,6 +126,14 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await page.getByRole('textbox', { name: 'Line 2 in English' }).fill('the dog is asleep');
   await page.getByRole('textbox', { name: 'Line 2 in English' }).press('Enter');
   await expect(page.getByRole('button', { name: /^↻ Practise/ })).toHaveCount(0);
+  // A practice run counts only the lines practised, and doesn't raise "right the first time";
+  // with every line right now, the time to all right is kept (decision 269).
+  const practice = page.getByRole('region', { name: 'Practice done' });
+  await expect(practice).toContainText('2 of 2 practised right at once.');
+  await expect(practice).toContainText(/Every line right in \d+ s\. 🏆 New record!/);
+  await expect(practice).toContainText(
+    /Your best: 50% right the first time · all right in \d+ s\./,
+  );
   // Two runs on today's wall, coloured by the share right the first time (decision 267): half,
   // then all of it once line 2 was typed again.
   const wall = await page.evaluate(
@@ -129,7 +146,7 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   );
   expect(wall.filter((b) => b.kind === 'story').map((b) => [b.known, b.done])).toEqual([
     [2, 4],
-    [4, 4],
+    [2, 2],
   ]);
   // The story's records: the best share, and the time to all right at once.
   const records = await page.evaluate(
@@ -139,7 +156,7 @@ test('A new story is typed line by line, first as heard, then in English (decisi
         { bestShare: number; bestMs: number | null }
       >,
   );
-  expect(records[STORY_ID]!.bestShare).toBe(1);
+  expect(records[STORY_ID]!.bestShare).toBe(0.5);
   expect(records[STORY_ID]!.bestMs).toBeGreaterThan(0);
   // And the whole story can be typed again.
   await page.getByRole('button', { name: '⌨️ Type it again' }).click();

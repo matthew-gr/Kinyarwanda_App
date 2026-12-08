@@ -56,6 +56,20 @@ export const dictationDone = (lines: readonly DictationLine[] | null) =>
 
 const STARTED_KEY = 'kinyarwanda.storyTypingStarted';
 const RECORDS_KEY = 'kinyarwanda.storyRecords';
+const RUN_KEY = 'kinyarwanda.storyTypingRun';
+/**
+ * Records kept before decision 269 counted practice runs as "right the first time", so a story
+ * practised to the end showed 100%. They are dropped once; the next first run sets them again.
+ */
+const RECORDS_VERSION_KEY = 'kinyarwanda.storyRecordsVersion';
+const RECORDS_VERSION = '2';
+
+/** What the run under way is: a story's whole first typing, or practice of some lines. */
+interface TypingRun {
+  kind: 'first' | 'practice';
+  /** The lines practised; every line for a first run. */
+  lines: number[];
+}
 
 function readMap<T>(key: string): Record<string, T> {
   try {
@@ -72,9 +86,21 @@ function writeMap(key: string, value: unknown): void {
   }
 }
 
-/** A story's typing starts: from now its time runs, until every line is right at once. */
+/**
+ * A story's typing starts, a first run: from now its time runs, until every line is right at
+ * once, practice runs included.
+ */
 export function startTypingClock(storyId: string, now: number): void {
   writeMap(STARTED_KEY, { ...readMap<number>(STARTED_KEY), [storyId]: now });
+  writeMap(RUN_KEY, { ...readMap<TypingRun>(RUN_KEY), [storyId]: { kind: 'first', lines: [] } });
+}
+
+/** A practice run of these lines starts (decision 264); the clock runs on (decision 269). */
+export function startPractice(storyId: string, lines: readonly number[]): void {
+  writeMap(RUN_KEY, {
+    ...readMap<TypingRun>(RUN_KEY),
+    [storyId]: { kind: 'practice', lines: [...lines] },
+  });
 }
 
 /** A story's personal records (decision 267): the best share right at once, the fastest 100%. */
@@ -85,8 +111,19 @@ export interface StoryRecord {
   bestMs: number | null;
 }
 
-export const storyRecord = (storyId: string): StoryRecord | null =>
-  readMap<StoryRecord>(RECORDS_KEY)[storyId] ?? null;
+function records(): Record<string, StoryRecord> {
+  try {
+    if (localStorage.getItem(RECORDS_VERSION_KEY) !== RECORDS_VERSION) {
+      localStorage.setItem(RECORDS_KEY, '{}');
+      localStorage.setItem(RECORDS_VERSION_KEY, RECORDS_VERSION);
+    }
+  } catch {
+    // Storage can be blocked: nothing kept to drop.
+  }
+  return readMap<StoryRecord>(RECORDS_KEY);
+}
+
+export const storyRecord = (storyId: string): StoryRecord | null => records()[storyId] ?? null;
 
 /** The share of a story's lines, Kinyarwanda and English, right letter for letter at once. */
 export function firstTryShare(story: StoryRow, lines: readonly DictationLine[]) {
@@ -102,20 +139,58 @@ export function firstTryShare(story: StoryRow, lines: readonly DictationLine[]) 
   return { done: lines.length * 2, known, missed };
 }
 
+/** What a typing run came to, for its finish screen (decision 269). */
+export interface TypingSummary {
+  kind: 'first' | 'practice';
+  /** Lines' Kinyarwanda and English typed in this run, and those right letter for letter at once. */
+  done: number;
+  known: number;
+  /** Every line of the story right at the first try, practice included. */
+  allRight: boolean;
+  /** From starting to type the story to all right, when it is; null before. */
+  ms: number | null;
+  record: StoryRecord;
+  newShare: boolean;
+  newTime: boolean;
+}
+
 /**
- * A typing run finished (decision 267): a block for it on today's wall, coloured by the share
- * right at the first try, and the story's records kept if beaten.
+ * A typing run finished (decisions 267 and 269): a block for it on today's wall, its records
+ * kept if beaten. Only a first run counts for the share right the first time, over every line;
+ * a practice run's block is the share of the lines practised, and when it brings every line
+ * right, the time from starting counts for the fastest.
  */
-export function finishTyping(story: StoryRow, lines: readonly DictationLine[], now: number) {
-  const run = firstTryShare(story, lines);
-  addStoryBlock(run, now);
-  const share = run.done ? run.known / run.done : 0;
+export function finishTyping(
+  story: StoryRow,
+  lines: readonly DictationLine[],
+  now: number,
+): TypingSummary {
+  const run = readMap<TypingRun>(RUN_KEY)[story.id] ?? { kind: 'first', lines: [] };
+  const practised = run.kind === 'practice' ? run.lines : lines.map((_, i) => i);
+  const block = firstTryShare(
+    { ...story, sentences: practised.map((i) => story.sentences[i]!) },
+    practised.map((i) => lines[i]!),
+  );
+  addStoryBlock(block, now);
+  const whole = firstTryShare(story, lines);
+  const allRight = whole.done > 0 && whole.known === whole.done;
   const started = readMap<number>(STARTED_KEY)[story.id];
-  const ms = share === 1 && started ? now - started : null;
+  const ms = allRight && started ? now - started : null;
   const old = storyRecord(story.id);
-  const next: StoryRecord = {
-    bestShare: Math.max(old?.bestShare ?? 0, share),
+  const share = run.kind === 'first' && block.done ? block.known / block.done : null;
+  const record: StoryRecord = {
+    bestShare: Math.max(old?.bestShare ?? 0, share ?? 0),
     bestMs: ms === null ? (old?.bestMs ?? null) : Math.min(old?.bestMs ?? Infinity, ms),
   };
-  writeMap(RECORDS_KEY, { ...readMap<StoryRecord>(RECORDS_KEY), [story.id]: next });
+  if (share !== null || ms !== null) writeMap(RECORDS_KEY, { ...records(), [story.id]: record });
+  return {
+    kind: run.kind,
+    done: block.done,
+    known: block.known,
+    allRight,
+    ms,
+    record,
+    newShare: share !== null && share > (old?.bestShare ?? -1),
+    newTime: ms !== null && (old?.bestMs === null || old?.bestMs === undefined || ms < old.bestMs),
+  };
 }

@@ -292,6 +292,15 @@ export function Review() {
   );
 }
 
+/**
+ * Today's wall on Review's waiting screens too, not only after a round, so blocks made
+ * elsewhere, such as a story typed (decision 267), are seen (decision 269).
+ */
+function TodayWall({ view }: { view: ReviewView }) {
+  if (view.today.length === 0) return null;
+  return <RoundWall blocks={view.today} forecast={view.forecast} perfectNote={<FreezeLine />} />;
+}
+
 function Caught({
   view,
   onHome,
@@ -332,6 +341,7 @@ function Caught({
         {view.pace.reviewedToday > 0 ? (
           <p className="body">{view.pace.reviewedToday} reviewed today.</p>
         ) : null}
+        <TodayWall view={view} />
         <button type="button" className="btn btn-primary" onClick={onHome}>
           Back to Home
         </button>
@@ -352,6 +362,7 @@ function Caught({
       {view.pace.reviewedToday > 0 ? (
         <p className="body">{view.pace.reviewedToday} reviewed today.</p>
       ) : null}
+      <TodayWall view={view} />
       <button type="button" className="btn btn-primary" onClick={onHome}>
         Back to Home
       </button>

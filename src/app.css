@@ -2777,3 +2777,13 @@ textarea.field-input {
 .story-row-words {
   color: var(--text-secondary);
 }
+
+/* A story typed to the end (decision 269). */
+.story-finish {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+.story-finish p {
+  margin: 0;
+}

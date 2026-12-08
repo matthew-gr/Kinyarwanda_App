@@ -158,11 +158,13 @@ test('Stories open at 100 words; a story reads, explains words, asks questions a
   await putStory(page, word);
   // A story typed before shows its records (decision 267).
   await page.evaluate(
-    (id) =>
+    (id) => {
+      localStorage.setItem('kinyarwanda.storyRecordsVersion', '2');
       localStorage.setItem(
         'kinyarwanda.storyRecords',
         JSON.stringify({ [id]: { bestShare: 0.75, bestMs: 185_000 } }),
-      ),
+      );
+    },
     STORY_ID,
   );
   await page.reload();

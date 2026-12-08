@@ -1,3 +1,5 @@
+import { RoundWall } from './RoundWall';
+import { wallToday } from '../data/wall';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { AppBar } from '../components/AppBar';
@@ -51,8 +53,8 @@ import { DictationField, DictationResult } from './StoryDictation';
 import {
   dictationDone,
   finishTyping,
-  firstTryShare,
-  savedDictation,
+  startPractice,
+  type TypingSummary,
   freshDictation,
   startTypingClock,
   storyRecord,
@@ -332,20 +334,47 @@ const wordsPerLine = (s: StoryRow) => {
 };
 
 /**
- * A story's personal records from typing it (decision 267), when it has been typed; for a story
- * typed to the end before records were kept, its share from what was saved.
+ * A story typed to the end (decision 269): today's wall with its block, the share right the
+ * first time, the time to all right, and the story's records.
  */
+function TypingFinish({ summary, onClose }: { summary: TypingSummary; onClose: () => void }) {
+  const pct = summary.done ? Math.round((100 * summary.known) / summary.done) : 0;
+  return (
+    <section className="panel story-finish" aria-labelledby="story-finish-title">
+      <h3 id="story-finish-title" className="h3-bold">
+        {summary.kind === 'first' ? 'Story typed' : 'Practice done'}
+      </h3>
+      <RoundWall blocks={wallToday(Date.now())} />
+      <p className="body">
+        {summary.kind === 'first'
+          ? `${pct}% right the first time (${summary.known} of ${summary.done}, Kinyarwanda and English).`
+          : `${summary.known} of ${summary.done} practised right at once.`}
+        {summary.newShare ? ' 🏆 New record!' : ''}
+      </p>
+      {summary.ms !== null ? (
+        <p className="body">
+          Every line right in {minutesText(summary.ms)}.{summary.newTime ? ' 🏆 New record!' : ''}
+        </p>
+      ) : (
+        <p className="body-small">Practise the lines not right, until every one is.</p>
+      )}
+      <p className="body-small">
+        Your best: {Math.round(summary.record.bestShare * 100)}% right the first time
+        {summary.record.bestMs !== null
+          ? ` · all right in ${minutesText(summary.record.bestMs)}`
+          : ''}
+        .
+      </p>
+      <button type="button" className="btn btn-missed" onClick={onClose}>
+        Close
+      </button>
+    </section>
+  );
+}
+
+/** A story's personal records from typing it (decisions 267 and 269), once it has some. */
 function RecordLine({ story }: { story: StoryRow }) {
-  const saved = storyRecord(story.id);
-  const lines = saved ? null : savedDictation(story);
-  const r =
-    saved ??
-    (lines && dictationDone(lines) && lines.some((l) => l.rw.tries > 0)
-      ? (() => {
-          const run = firstTryShare(story, lines);
-          return { bestShare: run.done ? run.known / run.done : 0, bestMs: null };
-        })()
-      : null);
+  const r = storyRecord(story.id);
   if (!r) return null;
   return (
     <span className="body-small story-row-record">
@@ -412,6 +441,8 @@ export function StoryReader() {
   const [english, setEnglish] = useState(false);
   /** Typing the story line by line before its text and English show (decision 261). */
   const [dict, setDict] = useState<DictationLine[] | null>(null);
+  /** The typing run just finished, for its finish screen (decision 269). */
+  const [finished, setFinished] = useState<TypingSummary | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
   const [word, setWord] = useState<{
     word: string;
@@ -642,7 +673,7 @@ export function StoryReader() {
     // today's wall and counts for the story's records (decision 267).
     if (dictationDone(next) && !dictationDone(dict)) {
       setEnglish(true);
-      finishTyping(story, next, Date.now());
+      setFinished(finishTyping(story, next, Date.now()));
     }
   };
   const typing = !dictationDone(dict);
@@ -789,6 +820,7 @@ export function StoryReader() {
           </button>
         </div>
       ) : null}
+      {finished ? <TypingFinish summary={finished} onClose={() => setFinished(null)} /> : null}
       {dict || hasAudio(story) ? (
         <p className="story-typing-actions">
           {!typing ? (
@@ -800,6 +832,7 @@ export function StoryReader() {
                 setDict(fresh);
                 saveDictation(story.id, fresh);
                 startTypingClock(story.id, Date.now());
+                setFinished(null);
               }}
             >
               {dict ? '⌨️ Type it again' : '⌨️ Type it: what you hear, then in English'}
@@ -819,6 +852,11 @@ export function StoryReader() {
                 );
                 setDict(again);
                 saveDictation(story.id, again);
+                startPractice(
+                  story.id,
+                  again.flatMap((l, i) => (l !== dict[i] ? [i] : [])),
+                );
+                setFinished(null);
               }}
             >
               ↻ Practise the {misses} {misses === 1 ? 'line' : 'lines'} not right the first time
