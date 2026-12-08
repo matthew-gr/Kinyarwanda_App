@@ -490,3 +490,14 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Move split mark left/right with button by 0.01s.
 >
 > Enable audio speed 0.65x.
+
+### 2026-12-08 07:44 UTC · General · 0.49.0+373cb4e
+<!-- feedback:4056e378-bfd6-4688-a1ec-8bdc4004ce0d -->
+
+> Add an exercise: Given a Kinyarwanda word, which emoji(es) fit(s) best? Given an emoji, which Kinyarwanda word(s) fit(s) best?
+>
+> Get new streak freeze also if the 100 % blocks are not consecutive, but just on the same day.
+>
+> Unmark recordings as right or wrong when their recording changes.
+>
+> Remove audio from queued re-recording after marking it as right.
