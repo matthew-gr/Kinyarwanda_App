@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.54.0',
+    date: '2026-12-08',
+    changes: [
+      'Story typing: starts as soon as a story’s recording arrives, without opening it again.',
+      'Story typing: an apostrophe needn’t be typed (nabarwayi for n’abarwayi), and a word with a letter too many is underlined, so it doesn’t look finished.',
+      'Story typing: English is checked word by word, Kinyarwanda letter by letter.',
+      'Story typing: while a line is typed again, its English stays hidden.',
+      'Stories: split marks move by 0.1 s; the 0.65× speed is now 0.6×.',
+    ],
+  },
+  {
     version: '0.53.0',
     date: '2026-12-08',
     changes: [

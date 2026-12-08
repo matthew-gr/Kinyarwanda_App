@@ -16,7 +16,7 @@ describe('audio speed', () => {
       setAudioSpeed(nextAudioSpeed());
       seen.push(getAudioSpeed());
     }
-    expect(seen).toEqual([0.85, 0.7, 0.65, 0.5, 1]);
+    expect(seen).toEqual([0.85, 0.7, 0.6, 0.5, 1]);
   });
 
   it('is kept on the device and tells listeners', () => {

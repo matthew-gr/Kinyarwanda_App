@@ -3,9 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 const STORY_ID = '5e0c2c4e-6c43-4a8e-9a39-1d2b7a3f0261';
 
 /** A story never read, with its recording, as the server would have written it. */
-async function putStory(page: Page, reads = 0) {
+async function putStory(page: Page, reads = 0, audio: string | null = '/test-audio/story.wav') {
   await page.evaluate(
-    ([id, reads]) =>
+    ([id, reads, audio]) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('kinyarwanda');
         open.onerror = () => reject(open.error);
@@ -26,7 +26,7 @@ async function putStory(page: Page, reads = 0) {
             coverage: 72,
             source: 'ai:test',
             audio_source: 'ai:test',
-            audio_path: '/test-audio/story.wav',
+            audio_path: audio,
             splits: null,
             status: 'ai_draft',
             reads,
@@ -43,7 +43,7 @@ async function putStory(page: Page, reads = 0) {
           tx.onerror = () => reject(tx.error);
         };
       }),
-    [STORY_ID, reads] as const,
+    [STORY_ID, reads, audio] as const,
   );
 }
 
@@ -108,6 +108,8 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await page.getByRole('button', { name: 'Practise the 1 line not right the first time' }).click();
   await expect(page.getByRole('textbox', { name: 'Line 2: what you hear' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toHaveCount(0);
+  // Its English waits for it, though English was on (decision 266).
+  await expect(page.locator('.story-text > li').nth(1).locator('.story-en')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Line 2: what you hear' }).fill('Imbwa irasinziriye');
   await page.getByRole('textbox', { name: 'Line 2: what you hear' }).press('Enter');
   await page.getByRole('textbox', { name: 'Line 2 in English' }).fill('the dog is asleep');
@@ -137,4 +139,51 @@ test('A story read before can be typed too (decision 264)', async ({ page }) => 
   await page.getByRole('button', { name: '⌨️ Type it: what you hear, then in English' }).click();
   await expect(page.getByText('Umwana arakina mu rugo.')).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeVisible();
+});
+
+test('A recording that arrives while the story is open starts its typing at once (decision 266)', async ({
+  page,
+}) => {
+  await page.route('**/functions/v1/generate-story', async (route) => {
+    const body = route.request().postDataJSON() as { story_id: string };
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        story: {
+          id: body.story_id,
+          sentences: [
+            { rw: 'Umwana arakina mu rugo.', en: 'The child plays at home.', audio_path: null },
+            { rw: 'Imbwa irasinziriye.', en: 'The dog is asleep.', audio_path: null },
+          ],
+          audio_path: '/test-audio/story.wav',
+          audio_source: 'ai:test',
+          splits: null,
+        },
+      }),
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('button.kn-practice', { hasText: 'Review' })).toBeVisible();
+  await putStory(page, 0, null);
+  await page.goto(`/stories/${STORY_ID}`);
+  // No recording yet: it reads as before.
+  await expect(page.getByText('Umwana arakina mu rugo.')).toBeVisible();
+  await page.getByRole('button', { name: 'Play the story' }).click();
+  await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeVisible();
+  await expect(page.getByText('Umwana arakina mu rugo.')).toHaveCount(0);
+});
+
+test('A word typed with a letter too many is marked, and an apostrophe needn’t be typed (decision 266)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('button.kn-practice', { hasText: 'Review' })).toBeVisible();
+  await putStory(page);
+  await page.goto(`/stories/${STORY_ID}`);
+  const line1 = page.getByRole('textbox', { name: 'Line 1: what you hear' });
+  await line1.fill('umwana arakinaa mu rugo');
+  await line1.press('Enter');
+  await expect(page.locator('.dictation-extra')).toHaveCount(1);
+  await expect(page.getByText('3 of 4 words right · 2 tries left')).toBeVisible();
 });

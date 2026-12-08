@@ -34,15 +34,16 @@ export const freshPart = (): DictationPart => ({
 });
 export const freshLine = (): DictationLine => ({ rw: freshPart(), en: freshPart() });
 
-/** A word as compared: lower case, no accents, no punctuation around or inside it. */
+/**
+ * A word as compared: lower case, no accents, no punctuation around or inside it, apostrophes
+ * included (decision 266: n'abarwayi typed as nabarwayi is right).
+ */
 export const normWord = (w: string) =>
   w
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[’‘`]/g, "'")
-    .replace(/[^\p{L}\p{N}']/gu, '')
-    .replace(/^'+|'+$/g, '');
+    .replace(/[^\p{L}\p{N}]/gu, '');
 
 /** The words of a line as shown, each with its compared form; punctuation stays on the word. */
 export function lineWords(text: string): { shown: string; norm: string }[] {
@@ -138,7 +139,13 @@ function pairMissed(
  * One try at a side of a line: the words typed right lock, and the right letters of the words
  * typed nearly right; the last try shows the line.
  */
-export function tryPart(part: DictationPart, text: string, typed: string): DictationPart {
+export function tryPart(
+  part: DictationPart,
+  text: string,
+  typed: string,
+  /** Letter by letter, as for Kinyarwanda; English is checked word by word (decision 266). */
+  byLetter = true,
+): DictationPart {
   if (part.done || !typed.trim()) return part;
   const target = lineWords(text).map((w) => w.norm);
   const open = target.map((_, i) => i).filter((i) => !part.locked.includes(i));
@@ -156,8 +163,9 @@ export function tryPart(part: DictationPart, text: string, typed: string): Dicta
       i,
       [...target[i]!].map((_, p) => p),
     );
-  for (const [i, w] of pairMissed(open, matched, words, target))
-    mark(i, sharedLetters(target[i]!, w));
+  if (byLetter)
+    for (const [i, w] of pairMissed(open, matched, words, target))
+      mark(i, sharedLetters(target[i]!, w));
   const locked = [...part.locked, ...matched].sort((a, b) => a - b);
   const all = locked.length === target.length;
   return {

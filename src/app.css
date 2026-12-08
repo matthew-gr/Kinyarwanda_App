@@ -2760,3 +2760,9 @@ textarea.field-input {
   gap: var(--space-6) var(--space-16);
   margin: 0;
 }
+
+/* A word with all its letters but one too many (decision 266). */
+.dictation-extra {
+  text-decoration: underline wavy #d64545;
+  text-underline-offset: 4px;
+}

@@ -6,7 +6,7 @@
 const KEY = 'kinyarwanda.audio-speed';
 
 /** The speeds offered, fastest first. */
-export const AUDIO_SPEEDS = [1, 0.85, 0.7, 0.65, 0.5] as const;
+export const AUDIO_SPEEDS = [1, 0.85, 0.7, 0.6, 0.5] as const;
 export type AudioSpeed = (typeof AUDIO_SPEEDS)[number];
 
 const isSpeed = (n: number): n is AudioSpeed => (AUDIO_SPEEDS as readonly number[]).includes(n);

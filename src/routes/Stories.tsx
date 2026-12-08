@@ -501,6 +501,15 @@ export function StoryReader() {
     [story, withEnglish, dict],
   );
 
+  // A recording that arrives while the story is open starts its typing at once, as opening it
+  // with one would (decision 266).
+  const audioArrived = !!story && hasAudio(story);
+  useEffect(() => {
+    if (!story || dict || !audioArrived) return;
+    setDict(loadDictation(story));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioArrived]);
+
   // The line playing stays in view as the story plays (learner feedback of 8 December,
   // decision 263).
   useEffect(() => {
@@ -838,7 +847,8 @@ export function StoryReader() {
                 lang="en"
                 className="body-small story-en"
               />
-            ) : english ? (
+            ) : english && !dict ? (
+              // While a line is being typed, its English waits for it (decision 266).
               <p className="body-small story-en">{s.en}</p>
             ) : null}
           </li>

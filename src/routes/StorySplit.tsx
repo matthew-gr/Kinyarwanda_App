@@ -150,24 +150,24 @@ export function StorySplit({
                     {(a * length).toFixed(2)}–{(b * length).toFixed(2)} s
                   </span>
                   {i < splits.length ? (
-                    // The split after this sentence, by a hundredth of a second (learner
+                    // The split after this sentence, by a tenth of a second (learner
                     // feedback of 8 December, decision 263).
                     <span className="split-nudge">
                       <button
                         type="button"
                         className="report-link body-small"
-                        aria-label={`Move the split after sentence ${i + 1} 0.01 s earlier`}
-                        onClick={() => move(i, splits[i]! - 0.01 / length)}
+                        aria-label={`Move the split after sentence ${i + 1} 0.1 s earlier`}
+                        onClick={() => move(i, splits[i]! - 0.1 / length)}
                       >
-                        ◀ 0.01 s
+                        ◀ 0.1 s
                       </button>
                       <button
                         type="button"
                         className="report-link body-small"
-                        aria-label={`Move the split after sentence ${i + 1} 0.01 s later`}
-                        onClick={() => move(i, splits[i]! + 0.01 / length)}
+                        aria-label={`Move the split after sentence ${i + 1} 0.1 s later`}
+                        onClick={() => move(i, splits[i]! + 0.1 / length)}
                       >
-                        0.01 s ▶
+                        0.1 s ▶
                       </button>
                     </span>
                   ) : null}

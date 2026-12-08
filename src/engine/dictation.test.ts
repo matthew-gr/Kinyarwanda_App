@@ -13,7 +13,9 @@ import {
 describe('typing a story line (decision 261)', () => {
   it('compares words without capitals, accents or punctuation', () => {
     expect(normWord('Mwiriwe,')).toBe('mwiriwe');
-    expect(normWord('n’inyota.')).toBe("n'inyota");
+    // Apostrophes aside (decision 266).
+    expect(normWord('n’inyota.')).toBe('ninyota');
+    expect(normWord("n'abarwayi")).toBe(normWord('nabarwayi'));
     expect(lineWords('Ni meza , murakoze!').map((w) => w.norm)).toEqual(['ni', 'meza', 'murakoze']);
   });
 
@@ -54,5 +56,16 @@ describe('typing a story line (decision 261)', () => {
     for (let i = 0; i < MAX_TRIES; i++) q = tryPart(q, line, 'umwana');
     expect(letterTries(q, line)[3]).toEqual([0, 0, 0, 0]);
     expect(perfect(tryPart(freshPart(), line, 'umwana arakina mu rugo'), line)).toBe(true);
+  });
+
+  it('checks English word by word, not letter by letter (decision 266)', () => {
+    const p = tryPart(
+      freshPart(),
+      'The children say thank you.',
+      'the childs say thank you',
+      false,
+    );
+    expect(p.locked).toEqual([0, 2, 3, 4]);
+    expect(p.letters![1]).toBeUndefined();
   });
 });

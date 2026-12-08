@@ -95,14 +95,28 @@ export function DictationField({
       onSubmit={(e) => {
         e.preventDefault();
         if (!typed.trim()) return;
-        onChange(tryPart(part, text, typed));
+        onChange(tryPart(part, text, typed, lang === 'rw'));
         setTyped('');
       }}
     >
       <p className="dictation-mask" lang={lang} aria-label={`${label}: the words so far`}>
         {words.map((w, i) =>
           part.locked.includes(i) || tries[i]?.some(Boolean) ? (
-            <span key={i} className="dictation-word">
+            <span
+              key={i}
+              className={
+                // Every letter there, but the word typed isn't it: a letter too many
+                // (decision 266), so it doesn't look done.
+                !part.locked.includes(i) && tries[i]!.every(Boolean)
+                  ? 'dictation-word dictation-extra'
+                  : 'dictation-word'
+              }
+              title={
+                !part.locked.includes(i) && tries[i]!.every(Boolean)
+                  ? 'Not right yet: a letter too many?'
+                  : undefined
+              }
+            >
               <Letters shown={w.shown} tries={tries[i] ?? []} hide={!part.locked.includes(i)} />
             </span>
           ) : (
