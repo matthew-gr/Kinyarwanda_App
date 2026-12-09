@@ -2746,6 +2746,26 @@ textarea.field-input {
 .dictation-word {
   font-weight: 600;
 }
+/* English voice typing (decision 284). */
+.dictation-mic {
+  flex: none;
+  padding-inline: var(--space-10);
+}
+.dictation-mic.is-listening {
+  border-color: #d64545;
+  animation: mic-pulse 1.2s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dictation-mic.is-listening {
+    animation: none;
+  }
+}
+
 /* Right at the first try, blurred while the line's English is typed (decision 278). */
 .dictation-blur {
   filter: blur(5px);

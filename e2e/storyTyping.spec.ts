@@ -286,3 +286,47 @@ test('English right within three tries, none red, doesn’t send a line back (de
   );
   await expect(page.getByRole('button', { name: /^↻ Practise/ })).toHaveCount(0);
 });
+
+test('English can be typed by voice where the browser hears it (decision 284)', async ({
+  page,
+}) => {
+  // A stand-in for the browser's speech recognition: it "hears" the English at once.
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      lang = '';
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      start() {
+        setTimeout(() => {
+          this.onresult?.({ results: [[{ transcript: 'The dog is asleep' }]] });
+          this.onend?.();
+        }, 50);
+      }
+      stop() {
+        this.onend?.();
+      }
+    }
+    const w = window as unknown as { SpeechRecognition: unknown; webkitSpeechRecognition: unknown };
+    w.SpeechRecognition = FakeRecognition;
+    w.webkitSpeechRecognition = FakeRecognition;
+  });
+  await page.goto('/');
+  await expect(page.locator('button.kn-practice', { hasText: 'Review' })).toBeVisible();
+  await putStory(page);
+  await page.goto(`/stories/${STORY_ID}`);
+
+  // No microphone on the Kinyarwanda: browsers don't hear it.
+  await expect(page.getByRole('button', { name: /type by voice/ })).toHaveCount(0);
+  const line2 = page.getByRole('textbox', { name: 'Line 2: what you hear' });
+  await line2.fill('imbwa irasinziriye');
+  await line2.press('Enter');
+  await page.getByRole('button', { name: 'Line 2 in English: type by voice' }).click();
+  await expect(page.getByRole('textbox', { name: 'Line 2 in English' })).toHaveValue(
+    'The dog is asleep',
+  );
+  await page.getByRole('textbox', { name: 'Line 2 in English' }).press('Enter');
+  await expect(page.getByText('1 of 2 lines done.')).toBeVisible();
+});

@@ -2,7 +2,9 @@
 // far, coloured by the try they came on, a blank for each still to type, a field for the rest,
 // and the tries left. And a side done, coloured letter by letter.
 
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { cx } from '../components/cx';
+import { canListen, listen } from './speechInput';
 import {
   letterTries,
   lineWords,
@@ -113,6 +115,11 @@ export function DictationField({
   onChange: (next: DictationPart) => void;
 }) {
   const [typed, setTyped] = useState('');
+  /** English voice typing under way: its stop, and what went wrong last (decision 284). */
+  const [stopListening, setStopListening] = useState<(() => void) | null>(null);
+  const [heard, setHeard] = useState<string | null>(null);
+  const voice = lang === 'en' && canListen();
+  useEffect(() => () => stopListening?.(), [stopListening]);
   const id = useId();
   const words = lineWords(text);
   const tries = letterTries(part, text);
@@ -180,10 +187,42 @@ export function DictationField({
           onFocus={onFocus}
           onChange={(e) => setTyped(e.target.value)}
         />
+        {voice ? (
+          <button
+            type="button"
+            className={cx('btn btn-missed dictation-mic', stopListening && 'is-listening')}
+            aria-label={stopListening ? 'Stop voice typing' : `${label}: type by voice`}
+            title="Say the English: it's typed for you to check"
+            aria-pressed={!!stopListening}
+            onClick={() => {
+              if (stopListening) {
+                stopListening();
+                return;
+              }
+              setHeard(null);
+              const stop = listen(
+                (t) => setTyped(t),
+                (problem) => {
+                  setStopListening(null);
+                  // The focus stays off the field: coming back to it would play the line again.
+                  setHeard(problem);
+                },
+              );
+              setStopListening(() => stop);
+            }}
+          >
+            <span aria-hidden="true">{stopListening ? '⏹' : '🎤'}</span>
+          </button>
+        ) : null}
         <button type="submit" className="btn btn-primary dictation-check" disabled={!typed.trim()}>
           Check
         </button>
       </span>
+      {heard ? (
+        <span className="body-small dictation-left" role="status">
+          {heard}
+        </span>
+      ) : null}
       <span className="body-small dictation-left">
         {part.tries === 0
           ? `${MAX_TRIES} tries`

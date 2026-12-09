@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { INVITES_PER_MEMBER } from '../../supabase/functions/_shared/invite';
 import { Link } from 'react-router';
 import { AchievementCard } from '../components/AchievementCard';
@@ -26,7 +26,7 @@ import { PhonePanel } from './PhonePanel';
 import { HintLanguageChecks, SchedulerSelect, SpeedSelect, ThemeSelect } from './SpeedButton';
 import { DebugSwitch } from './DebugMode';
 import { TypeExampleSwitch } from './TypeExample';
-import { downloadProgress } from '../data/backup';
+import { downloadProgress, readProgressFile, restoreProgress } from '../data/backup';
 import { waitInWords } from './cardText';
 import { lastPlacement } from '../data/placement';
 import { useProgressVersion } from './useProgressVersion';
@@ -567,6 +567,57 @@ function Invites({ email }: { email: string }) {
   );
 }
 
+/** Loads a progress file back, in place of the progress on this device (decision 283). */
+function RestoreButton() {
+  const [message, setMessage] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const restore = async (picked: File) => {
+    const file = readProgressFile(await picked.text());
+    if (typeof file === 'string') {
+      setMessage(file);
+      return;
+    }
+    const when = file.exported_at ? new Date(file.exported_at).toLocaleString() : 'an unknown date';
+    if (
+      !window.confirm(
+        `Replace the progress on this device with the file saved on ${when}? What you did here since then is lost, unless it is already on your account.`,
+      )
+    )
+      return;
+    try {
+      await restoreProgress(file);
+      setMessage('Restored. Reloading…');
+      window.location.reload();
+    } catch {
+      setMessage('The file could not be loaded. Nothing was changed.');
+    }
+  };
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="application/json,.json"
+        className="sr-only"
+        aria-label="Progress file to restore"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void restore(f);
+        }}
+      />
+      <button type="button" className="btn btn-missed" onClick={() => input.current?.click()}>
+        Restore from a file
+      </button>
+      {message ? (
+        <p className="body-small" role="status">
+          {message}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Downloads everything learned on this device as one file, to keep as a backup. */
 function BackupButton() {
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
@@ -597,6 +648,7 @@ function BackupButton() {
             ? 'The file could not be made. Try again.'
             : 'One file with your words, reviews, stories and settings on this device. Pictures and recordings on My words are not included.'}
       </p>
+      <RestoreButton />
     </div>
   );
 }

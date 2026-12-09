@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.66.0',
+    date: '2026-12-09',
+    changes: [
+      'Story typing: 🎤 next to a line’s English types what you say, to check as usual. In Chrome, Edge and Safari; browsers can’t hear Kinyarwanda yet.',
+      'Profile: “Restore from a file” loads a downloaded progress file back onto this device.',
+    ],
+  },
+  {
     version: '0.65.0',
     date: '2026-12-09',
     changes: [
