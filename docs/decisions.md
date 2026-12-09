@@ -691,6 +691,27 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
 
 - **A Pronunciation section** (Matt, 30 October 2026), with two activities; *Letter changes* is built, in Word Building (decision 255). *Hard words* is listening practice on words that are hard to hear; it overlaps with Sound Pairs and may absorb it. *Letter changes* shows a word in its pieces as they are before joining (ra + iruka); the learner types the joined word (riruka), submits, sees whether it's right, and can open an explanation of the rule that applied. Verb Builder's `formPieces` already gives the pieces for every verb form, so the verb forms can supply the first set of questions. Learners should practise the letter changes that happen when pieces join, which Verb Builder shows in the stored word but never teaches as rules: a vowel dropping before another vowel (ra + iruka is riruka, a + a is ya), n + r becoming nd (ndakina), and Dahl's law (ku, tu, ka and ki voicing before a voiceless consonant, as in agakina and dukaza). The sound rules in decision 90 are the starting list. Added to the build plan's later phases.
 
+- **Recovered on 9 December 2026** (a review of the whole conversation found these had dropped off the open list without being built or dropped):
+  - Sound for the new phrases, proverbs and fruit, and the level 6 and want/can/must verb forms (after native review; costs).
+  - 5 to 10 story questions instead of 3 (more output per story).
+  - Pictures for words without an emoji (a paid service).
+  - A slow zoom and pan on the walk photos.
+  - Pindo: permission for the free endpoint in debug mode; the four questions from the contact form; a male voice on a paid plan.
+  - Mismatched card audio: re-record the 3 empty clips (uraha, uranga, murinjira); decide on re-voicing the course.
+  - Opus for admins only and a smaller known-words cap for stories.
+  - An emoji check of the whole course.
+  - Undo in Learn.
+  - Search: "learn it next" and "add to My words".
+  - Restore from the downloaded progress file.
+  - Spreading a large overdue backlog over several days.
+  - A smaller Overdue and Due-now table on Home.
+  - Fix recordings: cutting a piece out of the middle of a clip.
+  - Walk: typical objections as rules; an optional assessment after a conversation (costs).
+  - Elision: nka, ni and vowel changes in fast speech.
+  - Verb Builder: object plus wish (mumfashe); placement beyond level 3.
+  - Safety: the admin editor can't edit emoji; rerunning `scripts/draft-content.ts` drops the emoji and `scripts/draft-verbs.ts` the level 6 and want/can/must forms.
+  - A listening comparison of free Kinyarwanda voices (Proto, Giggy, Meta MMS).
+
 ## Colour pairs below contrast guidelines (kept as designed)
 
 From the design system's Accessibility section. None were changed.
