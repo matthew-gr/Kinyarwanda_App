@@ -533,3 +533,18 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > The words for learning a clustered by topic. For each story, select one of these topics.
 >
 > For each day, not only show a chart that shows the total learning time but also a chart that shows when the user learned. Each green bar should show one time frame of uniterrupted learning.
+
+### 2026-12-09 12:11 UTC · Stories · 0.61.0+5419108
+<!-- feedback:9a8c7895-7a25-4699-b69d-4ab8ec0f2a3e -->
+
+> After finishinga line (in Kinyarwanda or English), the cursor should jump to the next open text field.
+>
+> The user currently gets 2 replays for 2nd attempt and 3 for 3rd attempt. Give him only one per attempt.
+>
+> The time tracking sometimes stops a few seconds after I go back to the story overview.
+>
+> Is Kinyarwanda Speech to text available? If yes, add voice-typing for the Kinyarwanda text fields.
+>
+> Add English STT for the English text fields, if it is possible for free.
+>
+> The user should not be prompted to re-enter an entire Kinyarwanda line if less than half of its words were entered incorrectly with the first attempt (green). Instead, he should only re-enter the words that were not fully green in the last round (including red underscores).
