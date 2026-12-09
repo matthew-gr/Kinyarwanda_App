@@ -23,6 +23,8 @@ export interface StoryRequest {
    * 271). Older apps leave it out.
    */
   focus?: string[];
+  /** What the story is about: a Learn topic's name, such as "Food and drink" (decision 275). */
+  topic?: string;
   /** Which Claude model writes it, from STORY_MODELS. Left out, the first one does. */
   model?: string;
 }
@@ -71,6 +73,11 @@ export function requestProblem(r: StoryRequest): string | null {
       r.focus.some((w) => typeof w !== 'string' || w.length === 0 || w.length > 60))
   )
     return 'focus';
+  if (
+    r.topic !== undefined &&
+    (typeof r.topic !== 'string' || !/^[A-Za-z][A-Za-z ,-]{0,39}$/.test(r.topic))
+  )
+    return 'topic';
   return null;
 }
 
@@ -111,6 +118,10 @@ export function buildStoryPrompt(r: StoryRequest): string {
     `Please create a simple story in Kinyarwanda primarily using only the following words. About ${r.share}% of the words used in the story should be from the words provided. Use only these verb forms: ${verbFormsFor(r.verb_level)}. ${tense}. Use correct grammar and conjugation in every sentence. The story should not exceed ${r.limit} words.${feedback ? ` ${feedback}.` : ''}${
       r.focus?.length
         ? ` The learner has learned these words but not met them in a story yet: use each of them at least once, in a form that fits the sentence: ${r.focus.join(', ')}.`
+        : ''
+    }${
+      r.topic
+        ? ` The story is about this topic: ${r.topic}. Favour known words that fit the topic.`
         : ''
     } Known words: ${r.known.join(', ')}`,
     '',

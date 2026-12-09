@@ -30,6 +30,15 @@ test('Time learning counts taps a minute or less apart, and History shows it by 
   // The tap after the long gap started the timer again, and History opened at once after it.
   await expect(totals.locator('dd').first()).toHaveText(/^4[01] s$/);
   await expect(page.getByRole('figure', { name: /Daily time/ })).toBeVisible();
+  // When: a green bar for each stretch of learning today (decision 276).
+  const timeline = page.locator('figure.timeline');
+  await expect(timeline).toHaveAccessibleName(/^Today/);
+  await expect(timeline).toContainText(/\d stretch(es)?, 4[01] s/);
+  await expect(timeline.locator('.timeline-bar').first()).toBeVisible();
+  await timeline.getByRole('button', { name: 'Day before' }).click();
+  await expect(timeline).toContainText('No learning');
+  await timeline.getByRole('button', { name: 'Day after' }).click();
+  await expect(timeline).toHaveAccessibleName(/^Today/);
 
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/time-daily.png`, fullPage: true });
   await page.getByRole('button', { name: 'Weekly' }).click();

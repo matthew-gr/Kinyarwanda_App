@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addStretch,
+  dayFraction,
+  stretchesOn,
   createTracker,
   dayOf,
   IDLE_MS,
@@ -97,5 +100,24 @@ describe('time spent learning', () => {
     expect(timeInWords(12 * 60_000 + 5_000)).toBe('12 min');
     expect(timeInWords(125 * 60_000)).toBe('2 h 5 min');
     expect(timeInWords(120 * 60_000)).toBe('2 h');
+  });
+});
+
+describe('learning stretches (decision 276)', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 9, h, m).getTime();
+
+  it('carries a stretch on while each tap follows the last', () => {
+    let list = addStretch([], at(8), at(8, 1));
+    list = addStretch(list, at(8, 1), at(8, 2));
+    expect(list).toEqual([[at(8), at(8, 2)]]);
+    list = addStretch(list, at(9), at(9, 1));
+    expect(list).toHaveLength(2);
+  });
+
+  it('cuts stretches at midnight and places them in the day', () => {
+    const list = [[new Date(2026, 11, 8, 23, 30).getTime(), at(0, 30)] as const];
+    expect(stretchesOn(list, '2026-12-09')).toEqual([[at(0), at(0, 30)]]);
+    expect(stretchesOn(list, '2026-12-10')).toEqual([]);
+    expect(dayFraction(at(12), '2026-12-09')).toBe(0.5);
   });
 });

@@ -50,7 +50,8 @@ import { useDebugMode } from './useDebugMode';
 import { useProgressVersion } from './useProgressVersion';
 import { useAdmin } from './admin/useAdmin';
 import { DictationField, DictationResult } from './StoryDictation';
-import { wordsMetInStories } from '../data/stories';
+import { suggestedTopic, wordsMetInStories } from '../data/stories';
+import { TOPICS } from '../engine/vocabulary';
 import {
   dictationDone,
   finishTyping,
@@ -97,7 +98,9 @@ export function Stories() {
   /** A story whose every line just came right, shown here once (decision 270). */
   const [justFinished] = useState(takeJustFinished);
   /** Learned words met in a story so far (decision 271). */
-  const [met, setMet] = useState<{ met: number; learned: number } | null>(null);
+  const [met, setMet] = useState<Awaited<ReturnType<typeof wordsMetInStories>> | null>(null);
+  /** The topic picked for the next story, or null for the suggested one (decision 275). */
+  const [topic, setTopic] = useState<string | null>(null);
   const now = Date.now();
 
   useEffect(() => {
@@ -130,7 +133,7 @@ export function Stories() {
     }
     setWriting(true);
     setProblem(null);
-    const out = await newStory(model);
+    const out = await newStory(model, topic);
     setWriting(false);
     if (out.type === 'story') navigate(`/stories/${out.story.id}`);
     else setProblem(out.type === 'signed-out' ? 'signed-out' : out.message);
@@ -169,6 +172,9 @@ export function Stories() {
                 You’ve met {met.met} of your {met.learned} learned words in a story. Each new story
                 brings in some of the rest.
               </p>
+            ) : null}
+            {met && met.topics.size > 0 ? (
+              <TopicPick topics={met.topics} value={topic} disabled={writing} onChange={setTopic} />
             ) : null}
             <label className="field">
               <span className="body-bold">Written by (while we compare them)</span>
@@ -416,6 +422,47 @@ function StoryFinished({ done }: { done: JustFinished }) {
  * The learned words the story was asked to bring in (decision 271) that it used, in some form:
  * a word counts when a word of the story starts with its stem, a rough test.
  */
+/** The Learn topic the next story is about (decision 275): suggested, or the learner's pick. */
+function TopicPick({
+  topics,
+  value,
+  disabled,
+  onChange,
+}: {
+  topics: ReadonlyMap<string, { learned: number; unmet: readonly string[] }>;
+  value: string | null;
+  disabled: boolean;
+  onChange: (key: string | null) => void;
+}) {
+  const suggested = suggestedTopic(topics);
+  const name = (key: string) => TOPICS.find((t) => t.key === key)?.label ?? key;
+  const count = (key: string) => {
+    const n = topics.get(key)?.unmet.length ?? 0;
+    return n ? ` (${n} new in a story)` : '';
+  };
+  return (
+    <label className="field">
+      <span className="body-bold">Topic</span>
+      <select
+        className="field-input field-select body"
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value || null)}
+      >
+        <option value="">
+          {suggested ? `Suggested: ${name(suggested)}${count(suggested)}` : 'Any'}
+        </option>
+        {TOPICS.filter((t) => topics.has(t.key)).map((t) => (
+          <option key={t.key} value={t.key}>
+            {t.label}
+            {count(t.key)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function focusUsed(story: StoryRow): string[] {
   const focus = Array.isArray(story.settings.focus) ? (story.settings.focus as string[]) : [];
   const words = story.sentences.flatMap((x) => x.rw.toLowerCase().split(/[^\p{L}]+/u));
@@ -789,6 +836,9 @@ export function StoryReader() {
                 : 'AI story'}
           </Badge>
           <span className="body-small">About {story.coverage}% words you know</span>
+          {typeof story.settings.topic === 'string' ? (
+            <span className="body-small">Topic: {story.settings.topic}</span>
+          ) : null}
           {focusUsed(story).length > 0 ? (
             <span className="body-small story-focus">
               New in a story: <span lang="rw">{focusUsed(story).join(', ')}</span>

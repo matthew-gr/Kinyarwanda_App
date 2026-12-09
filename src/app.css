@@ -480,6 +480,50 @@ body {
   color: var(--text-secondary);
 }
 
+/* History: when the learner learned on a day (decision 276), midnight to midnight. */
+.timeline-track {
+  position: relative;
+  height: 28px;
+  margin-top: var(--space-16);
+  border-radius: 4px;
+  background: var(--line-track);
+}
+
+.timeline-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--surface);
+}
+
+.timeline-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: 2px;
+}
+
+.timeline-bar:hover {
+  filter: brightness(0.9);
+}
+
+.timeline-nav {
+  display: flex;
+  gap: var(--space-10);
+  margin-top: var(--space-16);
+}
+
+.timeline-step {
+  flex: 1;
+}
+
+.timeline-note {
+  margin: var(--space-10) 0 0;
+  color: var(--text-secondary);
+}
+
 /* Profile: badges row, settings */
 .badge-row {
   display: flex;

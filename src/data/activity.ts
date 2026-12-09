@@ -2,7 +2,16 @@
 // screen, keeps the time per day on this device, and syncs each device's totals, so a learner's
 // time is the sum over their devices. The rules are in engine/activity.ts.
 
-import { createTracker, dayOf, IDLE_MS, interact, pause, type Tracker } from '../engine/activity';
+import {
+  addStretch,
+  createTracker,
+  dayOf,
+  IDLE_MS,
+  interact,
+  pause,
+  type Stretch,
+  type Tracker,
+} from '../engine/activity';
 import { db, type KinyaDb } from './db';
 import { getProfile } from './repo';
 import { supabase } from './supabase';
@@ -21,6 +30,7 @@ const keyOf = (device: string, day: string) => `${device}|${day}`;
 
 /** Adds what has been counted since the last save to this device's rows. */
 export async function saveActivity(d: KinyaDb = db): Promise<void> {
+  saveStretches();
   if (pending.size === 0) return;
   const take = [...pending.entries()];
   pending.clear();
@@ -55,12 +65,50 @@ export function practisingFor(now: number): number {
   return now - stretchStart;
 }
 
+/**
+ * When the learner learned (decision 276): each stretch without a pause of over IDLE_MS, kept on
+ * this device for the last STRETCH_DAYS days, for the day's timeline on History.
+ */
+const STRETCHES_KEY = 'kinyarwanda.activityStretches';
+const STRETCH_DAYS = 14;
+let stretches: Stretch[] | null = null;
+
+/** The stretches kept on this device, oldest first. */
+export function loadStretches(): Stretch[] {
+  if (stretches) return stretches;
+  try {
+    const raw = JSON.parse(localStorage.getItem(STRETCHES_KEY) ?? '[]') as unknown;
+    stretches = Array.isArray(raw)
+      ? raw.filter(
+          (x): x is Stretch =>
+            Array.isArray(x) && typeof x[0] === 'number' && typeof x[1] === 'number',
+        )
+      : [];
+  } catch {
+    stretches = [];
+  }
+  return stretches;
+}
+
+function saveStretches(): void {
+  if (!stretches) return;
+  const since = Date.now() - STRETCH_DAYS * 86_400_000;
+  stretches = stretches.filter(([, end]) => end >= since);
+  try {
+    localStorage.setItem(STRETCHES_KEY, JSON.stringify(stretches));
+  } catch {
+    // Storage blocked: the timeline lasts until the app closes.
+  }
+}
+
 /** Counts a tap or key press at `now`. Exposed for tests; the listeners call it. */
 export function recordInteraction(now: number): void {
   if (lastActive === null || now - lastActive >= BREAK_GAP_MS) stretchStart = now;
   lastActive = now;
+  const from = tracker.last;
   const out = interact(tracker, now);
   tracker = out.tracker;
+  if (out.credit.length > 0 && from !== null) stretches = addStretch(loadStretches(), from, now);
   for (const { day, ms } of out.credit) pending.set(day, (pending.get(day) ?? 0) + ms);
 }
 

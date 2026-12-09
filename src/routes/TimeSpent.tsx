@@ -2,8 +2,11 @@
 // bars for the last 14 days, 8 weeks or 6 months. Time counts while the app is open and in use.
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { loadActivity } from '../data/activity';
+import { loadActivity, loadStretches } from '../data/activity';
 import {
+  dayFraction,
+  dayOf,
+  stretchesOn,
   totals,
   timeInWords,
   type Period,
@@ -87,6 +90,7 @@ export function TimeSpent({ version }: { version: number }) {
           </div>
         ))}
       </dl>
+      <DayTimeline now={now} />
       <nav className="deck-switch time-switch" aria-label="Time by">
         {PERIODS.map((p) => (
           <button
@@ -153,5 +157,86 @@ export function TimeSpent({ version }: { version: number }) {
         </table>
       </figure>
     </section>
+  );
+}
+
+const CLOCK = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+const HOURS = [0, 6, 12, 18, 24];
+
+/**
+ * When the learner learned on one day (decision 276): a green bar for each stretch without a
+ * pause of over a minute, on a line from midnight to midnight. Kept on this device for two
+ * weeks.
+ */
+function DayTimeline({ now }: { now: number }) {
+  const today = dayOf(now);
+  const [back, setBack] = useState(0);
+  const d = dateOf(today);
+  d.setDate(d.getDate() - back);
+  const day = dayOf(d.getTime());
+  const list = stretchesOn(loadStretches(), day).filter(([s, e]) => e - s >= 1000);
+  const total = list.reduce((a, [s, e]) => a + e - s, 0);
+  const tip = ([s, e]: readonly [number, number]) =>
+    `${CLOCK.format(s)}–${CLOCK.format(e)}: ${timeInWords(e - s)}`;
+  return (
+    <figure className="daybars timeline" aria-labelledby="timeline-head">
+      <figcaption id="timeline-head" className="daybars-head">
+        <span className="h3-bold">{back === 0 ? 'Today' : LONG_DAY.format(d)}</span>
+        <span className="body-small daybars-total">
+          {list.length === 0
+            ? 'No learning'
+            : `${list.length === 1 ? '1 stretch' : `${list.length} stretches`}, ${timeInWords(total)}`}
+        </span>
+      </figcaption>
+      <div className="timeline-track" aria-hidden="true">
+        {HOURS.slice(1, -1).map((h) => (
+          <span key={h} className="timeline-tick" style={{ left: `${(h / 24) * 100}%` }} />
+        ))}
+        {list.map((x) => (
+          <span
+            key={x[0]}
+            className="timeline-bar daybars-green"
+            data-tip={tip(x)}
+            title={tip(x)}
+            style={{
+              left: `${dayFraction(x[0], day) * 100}%`,
+              width: `${(dayFraction(x[1], day) - dayFraction(x[0], day)) * 100}%`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="daybars-axis caption" aria-hidden="true">
+        {HOURS.map((h) => (
+          <span key={h}>{String(h).padStart(2, '0')}:00</span>
+        ))}
+      </div>
+      <ul className="sr-only">
+        {list.map((x) => (
+          <li key={x[0]}>{tip(x)}</li>
+        ))}
+      </ul>
+      <div className="timeline-nav">
+        <button
+          type="button"
+          className="btn btn-missed timeline-step"
+          disabled={back >= 13}
+          onClick={() => setBack(back + 1)}
+        >
+          Day before
+        </button>
+        <button
+          type="button"
+          className="btn btn-missed timeline-step"
+          disabled={back === 0}
+          onClick={() => setBack(back - 1)}
+        >
+          Day after
+        </button>
+      </div>
+      <p className="caption timeline-note">
+        Each green bar is a stretch of learning without a pause of over a minute. Kept on this
+        device for two weeks.
+      </p>
+    </figure>
   );
 }

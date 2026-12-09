@@ -16,6 +16,7 @@ import {
 import { storyCost } from './costs';
 import { afterRead, buildRequest, STORIES_OPEN_AT, type StoryFeedback } from '../engine/stories';
 import type { Item, ItemForm } from '../engine/types';
+import { TOPICS } from '../engine/vocabulary';
 import { db, type KinyaDb, type StoryRow } from './db';
 import { addMyWord, EN_MAX, findMyWord, InCourseError, listMyWords } from './myWords';
 import { getProfile, loadDeck, saveLearnRow } from './repo';
@@ -83,9 +84,13 @@ const storyTokens = (stories: readonly StoryRow[]) =>
  * is asked to bring in the oldest learned of them, so every learned word turns up in time.
  * With how many learned words have been met in a story, for the Stories page.
  */
-export async function wordsMetInStories(
-  d: KinyaDb = db,
-): Promise<{ met: number; learned: number; unmet: string[] }> {
+export async function wordsMetInStories(d: KinyaDb = db): Promise<{
+  met: number;
+  learned: number;
+  unmet: string[];
+  /** Per topic (decision 275): learned words, and those of them not met in a story, oldest first. */
+  topics: Map<string, { learned: number; unmet: string[] }>;
+}> {
   const [reviews, items, stories] = await Promise.all([
     d.review_items.toArray(),
     d.items.toArray(),
@@ -104,14 +109,23 @@ export async function wordsMetInStories(
     formsOf.set(f.item_id, [...(formsOf.get(f.item_id) ?? []), f.text.toLowerCase()]);
   const seen = storyTokens(stories);
   const unmet: string[] = [];
+  const topics = new Map<string, { learned: number; unmet: string[] }>();
   let met = 0;
   for (const r of learned) {
     const item = words.get(r.item_id)!;
     const all = [item.base.toLowerCase(), ...(formsOf.get(r.item_id) ?? [])];
-    if (all.some((t) => seen.has(t))) met++;
-    else if (!item.base.includes(' ')) unmet.push(item.base);
+    const isMet = all.some((t) => seen.has(t));
+    const open = !isMet && !item.base.includes(' ');
+    if (isMet) met++;
+    else if (open) unmet.push(item.base);
+    for (const tag of new Set(item.tags ?? [])) {
+      const t = topics.get(tag) ?? { learned: 0, unmet: [] };
+      t.learned++;
+      if (open) t.unmet.push(item.base);
+      topics.set(tag, t);
+    }
   }
-  return { met, learned: learned.length, unmet };
+  return { met, learned: learned.length, unmet, topics };
 }
 
 /** Renamed when Sonnet became the default, so a choice saved before starts over on Sonnet. */
@@ -210,8 +224,53 @@ export async function translateText(
 }
 
 /** Asks the server for a new story, made from what this learner knows, and keeps it here. */
+/**
+ * The topic a new story is about when the learner picks none (decision 275): the one with the
+ * most learned words not met in a story yet, or else the one with the most learned words.
+ */
+export function suggestedTopic(
+  topics: ReadonlyMap<string, { learned: number; unmet: readonly string[] }>,
+): string | null {
+  let best: string | null = null;
+  let score = [0, 0];
+  for (const t of TOPICS) {
+    const x = topics.get(t.key);
+    if (!x) continue;
+    if (x.unmet.length > score[0]! || (x.unmet.length === score[0] && x.learned > score[1]!)) {
+      best = t.key;
+      score = [x.unmet.length, x.learned];
+    }
+  }
+  return best;
+}
+
+/**
+ * The words a story is asked to bring in: the topic's unmet words first, then the oldest
+ * other unmet ones (decisions 271 and 275).
+ */
+export function focusWords(unmet: readonly string[], topicUnmet: readonly string[]): string[] {
+  const first = topicUnmet.slice(0, FOCUS_WORDS);
+  const rest = unmet.filter((w) => !first.includes(w));
+  return [...first, ...rest].slice(0, FOCUS_WORDS);
+}
+
+function topicPart(
+  met: Awaited<ReturnType<typeof wordsMetInStories>>,
+  picked: string | null,
+): { focus: string[]; topic?: string } {
+  const key = picked ?? suggestedTopic(met.topics);
+  const label = key ? TOPICS.find((t) => t.key === key)?.label : undefined;
+  return {
+    // The topic's learned words not met in a story yet, then the oldest others (decision 271).
+    focus: focusWords(met.unmet, key ? (met.topics.get(key)?.unmet ?? []) : []),
+    ...(label ? { topic: label } : {}),
+  };
+}
+
 export async function newStory(
   model: string = DEFAULT_STORY_MODEL,
+  /** A topic key from TOPICS, or null for the suggested one. */
+  topic: string | null = null,
   d: KinyaDb = db,
 ): Promise<NewStoryResult> {
   if (!supabase) return { type: 'error', message: 'Stories need a connection to the server.' };
@@ -232,8 +291,7 @@ export async function newStory(
       stories: stories.filter((x) => !isTranslation(x)),
       rng: createAppRng(),
     }),
-    // The oldest learned words not met in a story yet (decision 271).
-    focus: met.unmet.slice(0, FOCUS_WORDS),
+    ...topicPart(met, topic),
     model,
   };
   const { data: out, error } = await supabase.functions.invoke<{ story: Omit<StoryRow, 'dirty'> }>(

@@ -113,3 +113,39 @@ export function timeInWords(ms: number): string {
   const m = minutes % 60;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/** A stretch of learning without a pause of over IDLE_MS (decision 276): start and end times. */
+export type Stretch = readonly [number, number];
+
+/**
+ * Adds the time credited from `from` to `to` to the stretches: it carries on the last stretch
+ * when that ended at `from`, as each tap credits the time since the one before; else it starts
+ * a new one.
+ */
+export function addStretch(list: readonly Stretch[], from: number, to: number): Stretch[] {
+  const last = list[list.length - 1];
+  if (last && last[1] >= from) return [...list.slice(0, -1), [last[0], Math.max(last[1], to)]];
+  return [...list, [from, to]];
+}
+
+const dayBounds = (day: string): [number, number] => {
+  const d = parseDay(day);
+  d.setHours(0, 0, 0, 0);
+  const start = d.getTime();
+  d.setDate(d.getDate() + 1);
+  return [start, d.getTime()];
+};
+
+/** The stretches on `day`, cut at its midnights. */
+export function stretchesOn(list: readonly Stretch[], day: string): Stretch[] {
+  const [start, end] = dayBounds(day);
+  return list
+    .filter(([a, b]) => b > start && a < end)
+    .map(([a, b]): Stretch => [Math.max(a, start), Math.min(b, end)]);
+}
+
+/** Where `t` falls in its day, 0 at midnight to 1 at the next. */
+export function dayFraction(t: number, day: string): number {
+  const [start, end] = dayBounds(day);
+  return (t - start) / (end - start);
+}

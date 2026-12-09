@@ -357,6 +357,8 @@ Deno.serve(async (req) => {
         known_count: request.known.length,
         // Learned words not met in a story before, asked for (decision 271).
         focus: request.focus ?? [],
+        // The Learn topic the story is about (decision 275).
+        topic: request.topic ?? null,
         model: chosen,
         attempts,
       },
