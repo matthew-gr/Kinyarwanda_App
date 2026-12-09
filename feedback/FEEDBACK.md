@@ -526,3 +526,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Use 0.1 s steps instead of 0.01 s for cutting the story audio.
 >
 > Use 0.6 x instead of 0.65 x for playback speed.
+
+### 2026-12-09 07:08 UTC · General · 0.61.0+5419108
+<!-- feedback:13e280a7-635d-4820-a9a8-cdd088a6fbcb -->
+
+> The words for learning a clustered by topic. For each story, select one of these topics.
+>
+> For each day, not only show a chart that shows the total learning time but also a chart that shows when the user learned. Each green bar should show one time frame of uniterrupted learning.
