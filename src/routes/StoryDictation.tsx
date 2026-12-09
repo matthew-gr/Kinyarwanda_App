@@ -88,12 +88,15 @@ export function DictationField({
   part,
   lang,
   label,
+  line,
   onChange,
 }: {
   text: string;
   part: DictationPart;
   lang: 'rw' | 'en';
   label: string;
+  /** The line's place in the story, so the cursor can go on to the next field (decision 274). */
+  line?: number;
   onChange: (next: DictationPart) => void;
 }) {
   const [typed, setTyped] = useState('');
@@ -151,6 +154,8 @@ export function DictationField({
       <span className="dictation-row">
         <input
           id={id}
+          data-line={line}
+          data-side={lang}
           className="field-input body"
           lang={lang}
           autoComplete="off"

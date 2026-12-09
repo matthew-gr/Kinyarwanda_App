@@ -125,7 +125,9 @@ export function startActivityTracking(): void {
     if (document.visibilityState !== 'visible') stop();
   });
   window.addEventListener('pagehide', stop);
-  window.addEventListener('blur', stop);
+  // Not on blur: a click on the browser's own back button or toolbar takes the focus from the
+  // page, though it stays on screen, and stopped the count until the next tap (learner feedback
+  // of 9 December, decision 274). Leaving the page shows as hidden, above.
   setInterval(() => void saveActivity(), SAVE_EVERY_MS);
 }
 

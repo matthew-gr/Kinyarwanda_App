@@ -83,6 +83,8 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   await expect(play2).toBeEnabled();
   await line2.fill('irasinziriye');
   await line2.press('Enter');
+  // The cursor goes on to the line's English (decision 274).
+  await expect(page.getByRole('textbox', { name: 'Line 2 in English' })).toBeFocused();
   // Done: green where right at once, between where right on the second try.
   const result2 = page.locator('.story-text > li').nth(1).locator('.dictation-result').first();
   await expect(result2).toHaveText('Imbwairasinziriye.');
@@ -94,6 +96,8 @@ test('A new story is typed line by line, first as heard, then in English (decisi
     await en2.fill('x');
     await en2.press('Enter');
   }
+  // Then to the next open line, here back at line 1.
+  await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeFocused();
   // English is coloured word by word (decision 270): four words, red.
   await expect(page.locator('.story-text > li').nth(1).locator('.dictation-t0')).toHaveCount(4);
   await expect(page.getByText('1 of 2 lines done.')).toBeVisible();

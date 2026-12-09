@@ -9,6 +9,8 @@ import {
   perfect,
   tryPart,
   canPlay,
+  practiceLine,
+  type DictationPart,
 } from './dictation';
 
 describe('typing a story line (decision 261)', () => {
@@ -86,5 +88,28 @@ describe('typing a story line (decision 261)', () => {
     expect(canPlay({ ...p, plays: 1 })).toBe(false);
     expect(canPlay({ ...p, plays: 1, tries: 1 })).toBe(true);
     expect(canPlay({ ...p, plays: 3, tries: 3, done: true })).toBe(true);
+  });
+
+  it('keeps the plays with the line from try to try (decision 274)', () => {
+    const line = 'Umwana arakina mu rugo.';
+    let p: DictationPart = { ...freshPart(), plays: 1 };
+    p = tryPart(p, line, 'umwana');
+    expect(p.plays).toBe(1);
+    expect(canPlay(p)).toBe(true);
+    expect(canPlay({ ...p, plays: 2 })).toBe(false);
+  });
+
+  it('asks again only for the words missed, when fewer than half were (decision 274)', () => {
+    const rw = 'Umwana arakina mu rugo cyane.';
+    const en = 'The child plays at home a lot.';
+    const rwDone = tryPart(tryPart(freshPart(), rw, 'umwana akina mu rugo cyane'), rw, 'arakina');
+    const enDone = tryPart(freshPart(), en, 'the child plays at home a lot', false);
+    const p = practiceLine({ rw: rwDone, en: enDone }, rw, en);
+    // Four of five words green: only arakina again; the English stays.
+    expect(p.rw).toMatchObject({ locked: [0, 2, 3, 4], tries: 0, done: false });
+    expect(p.en).toBe(enDone);
+    // Three of five missed: the whole line again.
+    const bad = tryPart(tryPart(tryPart(freshPart(), rw, 'umwana x y z cyane'), rw, 'x'), rw, 'x');
+    expect(practiceLine({ rw: bad, en: enDone }, rw, en).rw.locked).toEqual([]);
   });
 });

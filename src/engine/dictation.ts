@@ -167,6 +167,9 @@ export function tryPart(
   const locked = [...part.locked, ...matched].sort((a, b) => a - b);
   const all = locked.length === target.length;
   return {
+    // The plays so far stay with the line: dropping them gave a second play on the second try
+    // and a third on the third (learner feedback of 9 December, decision 274).
+    ...part,
     locked,
     letters,
     tries,
@@ -204,3 +207,31 @@ export const canPlay = (part: DictationPart) => part.done || (part.plays ?? 0) <
  */
 export const englishAccepted = (part: DictationPart) =>
   part.done && !part.revealed && part.tries > 0;
+
+/**
+ * A line set up for practice (decisions 264 and 274): the sides not right go back to be typed
+ * again. Kinyarwanda with fewer than half its words missed at the first try keeps the words
+ * right then, green, and asks only for the others, those with a blank included; with more, the
+ * whole line again. English found within its tries stays (decision 272). A line all right comes
+ * back as it was.
+ */
+export function practiceLine(line: DictationLine, rw: string, en: string): DictationLine {
+  const rwRight = perfect(line.rw, rw);
+  const enRight = perfect(line.en, en) || englishAccepted(line.en);
+  if (rwRight && enRight) return line;
+  let nextRw = line.rw;
+  if (!rwRight) {
+    const tries = letterTries(line.rw, rw);
+    const green = tries.flatMap((w, i) => (w.length > 0 && w.every((t) => t === 1) ? [i] : []));
+    const missed = tries.length - green.length;
+    nextRw =
+      missed * 2 < tries.length
+        ? {
+            ...freshPart(),
+            locked: green,
+            letters: Object.fromEntries(green.map((i) => [i, tries[i]!.map(() => 1)])),
+          }
+        : freshPart();
+  }
+  return { rw: nextRw, en: enRight ? line.en : freshPart() };
+}

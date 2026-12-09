@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.62.0',
+    date: '2026-12-09',
+    changes: [
+      'Story typing: a line plays only once per try, now on every try.',
+      'Story typing: when a line is done, the cursor goes on to the next field to type.',
+      'Story typing: practising a line with fewer than half its words missed keeps the green words and asks only for the rest.',
+      'Time learning keeps counting after a click on the browser’s own back button.',
+    ],
+  },
+  {
     version: '0.61.0',
     date: '2026-12-09',
     changes: [

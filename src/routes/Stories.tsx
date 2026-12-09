@@ -68,7 +68,7 @@ import {
 import {
   canPlay,
   englishAccepted,
-  freshLine,
+  practiceLine,
   perfect,
   type DictationLine,
   type DictationPart,
@@ -725,6 +725,19 @@ export function StoryReader() {
     const next = dict.map((l, j) => (j === i ? { ...l, [side]: part } : l));
     setDict(next);
     saveDictation(story.id, next);
+    // A side just finished: the cursor goes on to the next open field, its English after its
+    // Kinyarwanda, or the next line's (learner feedback of 9 December, decision 274).
+    if (part.done && !dict[i]![side].done)
+      setTimeout(() => {
+        const fields = [
+          ...document.querySelectorAll<HTMLInputElement>('.story-text input[data-line]'),
+        ];
+        const after = (f: HTMLInputElement) => {
+          const line = Number(f.dataset.line);
+          return line > i || (line === i && side === 'rw' && f.dataset.side === 'en');
+        };
+        (fields.find(after) ?? fields[0])?.focus();
+      }, 0);
     // The last line done: its English stays in view, as it was while typing; the run goes on
     // today's wall and counts for the story's records (decision 267).
     if (dictationDone(next) && !dictationDone(dict)) {
@@ -906,10 +919,11 @@ export function StoryReader() {
               className="report-link body-small"
               onClick={() => {
                 // The lines not right the first time, to type again until they are.
+                // Only what wasn't right: a line mostly right keeps its green words (decision 274).
                 const again = dict.map((l, i) =>
                   (l.rw.done && l.rw.tries > 0 && !perfect(l.rw, story.sentences[i]!.rw)) ||
                   (l.en.done && l.en.tries > 0 && !englishAccepted(l.en))
-                    ? freshLine()
+                    ? practiceLine(l, story.sentences[i]!.rw, story.sentences[i]!.en)
                     : l,
                 );
                 setDict(again);
@@ -963,6 +977,7 @@ export function StoryReader() {
                   part={dict[i]!.rw}
                   lang="rw"
                   label={`Line ${i + 1}: what you hear`}
+                  line={i}
                   onChange={(p) => setPart(i, 'rw', p)}
                 />
               </div>
@@ -1010,6 +1025,7 @@ export function StoryReader() {
                 part={dict[i]!.en}
                 lang="en"
                 label={`Line ${i + 1} in English`}
+                line={i}
                 onChange={(p) => setPart(i, 'en', p)}
               />
             ) : dict && dict[i]!.en.done && (typing || english) ? (
