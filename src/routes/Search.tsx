@@ -4,8 +4,12 @@
 // its family and the memory bridges, as under a card.
 
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { isAudioWrong } from '../data/audioChecks';
 import { db } from '../data/db';
+import { addMyWord } from '../data/myWords';
+import { addToLearn } from '../data/stories';
+import { WordForm } from './MyWords';
 import { search, type Searchable } from '../engine/search';
 import type { Item, ItemForm } from '../engine/types';
 import { playAudio, shapeOf } from './cardText';
@@ -85,7 +89,7 @@ export function Search() {
           Type two letters or more. Every form counts: abana finds umwana, arakina finds gukina.
         </p>
       ) : entries === null ? null : found.length === 0 ? (
-        <p className="body-small">Nothing in the course for “{query.trim()}”.</p>
+        <NotFound key={query.trim()} query={query.trim()} />
       ) : (
         <ul className="search-results" aria-label="Results">
           {found.map((e) => (
@@ -133,13 +137,80 @@ function Result({ entry, onBack }: { entry: Entry; onBack: () => void }) {
       {audio && isAudioWrong(form!.id) ? (
         <p className="body-small">You marked this recording as wrong.</p>
       ) : null}
-      <p className="body-small">
-        {entry.learned ? '✓ Learned, in Review.' : 'Not learned yet: it comes in Learn.'}
-      </p>
+      <LearnNext entry={entry} />
       <WordNotesPanel item={item} shape={shape} />
       <button type="button" className="btn btn-missed" onClick={onBack}>
         Back to the results
       </button>
     </section>
+  );
+}
+
+/** A result not learned yet can go next in Learn (decision 281), as a word from a story can. */
+function LearnNext({ entry }: { entry: Entry }) {
+  const [state, setState] = useState<'idle' | 'next' | 'met'>('idle');
+  if (entry.learned) return <p className="body-small">✓ Learned, in Review.</p>;
+  const deck = entry.item.kind === 'word' ? 'Words' : 'Phrases';
+  return (
+    <div className="stack-tight">
+      <p className="body-small" role="status">
+        {state === 'next'
+          ? `It comes next in Learn (${deck}).`
+          : state === 'met'
+            ? `Already under way in Learn (${deck}).`
+            : 'Not learned yet: it comes in Learn.'}
+      </p>
+      {state === 'idle' ? (
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => void addToLearn(entry.item.id).then((ok) => setState(ok ? 'next' : 'met'))}
+        >
+          Learn it next
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Nothing in the course: the word can go on the learner's own list (decision 281). */
+function NotFound({ query }: { query: string }) {
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(false);
+  if (added)
+    return (
+      <div className="stack-tight">
+        <p className="body-small" role="status">
+          Added to My words. Learn it there.
+        </p>
+        <button type="button" className="btn btn-missed" onClick={() => navigate('/learn/mine')}>
+          Learn my words
+        </button>
+      </div>
+    );
+  return (
+    <div className="stack-tight">
+      <p className="body-small">Nothing in the course for “{query}”.</p>
+      {adding ? (
+        <WordForm
+          initial={{ rw: query, en: '', tags: [] }}
+          submitLabel="Add to my words"
+          onCancel={() => setAdding(false)}
+          onLearnCourseWord={async (item) => {
+            await addToLearn(item.id);
+            setAdding(false);
+          }}
+          onSubmit={async (input) => {
+            await addMyWord(input);
+            setAdded(true);
+          }}
+        />
+      ) : (
+        <button type="button" className="btn btn-missed" onClick={() => setAdding(true)}>
+          Add “{query}” to My words
+        </button>
+      )}
+    </div>
   );
 }

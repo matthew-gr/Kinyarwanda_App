@@ -687,6 +687,16 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
 
 277. **A line plays as its field is reached; its English again in practice** (Jonathan, 9 December 2026). Version 0.64.0. When the cursor comes into a line's Kinyarwanda field, by a tap or as it goes on after a line (decision 274), the line plays, using that try's one play (decision 270) if it's left; with it used, nothing plays. Coming into the line's English field plays the line again, as the English has no limit on plays. A line practised for its missed words only (decision 274) now asks for its whole English again, even when it was right; a line practised whole keeps English found before (decision 272).
 
+278. **Story English again; green Kinyarwanda blurred** (Jonathan, 9 December 2026). Version 0.65.0. A line typed again in practice (decision 264), whole or for its missed words, asks for its whole English again, even when it was right or found within its tries (decision 272): `practiceLine` keeps a line only when both sides were right. While a line's English is typed, the words of its Kinyarwanda right at the first try are blurred (`blurGreen`), so the English comes from what was heard (the line plays as the field is reached, decision 277); words that took more tries stay readable.
+
+279. **The drafting scripts keep what they don't make; emoji in the admin editor** (9 December 2026, from the review of the whole conversation). Version 0.65.0. Rerunning `scripts/draft-content.ts` would have dropped every emoji (decision 202, added by migration), the phrases of `scripts/draft-phrases.ts` and every later fix in the snapshot; `scripts/draft-verbs.ts` the 792 forms of level 6 and want, can and must (decisions 248 and 273). Both now refuse to run over an existing snapshot without `--rebuild`, and with it keep the snapshot's rows as they are, adding only new rows and fields (`keepSnapshot`). A rebuild of verbs.json changes nothing; one of content.json would still add the 582 level 6 forms it copies from the verb table, which the course never had, so changes to the course stay migrations. Admins can now set or clear a card's emoji in the editor (migration `20261209140000_admin_edits_emoji`: the column grant).
+
+280. **Undo in Learn** (9 December 2026, from the review). Version 0.65.0. As in Review (decisions 205 and 249): "Undo last answer" shows after a Learn answer until the next answer or leaving Learn. It deletes the answer's event (held back from upload until then), takes a word it graduated back out of Review, restores the deck's state with the same card and form, turned over, and takes the answer off the Learn batch under way, or the batch's block off today's wall if it finished one (`undoLearnAnswer`). An answer already uploaded can't be taken back.
+
+281. **Search: learn it next, or add to My words** (9 December 2026, from the review). Version 0.65.0. A result not learned yet has "Learn it next", which puts it next among the words not introduced yet in its deck, as a word from a story does (`addToLearn`; words already introduced come first). With nothing in the course for the search, "Add … to My words" opens the My words form with it filled in; a course match found there can be put next in Learn instead.
+
+282. **An emoji check of the whole course** (9 December 2026, from the review). Version 0.65.0. All 1,112 course emoji were read for meaning and risk. 26 changed (migration `20261209150000_emoji_check`): misleading ones (📿 prayer beads for a necklace, 💃 for intore, who are men's dancers, now 🥁, 💌 a love letter for "to invite", 🦯 a blind person's cane for a walking stick); risky ones (👌, rude or a hate sign in places, now 🙂 and 💯; 🍆; 🥃 whisky for a drinking glass; 🔪 for "sharp", now 📌; 🪓 for gutema, a word for killing in 1994's propaganda, now 🪵; the French flag for French, now 💬); and those added in Unicode 14 and 15, which older phones show as a box (🫘 beans, 🫏, 🩷, 🩶, 🫛, 🐦‍⬛, 🫗, 🛞, 🪺, 🩼, 🪪). Where no fitting emoji exists, the card has none. Kept: 🔪 where the word means a knife, 🍀 for luck, 🇬🇧 for English, 💩 for dung.
+
 ## Planned later
 
 - **A Pronunciation section** (Matt, 30 October 2026), with two activities; *Letter changes* is built, in Word Building (decision 255). *Hard words* is listening practice on words that are hard to hear; it overlaps with Sound Pairs and may absorb it. *Letter changes* shows a word in its pieces as they are before joining (ra + iruka); the learner types the joined word (riruka), submits, sees whether it's right, and can open an explanation of the rule that applied. Verb Builder's `formPieces` already gives the pieces for every verb form, so the verb forms can supply the first set of questions. Learners should practise the letter changes that happen when pieces join, which Verb Builder shows in the stored word but never teaches as rules: a vowel dropping before another vowel (ra + iruka is riruka, a + a is ya), n + r becoming nd (ndakina), and Dahl's law (ku, tu, ka and ki voicing before a voiceless consonant, as in agakina and dukaza). The sound rules in decision 90 are the starting list. Added to the build plan's later phases.
@@ -699,9 +709,6 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
   - Pindo: permission for the free endpoint in debug mode; the four questions from the contact form; a male voice on a paid plan.
   - Mismatched card audio: re-record the 3 empty clips (uraha, uranga, murinjira); decide on re-voicing the course.
   - Opus for admins only and a smaller known-words cap for stories.
-  - An emoji check of the whole course.
-  - Undo in Learn.
-  - Search: "learn it next" and "add to My words".
   - Restore from the downloaded progress file.
   - Spreading a large overdue backlog over several days.
   - A smaller Overdue and Due-now table on Home.
@@ -709,7 +716,6 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
   - Walk: typical objections as rules; an optional assessment after a conversation (costs).
   - Elision: nka, ni and vowel changes in fast speech.
   - Verb Builder: object plus wish (mumfashe); placement beyond level 3.
-  - Safety: the admin editor can't edit emoji; rerunning `scripts/draft-content.ts` drops the emoji and `scripts/draft-verbs.ts` the level 6 and want/can/must forms.
   - A listening comparison of free Kinyarwanda voices (Proto, Giggy, Meta MMS).
 
 ## Colour pairs below contrast guidelines (kept as designed)

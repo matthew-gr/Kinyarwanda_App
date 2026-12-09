@@ -4,12 +4,13 @@
 // status "ai_draft" with a confidence, so reviewers can check the weakest first. The app grades
 // against these stored words, never against the rules below; the rules only draft them.
 //
-//   node scripts/draft-verbs.ts
+//   node scripts/draft-verbs.ts --rebuild   (decision 279: existing rows are kept as they are)
 //
 // IDs already in the file are kept (verbs by infinitive, forms by their slots).
 
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { keepSnapshot, mayRebuild } from '../src/engine/keepSnapshot.ts';
 
 // The shapes in src/engine/verbs.ts, repeated so this script runs on Node without the app's
 // module settings.
@@ -46,6 +47,7 @@ interface VerbForm {
 }
 
 const OUT = new URL('../src/data/seed/verbs.json', import.meta.url);
+if (!mayRebuild(existsSync(OUT), process.argv, OUT.pathname)) process.exit(1);
 const SOURCE = 'ai:claude-opus-5-5';
 
 interface Draft {
@@ -578,17 +580,24 @@ for (const d of VERBS) {
   }
 }
 
+// What this script doesn't make stays (decision 279): level 6's helper forms and want, can and
+// must (decisions 248 and 273), drafted elsewhere, and any field added since.
+const keptVerbs = keepSnapshot(verbs, known.verbs);
+const keptForms = keepSnapshot(forms, known.verb_forms);
+if (keptForms.kept.length)
+  console.log(`Kept from the snapshot: ${keptForms.kept.length} forms this script doesn't make.`);
+
 writeFileSync(
   OUT,
   JSON.stringify(
     {
       _note:
         'AI DRAFT. Written by Claude, not yet checked by a native speaker. Built by scripts/draft-verbs.ts.',
-      verbs,
-      verb_forms: forms,
+      verbs: keptVerbs.rows,
+      verb_forms: keptForms.rows,
     },
     null,
     2,
   ) + '\n',
 );
-console.log(`${verbs.length} verbs, ${forms.length} forms`);
+console.log(`${keptVerbs.rows.length} verbs, ${keptForms.rows.length} forms`);

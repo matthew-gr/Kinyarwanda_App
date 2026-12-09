@@ -112,6 +112,7 @@ describe('typing a story line (decision 261)', () => {
     const bad = tryPart(tryPart(tryPart(freshPart(), rw, 'umwana x y z cyane'), rw, 'x'), rw, 'x');
     const whole = practiceLine({ rw: bad, en: enDone }, rw, en);
     expect(whole.rw.locked).toEqual([]);
-    expect(whole.en).toBe(enDone);
+    // The English again too, though right (decision 278).
+    expect(whole.en).toEqual(freshPart());
   });
 });

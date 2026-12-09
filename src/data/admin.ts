@@ -133,6 +133,7 @@ const ITEM_FIELDS = [
   'pronunciation',
   'example',
   'breakdown',
+  'emoji',
   'rank',
   'tier',
   'status',

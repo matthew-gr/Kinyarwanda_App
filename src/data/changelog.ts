@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.65.0',
+    date: '2026-12-09',
+    changes: [
+      'Story typing: a line typed again asks for its whole English again too, even when it was right.',
+      'Story typing: while you type a line’s English, its Kinyarwanda words right at the first try are blurred, so you translate from what you hear.',
+      'Learn: “Undo last answer” takes back a slip of the finger, until your next answer.',
+      'Search: “Learn it next” puts a word next in Learn; a word not in the course can go straight on My words.',
+      'Emoji: 26 course emoji that misled, could offend or showed as a box on older phones were replaced or removed.',
+    ],
+  },
+  {
     version: '0.64.0',
     date: '2026-12-09',
     changes: [

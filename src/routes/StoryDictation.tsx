@@ -58,11 +58,14 @@ export function DictationResult({
   part,
   lang,
   className,
+  blurGreen = false,
 }: {
   text: string;
   part: DictationPart;
   lang: 'rw' | 'en';
   className?: string;
+  /** While the line's English is typed, words right at the first try are blurred (decision 278). */
+  blurGreen?: boolean;
 }) {
   const tries = letterTries(part, text);
   // Shown without typing ("Show it all"): no colours.
@@ -75,7 +78,14 @@ export function DictationResult({
   return (
     <p className={className ? `dictation-result ${className}` : 'dictation-result'} lang={lang}>
       {lineWords(text).map((w, i) => (
-        <span key={i} className="dictation-word">
+        <span
+          key={i}
+          className={
+            blurGreen && (tries[i] ?? []).length > 0 && tries[i]!.every((t) => t === 1)
+              ? 'dictation-word dictation-blur'
+              : 'dictation-word'
+          }
+        >
           <Letters shown={w.shown} tries={tries[i] ?? []} hide={false} whole={lang === 'en'} />
         </span>
       ))}

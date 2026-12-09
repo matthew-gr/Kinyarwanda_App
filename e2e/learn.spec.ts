@@ -150,3 +150,27 @@ test('A missed last word of a batch stays on screen with its notes, then the bat
   }
   await expect(done).toBeVisible();
 });
+
+test('Learn: the last answer can be taken back, and the card comes back (decision 280)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Words/ }).click();
+  for (let i = 0; i < 2; i++)
+    await toNextCard(page, () => page.getByRole('button', { name: 'Next' }).click());
+  await expect(page.getByText(/^Streak 0 of 3$/)).toBeVisible();
+  const word = await cardWord(page);
+  await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
+  await toNextCard(page, () => page.getByRole('button', { name: /I knew it/ }).click());
+
+  await page.getByRole('button', { name: /Undo last answer/ }).click();
+  await expect(page.getByRole('status')).toContainText('Answer taken back. Choose again.');
+  // The same card, turned over, its streak as before.
+  await expect.poll(() => cardWord(page)).toBe(word);
+  await expect(page.getByText(/^Streak 0 of 3$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /I didn't/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Undo last answer/ })).toHaveCount(0);
+  // And so after a reload.
+  await page.reload();
+  await expect.poll(() => cardWord(page)).toBe(word);
+});

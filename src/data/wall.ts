@@ -104,6 +104,31 @@ export function recordLearnAnswer(
   return block;
 }
 
+/**
+ * Takes an undone Learn answer back off the batch under way (decision 280), and the batch's
+ * block off the wall when that answer had finished it.
+ */
+export function undoLearnAnswer(result: AnswerResult, now: number): void {
+  const state = load(now);
+  let { learn, blocks } = state;
+  if (learn.done === 0) {
+    const i = blocks.map((b) => b.kind).lastIndexOf('learn');
+    if (i < 0) return;
+    const { done, known, missed } = blocks[i]!;
+    learn = { done, known, missed };
+    blocks = blocks.filter((_, k) => k !== i);
+  }
+  save({
+    ...state,
+    blocks,
+    learn: {
+      done: learn.done - 1,
+      known: learn.known - (result === 'got' ? 1 : 0),
+      missed: result === 'missed' ? learn.missed.slice(0, -1) : learn.missed,
+    },
+  });
+}
+
 export function onWall(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);

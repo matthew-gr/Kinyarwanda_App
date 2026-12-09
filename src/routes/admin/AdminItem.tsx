@@ -36,6 +36,7 @@ function blankItem(kind: Item['kind'], rank: number): Item {
     pronunciation: '',
     example: kind === 'word' ? { rw: '', en: '' } : null,
     breakdown: null,
+    emoji: null,
     rank,
     tier: kind === 'phrase' ? Math.floor((rank - 1) / 25) + 1 : bandFor(rank).number,
     tags: [],
@@ -197,6 +198,11 @@ export function AdminItem() {
             onChange={(base) => patch({ base })}
           />
           <TextField label="Meaning" value={item.en} onChange={(en) => patch({ en })} />
+          <TextField
+            label="Emoji on the card back, or empty for none"
+            value={item.emoji ?? ''}
+            onChange={(v) => patch({ emoji: v.trim() || null })}
+          />
           <div className="admin-pair">
             <TextField
               label="Pronunciation guide"

@@ -1,4 +1,4 @@
-import { LEARN_BATCH, recordLearnAnswer, wallToday } from '../data/wall';
+import { LEARN_BATCH, recordLearnAnswer, undoLearnAnswer, wallToday } from '../data/wall';
 import { RoundWall } from './RoundWall';
 import { countDue } from '../data/reviewPace';
 import { REVIEW_FIRST_ROUNDS, ROUND_SIZE } from '../engine/rounds';
@@ -126,6 +126,10 @@ function LearnDeck({ deck }: { deck: Deck }) {
   const version = useProgressVersion();
   // Bumped as each Next or answer starts and ends.
   const actions = useRef(0);
+  const sessionRef = useRef<LearnSession | null>(null);
+  /** Undo last answer, until the next answer or leaving Learn (decision 280). */
+  const [undoable, setUndoable] = useState(false);
+  useEffect(() => () => sessionRef.current?.release(), []);
 
   useEffect(() => {
     let alive = true;
@@ -136,6 +140,8 @@ function LearnDeck({ deck }: { deck: Deck }) {
         // A sync can land mid-card. A session read while a card was being answered would put
         // that card back, so it is read again from what the answer saved.
         if (actions.current !== at) return open();
+        if (sessionRef.current) s.adoptUndo(sessionRef.current);
+        sessionRef.current = s;
         setSession(s);
         setView(s.view());
       });
@@ -231,10 +237,33 @@ function LearnDeck({ deck }: { deck: Deck }) {
       if (hold) setHeld(before);
       // The learner's spoken bridge plays by itself after a miss (decision 227).
       if (result === 'missed' && view.item) void playBridgeAudio(view.item.id);
+      setUndoable(true);
       setView(session.view());
     },
     [session, view, flippedKey],
   );
+
+  const undo = useCallback(async () => {
+    if (!session) return;
+    setUndoable(false);
+    actions.current++;
+    const result = await session.undo();
+    actions.current++;
+    if (result) {
+      undoLearnAnswer(result, Date.now());
+      setHeld(null);
+      setBatchDone(false);
+    }
+    const back = session.view();
+    setView(back);
+    if (result) setFlippedKey(back.key);
+    setNote({
+      text: result
+        ? 'Answer taken back. Choose again.'
+        : 'That answer is already saved, so it can’t be taken back.',
+      id: Date.now(),
+    });
+  }, [session]);
 
   // Space flips the card; Right Arrow is ✓ and Left Arrow is ✗ once it is flipped.
   useEffect(() => {
@@ -349,6 +378,14 @@ function LearnDeck({ deck }: { deck: Deck }) {
           onAnswer={answer}
         />
       )}
+
+      {undoable && session?.canUndo() ? (
+        <div className="review-undo">
+          <button type="button" className="btn btn-missed" onClick={() => void undo()}>
+            <span aria-hidden="true">↶</span> Undo last answer
+          </button>
+        </div>
+      ) : null}
 
       <p className="learn-note body-bold" role="status" aria-live="polite">
         {note ? (

@@ -1048,7 +1048,13 @@ export function StoryReader() {
                 >
                   <Icon name="speaker" size={20} />
                 </button>
-                <DictationResult text={s.rw} part={dict[i]!.rw} lang="rw" />
+                <DictationResult
+                  text={s.rw}
+                  part={dict[i]!.rw}
+                  lang="rw"
+                  // Its English is typed from what was heard (decision 278).
+                  blurGreen={!dict[i]!.en.done}
+                />
               </div>
             ) : (
               <p className="story-rw" lang="rw">

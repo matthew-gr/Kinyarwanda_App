@@ -6,7 +6,7 @@
 // status "ai_draft". Run once to make the seed; after that the Supabase tables are the source of
 // truth and admins edit there.
 //
-//   node scripts/draft-content.ts
+//   node scripts/draft-content.ts --rebuild   (decision 279: existing rows are kept as they are)
 //
 // IDs already in the snapshot are kept (matched by kind and base, and forms by text), so
 // learners keep their progress when the drafts are rebuilt.
@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { syllables } from '../src/engine/pronunciation.ts';
 import { bandFor } from '../src/engine/vocabulary.ts';
+import { keepSnapshot, mayRebuild } from '../src/engine/keepSnapshot.ts';
 import { COMMON_100_PICTURABLE, COMMON_100_TAGS } from './vocabulary/common-100-tags.ts';
 import { COMMON_200 } from './vocabulary/common-200.ts';
 import { COMMON_500 } from './vocabulary/common-500.ts';
@@ -27,6 +28,7 @@ import { presentForms, type Word } from './vocabulary/words.ts';
 
 const VERB_TABLE = new URL('../src/data/seed/verbs.json', import.meta.url);
 const OUT = new URL('../src/data/seed/content.json', import.meta.url);
+if (!mayRebuild(existsSync(OUT), process.argv, OUT.pathname)) process.exit(1);
 const SOURCE = 'ai:claude-opus-5-5';
 const STAMP = '2026-10-30T00:00:00.000Z';
 
@@ -789,8 +791,8 @@ function laterVerbForms(infinitive: string) {
 const PERSONS = ['1sg', '2sg', '3sg', '1pl', '2pl', '3pl'] as const;
 const SUBJECTS = ['I', 'you', 'he or she', 'we', 'you all', 'they'];
 
-const items: object[] = [];
-const forms: object[] = [];
+const items: ({ id: string } & Record<string, unknown>)[] = [];
+const forms: ({ id: string } & Record<string, unknown>)[] = [];
 const row = { status: 'ai_draft', source: SOURCE, updated_at: STAMP, retired: false };
 
 function addForm(item: string, f: Record<string, unknown>) {
@@ -972,17 +974,29 @@ PHRASES.forEach(([text, en, breakdown], i) => {
   addForm(id, { text, en, is_base: true });
 });
 
+// What this script doesn't make stays (decision 279): the emoji (decision 202, added by
+// migration), the phrases of scripts/draft-phrases.ts, and any field or row added since.
+const previous = existsSync(OUT)
+  ? (JSON.parse(readFileSync(OUT, 'utf8')) as { items: typeof items; item_forms: typeof forms })
+  : { items: [], item_forms: [] };
+const keptItems = keepSnapshot(items, previous.items);
+const keptForms = keepSnapshot(forms, previous.item_forms);
+if (keptItems.kept.length || keptForms.kept.length)
+  console.log(
+    `Kept from the snapshot: ${keptItems.kept.length} items and ${keptForms.kept.length} forms this script doesn't make.`,
+  );
+
 writeFileSync(
   OUT,
   JSON.stringify(
     {
       _note:
         'AI DRAFT. Written by Claude, not yet checked by a native speaker. Built by scripts/draft-content.ts.',
-      items,
-      item_forms: forms,
+      items: keptItems.rows,
+      item_forms: keptForms.rows,
     },
     null,
     2,
   ) + '\n',
 );
-console.log(`${items.length} items, ${forms.length} forms`);
+console.log(`${keptItems.rows.length} items, ${keptForms.rows.length} forms`);

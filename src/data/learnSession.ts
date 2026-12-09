@@ -20,6 +20,7 @@ import type { Item, ItemForm } from '../engine/types';
 import { db, type KinyaDb, type LearnStateRow, type ReviewItem } from './db';
 import { getProfile, loadDeck, recordAnswer, saveLearnRow } from './repo';
 import { answerSaved } from './signals';
+import { holdBack, isUploading } from './sync';
 
 /** The Review row for an item Learn just graduated, on this device's scheduler (decision 206). */
 function graduationRow(g: { itemId: string; reviewDueAt: number }, now: number): ReviewItem {
@@ -71,6 +72,16 @@ export interface AnswerOutcome {
 export class LearnSession {
   private row: LearnStateRow;
   private busy = false;
+  /**
+   * The last answer while it can be undone (decision 280): until the next answer, or Learn
+   * closes. Its event is held back from upload meanwhile, as in Review (decision 249).
+   */
+  private last: {
+    eventId: string;
+    row: LearnStateRow;
+    graduated: string | null;
+    result: AnswerResult;
+  } | null = null;
   private readonly itemsById: Map<string, Item>;
   private readonly forms: ItemForm[];
   private readonly verbLevel: number;
@@ -183,10 +194,13 @@ export class LearnSession {
       };
       const g = applied.graduated;
       const review = g ? graduationRow(g, now) : null;
+      const eventId = this.rng.uuid();
+      // Held back first, so a sync starting meanwhile can't send it before it can be undone.
+      holdBack([eventId]);
       await recordAnswer(
         row,
         {
-          id: this.rng.uuid(),
+          id: eventId,
           item_id: itemId,
           form_id: this.row.shown_form?.form_id ?? '',
           module: 'learn',
@@ -198,6 +212,7 @@ export class LearnSession {
         review,
         this.d,
       );
+      this.last = { eventId, row: this.row, graduated: g ? itemId : null, result };
       this.row = row;
       answerSaved.emit();
       await this.advance();
@@ -205,6 +220,56 @@ export class LearnSession {
         counted: true,
         graduated: g && review ? { ...g, reviewDueAt: Date.parse(review.due_at) } : null,
       };
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Whether the last answer can still be undone. */
+  canUndo(): boolean {
+    return this.last !== null && !isUploading(this.last.eventId);
+  }
+
+  /** Keeps the last answer undoable in a session read again after a sync (decision 280). */
+  adoptUndo(previous: LearnSession): void {
+    if (!this.last) this.last = previous.last;
+  }
+
+  /** Ends the chance to undo: Learn closed. The answer goes up with the next sync. */
+  release(): void {
+    if (!this.last) return;
+    this.last = null;
+    holdBack([]);
+  }
+
+  /**
+   * Takes the last answer back (decision 280): its event goes, a word it graduated leaves Review
+   * again, and the card is back on screen with the same form. Returns the answer undone, or null
+   * when it can't be (already uploaded).
+   */
+  async undo(): Promise<AnswerResult | null> {
+    const last = this.last;
+    if (this.busy || !last || !this.canUndo()) return null;
+    this.busy = true;
+    try {
+      const undone = await this.d.transaction(
+        'rw',
+        [this.d.answer_events, this.d.review_items, this.d.learn_state],
+        async () => {
+          const event = await this.d.answer_events.get(last.eventId);
+          if (!event || event.synced || isUploading(event.id)) return false;
+          await this.d.answer_events.delete(last.eventId);
+          if (last.graduated) await this.d.review_items.delete(last.graduated);
+          await this.d.learn_state.put(last.row);
+          return true;
+        },
+      );
+      this.last = null;
+      holdBack([]);
+      if (!undone) return null;
+      this.row = last.row;
+      answerSaved.emit();
+      return last.result;
     } finally {
       this.busy = false;
     }

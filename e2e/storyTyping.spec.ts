@@ -89,6 +89,8 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   const result2 = page.locator('.story-text > li').nth(1).locator('.dictation-result').first();
   await expect(result2).toHaveText('Imbwairasinziriye.');
   await expect(result2.locator('.dictation-t2')).toHaveText(['i', 'y', 'e']);
+  // While its English is typed, the word right at once is blurred (decision 278).
+  await expect(result2.locator('.dictation-blur')).toHaveText(['Imbwa']);
 
   // Its English, before line 1 is heard. Three wrong tries show it.
   const en2 = page.getByRole('textbox', { name: 'Line 2 in English' });
@@ -98,6 +100,7 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   }
   // Then to the next open line, here back at line 1.
   await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeFocused();
+  await expect(result2.locator('.dictation-blur')).toHaveCount(0);
   // And plays it, using this try's play (decision 277).
   await expect(page.getByRole('button', { name: 'Play sentence 1' })).toBeDisabled();
   // English is coloured word by word (decision 270): four words, red.
