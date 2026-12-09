@@ -89,6 +89,7 @@ export function DictationField({
   lang,
   label,
   line,
+  onFocus,
   onChange,
 }: {
   text: string;
@@ -97,6 +98,8 @@ export function DictationField({
   label: string;
   /** The line's place in the story, so the cursor can go on to the next field (decision 274). */
   line?: number;
+  /** The cursor came into the field: the line plays, if it may (decision 277). */
+  onFocus?: () => void;
   onChange: (next: DictationPart) => void;
 }) {
   const [typed, setTyped] = useState('');
@@ -164,6 +167,7 @@ export function DictationField({
           spellCheck={false}
           placeholder={part.locked.length > 0 ? 'Missing words' : label}
           value={typed}
+          onFocus={onFocus}
           onChange={(e) => setTyped(e.target.value)}
         />
         <button type="submit" className="btn btn-primary dictation-check" disabled={!typed.trim()}>

@@ -105,11 +105,13 @@ describe('typing a story line (decision 261)', () => {
     const rwDone = tryPart(tryPart(freshPart(), rw, 'umwana akina mu rugo cyane'), rw, 'arakina');
     const enDone = tryPart(freshPart(), en, 'the child plays at home a lot', false);
     const p = practiceLine({ rw: rwDone, en: enDone }, rw, en);
-    // Four of five words green: only arakina again; the English stays.
+    // Four of five words green: only arakina again, and the whole English (decision 277).
     expect(p.rw).toMatchObject({ locked: [0, 2, 3, 4], tries: 0, done: false });
-    expect(p.en).toBe(enDone);
+    expect(p.en).toEqual(freshPart());
     // Three of five missed: the whole line again.
     const bad = tryPart(tryPart(tryPart(freshPart(), rw, 'umwana x y z cyane'), rw, 'x'), rw, 'x');
-    expect(practiceLine({ rw: bad, en: enDone }, rw, en).rw.locked).toEqual([]);
+    const whole = practiceLine({ rw: bad, en: enDone }, rw, en);
+    expect(whole.rw.locked).toEqual([]);
+    expect(whole.en).toBe(enDone);
   });
 });

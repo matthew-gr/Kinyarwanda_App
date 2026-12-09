@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.64.0',
+    date: '2026-12-09',
+    changes: [
+      'Story typing: a line plays as the cursor comes into its field, when its play for the try is left, and again as you come to its English.',
+      'Story typing: practising only a line’s missed words asks for its whole English again.',
+    ],
+  },
+  {
     version: '0.63.0',
     date: '2026-12-09',
     changes: [

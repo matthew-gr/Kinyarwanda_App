@@ -233,5 +233,7 @@ export function practiceLine(line: DictationLine, rw: string, en: string): Dicta
           }
         : freshPart();
   }
-  return { rw: nextRw, en: enRight ? line.en : freshPart() };
+  // A line practised for its missed words only types its whole English again (decision 277).
+  const partial = nextRw !== line.rw && nextRw.locked.length > 0;
+  return { rw: nextRw, en: enRight && !partial ? line.en : freshPart() };
 }

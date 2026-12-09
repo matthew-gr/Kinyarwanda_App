@@ -98,6 +98,8 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   }
   // Then to the next open line, here back at line 1.
   await expect(page.getByRole('textbox', { name: 'Line 1: what you hear' })).toBeFocused();
+  // And plays it, using this try's play (decision 277).
+  await expect(page.getByRole('button', { name: 'Play sentence 1' })).toBeDisabled();
   // English is coloured word by word (decision 270): four words, red.
   await expect(page.locator('.story-text > li').nth(1).locator('.dictation-t0')).toHaveCount(4);
   await expect(page.getByText('1 of 2 lines done.')).toBeVisible();

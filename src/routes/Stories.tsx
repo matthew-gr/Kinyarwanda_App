@@ -792,6 +792,13 @@ export function StoryReader() {
       setFinished(finishTyping(story, next, Date.now()));
     }
   };
+  /** Plays a line being typed, using this try's one play (decision 270). */
+  const playOnce = (i: number) => {
+    if (!dict) return;
+    const part = dict[i]!.rw;
+    setPart(i, 'rw', { ...part, plays: (part.plays ?? 0) + 1 });
+    play(i, false);
+  };
   const typing = !dictationDone(dict);
   /** Lines typed, but not every letter right the first time (decision 264). */
   const misses =
@@ -1010,11 +1017,7 @@ export function StoryReader() {
                       ? 'Play the line: one play for each try'
                       : 'One play per try: type what you heard, then it plays again'
                   }
-                  onClick={() => {
-                    const part = dict[i]!.rw;
-                    setPart(i, 'rw', { ...part, plays: (part.plays ?? 0) + 1 });
-                    play(i, false);
-                  }}
+                  onClick={() => playOnce(i)}
                   aria-label={`Play sentence ${i + 1}`}
                 >
                   <Icon name="speaker" size={20} />
@@ -1028,6 +1031,10 @@ export function StoryReader() {
                   lang="rw"
                   label={`Line ${i + 1}: what you hear`}
                   line={i}
+                  // The cursor coming in plays the line, if this try's play is left (decision 277).
+                  onFocus={() => {
+                    if (canPlay(dict[i]!.rw)) playOnce(i);
+                  }}
                   onChange={(p) => setPart(i, 'rw', p)}
                 />
               </div>
@@ -1076,6 +1083,8 @@ export function StoryReader() {
                 lang="en"
                 label={`Line ${i + 1} in English`}
                 line={i}
+                // Its English: the line plays again as the cursor comes in (decision 277).
+                onFocus={() => play(i, false)}
                 onChange={(p) => setPart(i, 'en', p)}
               />
             ) : dict && dict[i]!.en.done && (typing || english) ? (
