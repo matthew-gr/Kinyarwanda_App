@@ -701,6 +701,14 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
 
 284. **English voice typing** (learner feedback of 9 December: "Add English STT for the English text fields, if it is possible for free"). Version 0.66.0. A 🎤 beside each English field of story typing starts the browser's own speech recognition (`SpeechRecognition`, in Chrome, Edge and Safari; free to the app, though Chrome sends the sound to Google's servers to recognise it). What is heard fills the field as it comes, to check as typed (British English). Where a browser has none (Firefox), there is no button; a blocked microphone or silence says so under the field. Not on the Kinyarwanda fields: no browser recognises Kinyarwanda (the research is item 18 of the open list).
 
+285. **Story typing: letters too many, plays, voice, meanings; beans** (learner feedback of 10 December). Version 0.67.0.
+    - **A letter too many** (decision 266): a word typed with all its letters and more is remembered (`extra`). Underlined red until typed right, then yellow (`dictation-extra-fixed`), on the line and in its result. Such a word never counts as right at the first try (`rightAtOnce`), though each letter came then: it isn't blurred while the English is typed (decision 278), the line's share right at once leaves it out, and practice asks for it in full.
+    - **Plays**: one a try on a line's English too, as on its Kinyarwanda (decision 270); coming into the English field uses it (decision 277), and the line's 🔊 shows 1× or 0×. A play not used in its try is gone rather than saved for later (`playedTry`): before, two tries without playing left three plays for the next.
+    - **Voice typing** (decision 284) stops the story's audio as it starts, and the field shows its end, where the words come in.
+    - **Meanings**: once a line's English is done, red words included, its Kinyarwanda words open their meanings on a tap, with the meaning as a tooltip, as when reading; not before, so they don't give the English away.
+    - **Beans**: 🫘 is back on igishyimbo, soya and ibinyamisogwe (Jonathan: "Keep the beans emoji"), though phones older than Unicode 14 show a box (migration `20261210090000_beans_emoji`).
+    - **Opus stays open to every learner** (Jonathan, 10 December: "Opus is clearly better, so keep it for any user"), and the known-words list keeps its cap of 4,000; item 7 of the open list is closed.
+
 ## Planned later
 
 - **A Pronunciation section** (Matt, 30 October 2026), with two activities; *Letter changes* is built, in Word Building (decision 255). *Hard words* is listening practice on words that are hard to hear; it overlaps with Sound Pairs and may absorb it. *Letter changes* shows a word in its pieces as they are before joining (ra + iruka); the learner types the joined word (riruka), submits, sees whether it's right, and can open an explanation of the rule that applied. Verb Builder's `formPieces` already gives the pieces for every verb form, so the verb forms can supply the first set of questions. Learners should practise the letter changes that happen when pieces join, which Verb Builder shows in the stored word but never teaches as rules: a vowel dropping before another vowel (ra + iruka is riruka, a + a is ya), n + r becoming nd (ndakina), and Dahl's law (ku, tu, ka and ki voicing before a voiceless consonant, as in agakina and dukaza). The sound rules in decision 90 are the starting list. Added to the build plan's later phases.
@@ -712,7 +720,6 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
   - A slow zoom and pan on the walk photos.
   - Pindo: permission for the free endpoint in debug mode; the four questions from the contact form; a male voice on a paid plan.
   - Mismatched card audio: re-record the 3 empty clips (uraha, uranga, murinjira); decide on re-voicing the course.
-  - Opus for admins only and a smaller known-words cap for stories.
   - Spreading a large overdue backlog over several days.
   - A smaller Overdue and Due-now table on Home.
   - Fix recordings: cutting a piece out of the middle of a clip.

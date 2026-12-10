@@ -68,6 +68,7 @@ import {
 } from '../data/storyDictation';
 import {
   canPlay,
+  played,
   englishAccepted,
   practiceLine,
   perfect,
@@ -792,12 +793,20 @@ export function StoryReader() {
       setFinished(finishTyping(story, next, Date.now()));
     }
   };
-  /** Plays a line being typed, using this try's one play (decision 270). */
-  const playOnce = (i: number) => {
+  /**
+   * Plays a line being typed, using this try's one play (decision 270): of its Kinyarwanda, or,
+   * once that is done, of its English (decision 285).
+   */
+  const playOnce = (i: number, side: 'rw' | 'en' = 'rw') => {
     if (!dict) return;
-    const part = dict[i]!.rw;
-    setPart(i, 'rw', { ...part, plays: (part.plays ?? 0) + 1 });
+    setPart(i, side, played(dict[i]![side]));
     play(i, false);
+  };
+  /** Voice typing started: the story's audio stops, so it isn't heard too (decision 285). */
+  const stopAudio = () => {
+    stopRef.current?.();
+    stopRef.current = null;
+    setPlaying(null);
   };
   const typing = !dictationDone(dict);
   /** Lines typed, but not every letter right the first time (decision 264). */
@@ -1040,20 +1049,47 @@ export function StoryReader() {
               </div>
             ) : dict && typing ? (
               <div className="story-rw story-typing-line">
-                <button
-                  type="button"
-                  className="kn-reset-btn story-replay"
-                  onClick={() => play(i, false)}
-                  aria-label={`Play sentence ${i + 1}`}
-                >
-                  <Icon name="speaker" size={20} />
-                </button>
+                {dict[i]!.en.done ? (
+                  <button
+                    type="button"
+                    className="kn-reset-btn story-replay"
+                    onClick={() => play(i, false)}
+                    aria-label={`Play sentence ${i + 1}`}
+                  >
+                    <Icon name="speaker" size={20} />
+                  </button>
+                ) : (
+                  // While its English is typed: one play a try there too (decision 285).
+                  <button
+                    type="button"
+                    className={cx(
+                      'kn-reset-btn story-replay story-replay-once',
+                      !canPlay(dict[i]!.en) && 'is-used',
+                    )}
+                    disabled={!canPlay(dict[i]!.en)}
+                    title={
+                      canPlay(dict[i]!.en)
+                        ? 'Play the line: one play for each try'
+                        : 'One play per try: type the English, then it plays again'
+                    }
+                    onClick={() => playOnce(i, 'en')}
+                    aria-label={`Play sentence ${i + 1}`}
+                  >
+                    <Icon name="speaker" size={20} />
+                    <span className="story-replay-badge" aria-hidden="true">
+                      {canPlay(dict[i]!.en) ? '1×' : '0×'}
+                    </span>
+                  </button>
+                )}
                 <DictationResult
                   text={s.rw}
                   part={dict[i]!.rw}
                   lang="rw"
                   // Its English is typed from what was heard (decision 278).
                   blurGreen={!dict[i]!.en.done}
+                  // Then its words open their meanings, as in reading (decision 285).
+                  onWord={dict[i]!.en.done ? (w) => void show(w) : undefined}
+                  meaning={meaningOf}
                 />
               </div>
             ) : (
@@ -1089,8 +1125,12 @@ export function StoryReader() {
                 lang="en"
                 label={`Line ${i + 1} in English`}
                 line={i}
-                // Its English: the line plays again as the cursor comes in (decision 277).
-                onFocus={() => play(i, false)}
+                // Its English: the line plays as the cursor comes in, if this try's play is
+                // left (decisions 277 and 285).
+                onFocus={() => {
+                  if (canPlay(dict[i]!.en)) playOnce(i, 'en');
+                }}
+                onListen={stopAudio}
                 onChange={(p) => setPart(i, 'en', p)}
               />
             ) : dict && dict[i]!.en.done && (typing || english) ? (

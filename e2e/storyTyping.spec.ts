@@ -260,6 +260,28 @@ test('A word typed with a letter too many is marked, and an apostrophe needn’t
   await line1.press('Enter');
   await expect(page.locator('.dictation-extra')).toHaveCount(1);
   await expect(page.getByText('3 of 4 words right · 2 tries left')).toBeVisible();
+
+  // Typed right: yellow now, and not blurred with the words right at once (decision 285).
+  await line1.fill('arakina');
+  await line1.press('Enter');
+  const result1 = page.locator('.story-text > li').first().locator('.dictation-result').first();
+  await expect(result1.locator('.dictation-extra-fixed')).toHaveText('arakina');
+  await expect(result1.locator('.dictation-blur')).toHaveCount(3);
+  await expect(result1.locator('.dictation-extra-fixed.dictation-blur')).toHaveCount(0);
+
+  // Its English: one play a try, used as the cursor came in (decision 285).
+  await expect(page.getByRole('textbox', { name: 'Line 1 in English' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Play sentence 1' })).toBeDisabled();
+  const en1 = page.getByRole('textbox', { name: 'Line 1 in English' });
+  await en1.fill('the kid');
+  await en1.press('Enter');
+  await expect(page.getByRole('button', { name: 'Play sentence 1' })).toBeEnabled();
+  await en1.fill('the child plays at home');
+  await en1.press('Enter');
+
+  // Done: its words open their meanings, as in reading.
+  await expect(result1.locator('button.story-word-btn')).toHaveCount(4);
+  await expect(result1.locator('.dictation-blur')).toHaveCount(0);
 });
 
 test('English right within three tries, none red, doesn’t send a line back (decision 272)', async ({

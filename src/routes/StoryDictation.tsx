@@ -2,7 +2,7 @@
 // far, coloured by the try they came on, a blank for each still to type, a field for the rest,
 // and the tries left. And a side done, coloured letter by letter.
 
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../components/cx';
 import { canListen, listen } from './speechInput';
 import {
@@ -10,6 +10,7 @@ import {
   lineWords,
   MAX_TRIES,
   normWord,
+  rightAtOnce,
   tryPart,
   type DictationPart,
 } from '../engine/dictation';
@@ -61,6 +62,8 @@ export function DictationResult({
   lang,
   className,
   blurGreen = false,
+  onWord,
+  meaning,
 }: {
   text: string;
   part: DictationPart;
@@ -68,6 +71,10 @@ export function DictationResult({
   className?: string;
   /** While the line's English is typed, words right at the first try are blurred (decision 278). */
   blurGreen?: boolean;
+  /** Once the line's English is done, a word opens its meaning, as in reading (decision 285). */
+  onWord?: (word: string) => void;
+  /** A word's meaning in the story, for its tooltip. */
+  meaning?: (word: string) => string | null;
 }) {
   const tries = letterTries(part, text);
   // Shown without typing ("Show it all"): no colours.
@@ -79,20 +86,52 @@ export function DictationResult({
     );
   return (
     <p className={className ? `dictation-result ${className}` : 'dictation-result'} lang={lang}>
-      {lineWords(text).map((w, i) => (
-        <span
-          key={i}
-          className={
-            blurGreen && (tries[i] ?? []).length > 0 && tries[i]!.every((t) => t === 1)
-              ? 'dictation-word dictation-blur'
-              : 'dictation-word'
-          }
-        >
+      {lineWords(text).map((w, i) => {
+        const cls = cx(
+          'dictation-word',
+          blurGreen && rightAtOnce(part, tries[i] ?? [], i) && 'dictation-blur',
+          extraClass(part, i),
+        );
+        const letters = (
           <Letters shown={w.shown} tries={tries[i] ?? []} hide={false} whole={lang === 'en'} />
-        </span>
-      ))}
+        );
+        if (!onWord)
+          return (
+            <span key={i} className={cls}>
+              {letters}
+            </span>
+          );
+        const word = storyWord(w.shown);
+        return (
+          <button
+            key={i}
+            type="button"
+            className={cx('kn-reset-btn story-word-btn', cls)}
+            title={meaning?.(word) ?? undefined}
+            onClick={() => onWord(word)}
+          >
+            {letters}
+          </button>
+        );
+      })}
     </p>
   );
+}
+
+/** A word as the story's glossary has it: lower case, letters and apostrophes. */
+const storyWord = (shown: string) =>
+  shown
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/[^\p{L}']/gu, '');
+
+/**
+ * A word typed with a letter too many (decision 285): underlined red until it is right, then
+ * yellow, so it doesn't pass as right at once.
+ */
+function extraClass(part: DictationPart, i: number): string | false {
+  if (!(part.extra ?? []).includes(i)) return false;
+  return part.locked.includes(i) ? 'dictation-extra-fixed' : 'dictation-extra';
 }
 
 export function DictationField({
@@ -102,6 +141,7 @@ export function DictationField({
   label,
   line,
   onFocus,
+  onListen,
   onChange,
 }: {
   text: string;
@@ -112,6 +152,8 @@ export function DictationField({
   line?: number;
   /** The cursor came into the field: the line plays, if it may (decision 277). */
   onFocus?: () => void;
+  /** Voice typing starts: the story's audio stops, so it isn't heard too (decision 285). */
+  onListen?: () => void;
   onChange: (next: DictationPart) => void;
 }) {
   const [typed, setTyped] = useState('');
@@ -120,6 +162,12 @@ export function DictationField({
   const [heard, setHeard] = useState<string | null>(null);
   const voice = lang === 'en' && canListen();
   useEffect(() => () => stopListening?.(), [stopListening]);
+  // While words come in by voice, the field shows its end, where they are added (decision 285).
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = inputRef.current;
+    if (stopListening && el) el.scrollLeft = el.scrollWidth;
+  }, [typed, stopListening]);
   const id = useId();
   const words = lineWords(text);
   const tries = letterTries(part, text);
@@ -139,19 +187,21 @@ export function DictationField({
           part.locked.includes(i) || tries[i]?.some(Boolean) ? (
             <span
               key={i}
-              className={
+              className={cx(
+                'dictation-word',
                 // Every letter there, but the word typed isn't it: a letter too many
-                // (decision 266), so it doesn't look done.
-                !part.locked.includes(i) && tries[i]!.every(Boolean)
-                  ? 'dictation-word dictation-extra'
-                  : 'dictation-word'
-              }
+                // (decision 266), so it doesn't look done; yellow once right (decision 285).
+                extraClass(part, i) ||
+                  (!part.locked.includes(i) && tries[i]!.every(Boolean) && 'dictation-extra'),
+              )}
               title={
                 !part.locked.includes(i) && tries[i]!.every(Boolean)
                   ? 'Every letter of this word is there, but the word you typed has more: a letter too many, or a word run into the next. Type it again.'
-                  : part.locked.includes(i)
-                    ? 'Right'
-                    : 'Part of this word is right; type the whole word again.'
+                  : (part.extra ?? []).includes(i)
+                    ? 'Right now, after a try with a letter too many: it comes again in practice.'
+                    : part.locked.includes(i)
+                      ? 'Right'
+                      : 'Part of this word is right; type the whole word again.'
               }
             >
               <Letters
@@ -183,6 +233,7 @@ export function DictationField({
           autoCapitalize="off"
           spellCheck={false}
           placeholder={part.locked.length > 0 ? 'Missing words' : label}
+          ref={inputRef}
           value={typed}
           onFocus={onFocus}
           onChange={(e) => setTyped(e.target.value)}
@@ -200,6 +251,7 @@ export function DictationField({
                 return;
               }
               setHeard(null);
+              onListen?.();
               const stop = listen(
                 (t) => setTyped(t),
                 (problem) => {

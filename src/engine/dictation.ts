@@ -20,6 +20,16 @@ export interface DictationPart {
   revealed: boolean;
   /** Times its recording was played: one a try (decision 270). Missing on progress saved before. */
   plays?: number;
+  /**
+   * The try the last play was for (decision 285): one play a try, and a play not used in its
+   * try is gone, not saved for later. Missing on progress saved before.
+   */
+  playedTry?: number;
+  /**
+   * Words typed with every letter but a letter too many, at some try (decision 285): underlined
+   * red until right, then yellow, and never counted right at once.
+   */
+  extra?: number[];
 }
 
 export interface DictationLine {
@@ -166,12 +176,17 @@ export function tryPart(
       mark(i, sharedLetters(target[i]!, w));
   const locked = [...part.locked, ...matched].sort((a, b) => a - b);
   const all = locked.length === target.length;
+  // Every letter there, yet the word typed isn't it: a letter too many (decision 266).
+  const extra = [...(part.extra ?? [])];
+  for (const i of open)
+    if (!matched.includes(i) && !extra.includes(i) && letters[i]?.every(Boolean)) extra.push(i);
   return {
     // The plays so far stay with the line: dropping them gave a second play on the second try
     // and a third on the third (learner feedback of 9 December, decision 274).
     ...part,
     locked,
     letters,
+    ...(extra.length ? { extra: extra.sort((a, b) => a - b) } : {}),
     tries,
     done: all || tries >= MAX_TRIES,
     revealed: !all && tries >= MAX_TRIES,
@@ -190,15 +205,34 @@ export function letterTries(part: DictationPart, text: string): number[][] {
   });
 }
 
-/** Every letter of the side right on the first try. */
+/**
+ * A word right at the first try: every letter then, and never typed with a letter too many
+ * (decision 285).
+ */
+export const rightAtOnce = (part: DictationPart, tries: readonly number[], i: number) =>
+  tries.length > 0 && tries.every((t) => t === 1) && !(part.extra ?? []).includes(i);
+
+/** Every word of the side right on the first try. */
 export const perfect = (part: DictationPart, text: string) =>
-  part.done && letterTries(part, text).every((w) => w.every((t) => t === 1));
+  part.done && letterTries(part, text).every((w, i) => rightAtOnce(part, w, i));
 
 /** A line is open for its English once its Kinyarwanda is done. */
 export const lineDone = (l: DictationLine) => l.rw.done && l.en.done;
 
-/** The line's recording may play once a try, three times before it is shown (decision 270). */
-export const canPlay = (part: DictationPart) => part.done || (part.plays ?? 0) <= part.tries;
+/**
+ * The line's recording may play once a try, three times before it is shown (decision 270). A
+ * play not used in its try is gone (decision 285); older progress counts the plays.
+ */
+export const canPlay = (part: DictationPart) =>
+  part.done ||
+  (part.playedTry !== undefined ? part.playedTry !== part.tries : (part.plays ?? 0) <= part.tries);
+
+/** The side after one play of its line, for this try. */
+export const played = (part: DictationPart): DictationPart => ({
+  ...part,
+  plays: (part.plays ?? 0) + 1,
+  playedTry: part.tries,
+});
 
 /**
  * English counts as right when every word came right within the three tries, none red: there
@@ -222,7 +256,8 @@ export function practiceLine(line: DictationLine, rw: string, en: string): Dicta
   let nextRw = line.rw;
   if (!rwRight) {
     const tries = letterTries(line.rw, rw);
-    const green = tries.flatMap((w, i) => (w.length > 0 && w.every((t) => t === 1) ? [i] : []));
+    // Words with a letter too many at some try are asked again in full (decision 285).
+    const green = tries.flatMap((w, i) => (rightAtOnce(line.rw, w, i) ? [i] : []));
     const missed = tries.length - green.length;
     nextRw =
       missed * 2 < tries.length

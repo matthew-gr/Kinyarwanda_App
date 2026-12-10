@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.67.0',
+    date: '2026-12-10',
+    changes: [
+      'Story typing: a word typed with a letter too many stays underlined, yellow once right; it isn’t blurred and comes again in practice.',
+      'Story typing: one play per try on a line’s English too, and a play you don’t use in a try is gone.',
+      'Story typing: voice typing stops the story’s audio and shows the end of what you said.',
+      'Story typing: once a line’s English is done, tap its Kinyarwanda words for their meanings.',
+      'The bean words have their 🫘 back.',
+    ],
+  },
+  {
     version: '0.66.0',
     date: '2026-12-09',
     changes: [

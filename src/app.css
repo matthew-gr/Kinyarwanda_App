@@ -2842,6 +2842,11 @@ textarea.field-input {
   text-decoration: underline wavy #d64545;
   text-underline-offset: 4px;
 }
+/* The same word once right: yellow, and asked again in practice (decision 285). */
+.dictation-extra-fixed {
+  text-decoration: underline wavy #e0b400;
+  text-underline-offset: 4px;
+}
 
 /* A story's personal records in the list (decision 267). */
 .story-row-record {

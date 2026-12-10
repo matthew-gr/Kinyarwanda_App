@@ -9,6 +9,7 @@ import {
   perfect,
   tryPart,
   canPlay,
+  played,
   practiceLine,
   type DictationPart,
 } from './dictation';
@@ -114,5 +115,29 @@ describe('typing a story line (decision 261)', () => {
     expect(whole.rw.locked).toEqual([]);
     // The English again too, though right (decision 278).
     expect(whole.en).toEqual(freshPart());
+  });
+
+  it('gives one play a try, and a play not used is gone (decision 285)', () => {
+    const line = 'Umwana arakina mu rugo.';
+    let p = played(freshPart());
+    expect(canPlay(p)).toBe(false);
+    // Two tries without playing: the next try still has just its one.
+    p = tryPart(tryPart(p, line, 'umwana'), line, 'arakina');
+    expect(canPlay(p)).toBe(true);
+    expect(canPlay(played(p))).toBe(false);
+  });
+
+  it('never counts a word typed with a letter too many as right at once (decision 285)', () => {
+    const rw = 'Umwana arakina mu rugo cyane.';
+    const en = 'The child plays at home a lot.';
+    const first = tryPart(freshPart(), rw, 'umwana arakinna mu rugo cyane');
+    expect(first.extra).toEqual([1]);
+    const done = tryPart(first, rw, 'arakina');
+    // Every letter came at the first try, yet the word isn't right at once.
+    expect(letterTries(done, rw)[1]).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(perfect(done, rw)).toBe(false);
+    const enDone = tryPart(freshPart(), en, 'the child plays at home a lot', false);
+    const p = practiceLine({ rw: done, en: enDone }, rw, en);
+    expect(p.rw.locked).toEqual([0, 2, 3, 4]);
   });
 });
