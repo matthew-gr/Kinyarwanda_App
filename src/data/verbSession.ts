@@ -16,6 +16,7 @@ import {
   levelProgress,
   nextRound,
   type RoundResult,
+  type MasterySlot,
   type Slot,
   type Verb,
   type VerbForm,
@@ -38,7 +39,7 @@ export type VerbView =
       mastered: number;
       total: number;
       /** What is left to master at this level, for debug mode (decision 202). */
-      missing: { verb: Verb; slot: Slot; streak: number }[];
+      missing: { verb: Verb; slot: MasterySlot; streak: number }[];
     }
   | { type: 'empty' };
 

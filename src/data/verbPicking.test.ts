@@ -6,6 +6,7 @@ import {
   createVerbState,
   levelProgress,
   masteryKey,
+  masterySlot,
   nextRound,
   slotValue,
   type Verb,
@@ -18,7 +19,7 @@ const forms = seed.verb_forms as unknown as VerbForm[];
 
 // Learner feedback of 27 November: at 93 of 96 mastered, most rounds asked mastered verbs.
 describe('Verb Builder asks what is left to master', () => {
-  it.each([1, 2, 3, 4, 5])('at level %i, with 3 pairs left, every round asks one', (level) => {
+  it.each([1, 2, 3, 4, 5, 6])('at level %i, with 3 pairs left, every round asks one', (level) => {
     let state: VerbState = createVerbState(level);
     const { missing } = levelProgress(state, verbs, forms);
     const mastery: VerbState['mastery'] = {};
@@ -31,7 +32,10 @@ describe('Verb Builder asks what is left to master', () => {
     for (let i = 0; i < 100; i++) {
       const { round, state: next } = nextRound(state, verbs, forms, rng);
       const form = forms.find((f) => f.id === round!.formId)!;
-      if (round!.slots.some((s) => !mastery[masteryKey(form.verb_id, s)]?.mastered)) asked++;
+      if (
+        round!.slots.some((s) => !mastery[masteryKey(form.verb_id, masterySlot(form, s))]?.mastered)
+      )
+        asked++;
       const choices = Object.fromEntries(round!.slots.map((s) => [s, slotValue(form, s)]));
       // Mastery stays as it was, so every round is measured against the same 3 pairs.
       state = {
@@ -40,5 +44,18 @@ describe('Verb Builder asks what is left to master', () => {
       };
     }
     expect(asked).toBe(100);
+  });
+});
+
+describe('Verb Builder level 6', () => {
+  it('has its wishes and helpers still to master once level 5 is done', () => {
+    const five = createVerbState(5);
+    const mastery: VerbState['mastery'] = {};
+    for (const m of levelProgress(five, verbs, forms).missing) {
+      mastery[masteryKey(m.verbId, m.slot)] = { streak: 3, mastered: true };
+    }
+    const six = levelProgress({ ...createVerbState(6), mastery }, verbs, forms);
+    expect(six.missing.length).toBeGreaterThan(0);
+    expect(six.missing.every((m) => m.slot === 'helper')).toBe(true);
   });
 });

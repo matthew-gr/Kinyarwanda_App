@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.69.0',
+    date: '2026-12-10',
+    changes: [
+      '“Mixed it up with another word?” finds a word by its Kinyarwanda too, and kuremera by “weigh”.',
+      'Verb Builder: long tiles like “rashobora ku” fit; level 6’s wishes and helpers have to be mastered, instead of counting as done from the earlier levels.',
+      'Story typing: words still to type sit on the same line as the rest.',
+    ],
+  },
+  {
     version: '0.68.0',
     date: '2026-12-10',
     changes: [

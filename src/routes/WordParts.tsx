@@ -483,7 +483,7 @@ function ConfusedSearch({ item }: { item: Item }) {
         id={`confused-${item.id}`}
         className="field-input body-small"
         type="search"
-        placeholder="Type its English"
+        placeholder="Type its English or the word"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -495,7 +495,7 @@ function ConfusedSearch({ item }: { item: Item }) {
             ))}
           </ul>
         ) : (
-          <p>No course word means that.</p>
+          <p>No course word means or says that.</p>
         )
       ) : null}
     </div>

@@ -974,6 +974,14 @@ textarea.field-input {
 .verb-tile-piece {
   font-size: 16px;
   font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* A long piece (rashobora ku) fits its tile (learner feedback of 10 December). */
+.verb-tile-piece-long {
+  font-size: 13px;
 }
 
 .verb-tile-label {
@@ -2740,6 +2748,9 @@ textarea.field-input {
 .dictation-mask {
   display: flex;
   flex-wrap: wrap;
+  /* Words, letters still to type and words still to type on one baseline (learner feedback
+     of 10 December: the lines did not align). */
+  align-items: baseline;
   gap: 2px var(--space-6);
   margin: 0;
 }
@@ -2772,9 +2783,8 @@ textarea.field-input {
   user-select: none;
 }
 .dictation-gap {
-  min-width: 2.5em;
-  border-bottom: 2px solid var(--text-secondary);
-  color: transparent;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 .dictation-row {
   display: flex;

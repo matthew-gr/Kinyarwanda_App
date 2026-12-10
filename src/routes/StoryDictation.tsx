@@ -213,7 +213,7 @@ export function DictationField({
             </span>
           ) : (
             <span key={i} className="dictation-gap" title="A word still to type">
-              …
+              _____
             </span>
           ),
         )}

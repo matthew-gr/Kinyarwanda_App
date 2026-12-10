@@ -10,6 +10,7 @@ import {
   formPieces,
   slotValue,
   VERB_CONFIG,
+  type MasterySlot,
   type Slot,
   type Tile,
   type Verb,
@@ -20,9 +21,10 @@ import { playAudio } from './cardText';
 import { useDebugMode } from './useDebugMode';
 import { pictureFor } from './verbPictures';
 
-const SLOT_NAMES: Record<Slot, string> = {
+const SLOT_NAMES: Record<MasterySlot, string> = {
   who: 'Who',
   when: 'When',
+  helper: 'When (wish or helper)',
   whom: 'To whom',
   action: 'Action',
   family: 'Family',
@@ -457,7 +459,14 @@ function TileButton({ tile, picture, showPiece, selected, hint, onClick }: TileB
           it means; the English would give the answer away. Reading a word, the meanings are
           the choices, so they show. */}
       {showPiece ? (
-        <span className="verb-tile-piece">{tile.piece || '–'}</span>
+        <span
+          className={cx(
+            'verb-tile-piece',
+            Math.max(...tile.piece.split(' ').map((w) => w.length)) > 7 && 'verb-tile-piece-long',
+          )}
+        >
+          {tile.piece || '–'}
+        </span>
       ) : (
         <span className="verb-tile-label">{tile.label}</span>
       )}

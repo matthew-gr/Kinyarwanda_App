@@ -129,9 +129,18 @@ export async function findByMeaning(
   const learned = new Set(reviews.map((r) => r.item_id));
   const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`(^|[^a-z])${escaped}`, 'i');
-  return items
-    .filter((i) => i.kind === 'word' && !i.retired && i.id !== exceptId && re.test(i.en))
-    .sort((a, b) => Number(learned.has(b.id)) - Number(learned.has(a.id)) || a.rank - b.rank)
-    .slice(0, MAX_FOUND)
-    .map((i) => ({ itemId: i.id, text: i.base, en: i.en, learned: learned.has(i.id) }));
+  return (
+    items
+      // By its meaning or by the word itself (learner feedback of 10 December).
+      .filter(
+        (i) =>
+          i.kind === 'word' &&
+          !i.retired &&
+          i.id !== exceptId &&
+          (re.test(i.en) || (q.length >= 3 && i.base.toLowerCase().includes(q))),
+      )
+      .sort((a, b) => Number(learned.has(b.id)) - Number(learned.has(a.id)) || a.rank - b.rank)
+      .slice(0, MAX_FOUND)
+      .map((i) => ({ itemId: i.id, text: i.base, en: i.en, learned: learned.has(i.id) }))
+  );
 }

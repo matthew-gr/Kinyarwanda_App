@@ -202,7 +202,17 @@ export function slotValue(form: VerbForm, slot: Slot): string {
   }
 }
 
-export const masteryKey = (verbId: string, slot: Slot) => `${verbId}:${slot}`;
+/**
+ * What a slot's mastery is counted under. Level 6's wishes and helpers count apart from the
+ * times before them (learner feedback of 10 December: level 6 opened at 96 of 96, as every
+ * verb's when was mastered already).
+ */
+export type MasterySlot = Slot | 'helper';
+const LEVEL6_WHENS: readonly WhenKey[] = ['wish', ...HELPER_WHENS];
+export const masterySlot = (form: Pick<VerbForm, 'when'>, slot: Slot): MasterySlot =>
+  slot === 'when' && LEVEL6_WHENS.includes(form.when) ? 'helper' : slot;
+
+export const masteryKey = (verbId: string, slot: MasterySlot) => `${verbId}:${slot}`;
 
 export type Direction = 'build' | 'reverse';
 
@@ -378,7 +388,7 @@ export function tilesFor(
  */
 function isMastered(state: VerbState, form: VerbForm, usable: readonly VerbForm[]): boolean {
   return roundSlots(state.level, 'build', form, usable).every(
-    (s) => state.mastery[masteryKey(form.verb_id, s)]?.mastered === true,
+    (s) => state.mastery[masteryKey(form.verb_id, masterySlot(form, s))]?.mastered === true,
   );
 }
 
@@ -432,7 +442,7 @@ export function nextRound(
   // A reverse round doesn't ask whom or the ending: when only those are left to master for
   // this form, it is a build round.
   const toMaster = roundSlots(state.level, 'build', target, pool).filter(
-    (s) => state.mastery[masteryKey(target.verb_id, s)]?.mastered !== true,
+    (s) => state.mastery[masteryKey(target.verb_id, masterySlot(target, s))]?.mastered !== true,
   );
   const reverseSlots = roundSlots(state.level, 'reverse', target, pool);
   const reverseHelps = toMaster.length === 0 || toMaster.some((s) => reverseSlots.includes(s));
@@ -493,7 +503,7 @@ export function answerRound(
   for (const s of round.slots) {
     const right = answer.choices[s] === slotValue(form, s);
     slots[s] = right;
-    const key = masteryKey(form.verb_id, s);
+    const key = masteryKey(form.verb_id, masterySlot(form, s));
     const before = mastery[key] ?? { streak: 0, mastered: false };
     const streak = right ? before.streak + 1 : 0;
     // A miss resets the streak, and a mastered pair has to earn its 3 in a row again.
@@ -519,7 +529,7 @@ export function answerRound(
 /** A verb and slot pair not mastered yet, and how far along it is (for debug mode). */
 export interface Unmastered {
   verbId: string;
-  slot: Slot;
+  slot: MasterySlot;
   /** Right in a row so far; VERB_CONFIG.masterStreak masters it. */
   streak: number;
 }
@@ -538,13 +548,15 @@ export function levelProgress(
   const keys = new Set<string>();
   for (const f of usable) {
     if (!ids.has(f.verb_id)) continue;
-    for (const s of roundSlots(state.level, 'build', f, usable)) keys.add(masteryKey(f.verb_id, s));
+    for (const s of roundSlots(state.level, 'build', f, usable)) {
+      keys.add(masteryKey(f.verb_id, masterySlot(f, s)));
+    }
   }
   const mastered = [...keys].filter((k) => state.mastery[k]?.mastered === true).length;
   const missing = [...keys]
     .filter((k) => state.mastery[k]?.mastered !== true)
     .map((k) => {
-      const [verbId, slot] = k.split(':') as [string, Slot];
+      const [verbId, slot] = k.split(':') as [string, MasterySlot];
       return { verbId, slot, streak: state.mastery[k]?.streak ?? 0 };
     })
     .sort((a, b) => a.streak - b.streak || a.verbId.localeCompare(b.verbId));
