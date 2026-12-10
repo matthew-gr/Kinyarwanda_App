@@ -572,3 +572,18 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Do not automatically trigger re-recording of audio clips that have been marked as wrong. Instead, give the admin the chance to first cut it (because that often is sufficient).
 >
 > Here is an idea for the exercise that connects words and their emojies: Blocks with words and emojies fall down. When two blocks that belong together (emoji and word) touch each other, they disappear. Come up with alternative ideas for this exercise. Moreover, I am not sure how a long word can fit into such a block.
+
+### 2026-12-10 14:28 UTC · General · 0.67.0+c275151
+<!-- feedback:60246b84-3214-4078-acc7-3cdf25aac2b3 -->
+
+> Speed Speaking: Highlight noun class prefixes when the solution shows up.
+>
+> Remove the break reminder.
+>
+> When something does not work because the internet connection is missing, show a message.
+>
+> In the conversation exercise, keep the personal time records if it was 100 % correct.
+>
+> Add these conversation exercises: Learn about person (name, where they live, what they do, if they are married, how many children they have); buy fruit and vegetables; let someone print documents (some in black and white for RWF 100 per page, some in color for RWF 200 per page, some one-sided, some both-sided).
+>
+> Remove the conversation exercise for being sick.
