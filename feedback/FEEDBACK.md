@@ -565,3 +565,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > When I voice type into the English text box, I only see the beginning of the line. Instead, show the end (where the "voice cursor" is).
 >
 > When I voice-type, stop the Kinyarwanda audio output because it disturbs.
+
+### 2026-12-10 09:45 UTC · General · 0.66.0+16dd49f
+<!-- feedback:46fae12c-3e91-41cd-82c8-c044b73dad6e -->
+
+> Do not automatically trigger re-recording of audio clips that have been marked as wrong. Instead, give the admin the chance to first cut it (because that often is sufficient).
+>
+> Here is an idea for the exercise that connects words and their emojies: Blocks with words and emojies fall down. When two blocks that belong together (emoji and word) touch each other, they disappear. Come up with alternative ideas for this exercise. Moreover, I am not sure how a long word can fit into such a block.
