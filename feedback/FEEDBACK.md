@@ -587,3 +587,8 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Add these conversation exercises: Learn about person (name, where they live, what they do, if they are married, how many children they have); buy fruit and vegetables; let someone print documents (some in black and white for RWF 100 per page, some in color for RWF 200 per page, some one-sided, some both-sided).
 >
 > Remove the conversation exercise for being sick.
+
+### 2026-12-10 14:31 UTC · General · 0.67.0+c275151
+<!-- feedback:e0265df3-6997-424a-bbeb-946369da2dd9 -->
+
+> In these exercises, repeat what I get wrong to make sure that I master everything: speed speaking, number listening, quick recall, sound pairs, noun classes, word families, connections, elision, word building. They should also track and show how many items are due for review.
