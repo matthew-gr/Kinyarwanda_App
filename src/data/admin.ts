@@ -370,24 +370,46 @@ export async function countQueuedRerecords(): Promise<number> {
  * which is recorded once 15 wait; anyone else's waits for an admin. Asking again while a
  * request is open changes nothing. Returns where the request stands.
  */
-export async function requestRerecord(
-  formId: string,
-): Promise<{ queued: boolean; waiting?: number; batch?: number }> {
+/**
+ * Asks for a form's recording to be made again. Admins' requests wait in the list too
+ * (decision 286): a cut often fixes the clip, so nothing paid is recorded until an admin
+ * chooses Re-record.
+ */
+export async function requestRerecord(formId: string): Promise<{ admin: boolean }> {
   const admin = await isAdmin();
   const { error } = await client()
     .from('audio_requests')
-    .insert({ form_id: formId, status: admin ? 'queued' : 'requested' });
+    .insert({ form_id: formId, status: 'requested' });
   // 23505: a request for this form is already open.
   if (error && error.code !== '23505') throw error;
-  if (!admin) return { queued: false };
-  const run = await runRerecords();
-  return { queued: true, waiting: run.waiting, batch: run.batch };
+  return { admin };
 }
 
-/**
- * Takes back the open re-record request for a form, made by this account or, for an admin, by
- * anyone (decision 263). True when one was withdrawn.
- */
+/** An admin's choice to re-record a form after all: its request joins the paid queue. */
+export async function queueRerecord(formId: string): Promise<RerecordResult> {
+  const c = client();
+  const { data: session } = await c.auth.getSession();
+  const { data, error } = await c
+    .from('audio_requests')
+    .update({
+      status: 'queued',
+      decided_at: new Date().toISOString(),
+      decided_by: session.session?.user.id ?? null,
+    })
+    .eq('form_id', formId)
+    .eq('status', 'requested')
+    .select('id');
+  if (error) throw error;
+  if (!data?.length) {
+    const { error: e } = await c
+      .from('audio_requests')
+      .insert({ form_id: formId, status: 'queued' });
+    // 23505: it is queued already.
+    if (e && e.code !== '23505') throw e;
+  }
+  return runRerecords();
+}
+
 export async function withdrawRerecord(formId: string): Promise<boolean> {
   const { data, error } = await client().rpc('withdraw_rerecord', { p_form: formId });
   if (error) throw error;

@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.68.0',
+    date: '2026-12-10',
+    changes: [
+      'Admins: a recording marked wrong waits in Re-recording instead of being re-recorded right away. “Cut it first” opens it in the editor; saving a cut withdraws the request, and “Re-record instead” queues it after all.',
+    ],
+  },
+  {
     version: '0.67.0',
     date: '2026-12-10',
     changes: [

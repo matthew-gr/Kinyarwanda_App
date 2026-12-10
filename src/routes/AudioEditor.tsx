@@ -3,13 +3,14 @@
 // and opens one in an editor: its waveform, a start and an end to drag, play, and save the cut.
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { cx } from '../components/cx';
-import { errorText, isAdmin } from '../data/admin';
+import { errorText, isAdmin, queueRerecord, withdrawRerecord } from '../data/admin';
 import {
   audioCheckOf,
   audioChecksVersion,
+  clearRerecordRequest,
   onAudioChecks,
   setAudioCheck,
 } from '../data/audioChecks';
@@ -56,15 +57,22 @@ export function AudioEditor() {
   const [open, setOpen] = useState<Recording | null>(null);
   const [admin, setAdmin] = useState(false);
   const [reload, setReload] = useState(0);
+  // ?form= opens that recording: Cut it first, in Admin's Re-recording (decision 286).
+  const [params] = useSearchParams();
+  const wanted = params.get('form');
 
   useEffect(() => {
     let alive = true;
-    void listRecordings().then((l) => alive && setList(l));
+    void listRecordings().then((l) => {
+      if (!alive) return;
+      setList(l);
+      if (wanted) setOpen((o) => o ?? l.find((r) => r.formId === wanted) ?? null);
+    });
     void isAdmin().then((a) => alive && setAdmin(a));
     return () => {
       alive = false;
     };
-  }, [reload]);
+  }, [reload, wanted]);
 
   // Marks change while the page is open (the editor clears one after a save).
   const version = useSyncExternalStore(onAudioChecks, audioChecksVersion);
@@ -83,7 +91,7 @@ export function AudioEditor() {
   return (
     <main className="screen screen-learn">
       <AppBar title="Recordings" onBack={() => navigate('/profile')} backLabel="Back to Profile" />
-      {!debug ? (
+      {!debug && !admin ? (
         <p className="body">Turn on debug mode in Profile, Settings, to see this list.</p>
       ) : (
         <section className="stack audio-list">
@@ -286,7 +294,14 @@ function ClipEditor({
       setHistory({ original, cut: { start, end }, cutFrom: from.cutFrom, cutPaths });
       // The cut is a new recording: it needs hearing again.
       setAudioCheck(rec.formId, null);
-      setNote('Saved. Every device gets the cut recording; it becomes MP3 within the hour.');
+      // The cut fixed it: its re-record request leaves the list (decision 286).
+      clearRerecordRequest(rec.formId);
+      const withdrawn =
+        rec.table === 'item_forms' ? await withdrawRerecord(rec.formId).catch(() => false) : false;
+      setNote(
+        'Saved. Every device gets the cut recording; it becomes MP3 within the hour.' +
+          (withdrawn ? ' Its re-record request is withdrawn.' : ''),
+      );
       onSaved();
     } catch (e) {
       setNote(`Couldn’t save: ${errorText(e)}`);
@@ -338,6 +353,24 @@ function ClipEditor({
       }
     } catch (e) {
       setNote(`Couldn’t load it: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** No cut fixes it: the paid voice makes it again (decision 286). */
+  const rerecord = async () => {
+    setBusy(true);
+    try {
+      const r = await queueRerecord(rec.formId);
+      clearRerecordRequest(rec.formId);
+      setNote(
+        r.waiting !== undefined
+          ? `Queued for re-recording (${r.waiting} of ${r.batch ?? 15} wait).`
+          : `Re-recorded ${r.rerecorded ?? 0} clips with the queue.`,
+      );
+    } catch (e) {
+      setNote(`Couldn’t queue it: ${errorText(e)}`);
     } finally {
       setBusy(false);
     }
@@ -507,6 +540,16 @@ function ClipEditor({
                 onClick={() => void restore()}
               >
                 Restore the original
+              </button>
+            ) : null}
+            {admin && rec.table === 'item_forms' ? (
+              <button
+                type="button"
+                className="btn btn-missed"
+                disabled={busy}
+                onClick={() => void rerecord()}
+              >
+                Re-record instead
               </button>
             ) : null}
             <button type="button" className="btn btn-missed" onClick={onClose}>

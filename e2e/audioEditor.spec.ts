@@ -130,4 +130,12 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
   // Saving needs an admin account.
   await expect(editor.getByRole('button', { name: 'Save the cut' })).toBeDisabled();
   await expect(page.getByText('Saving a cut needs an admin account.')).toBeVisible();
+  // Not an admin: no paid re-record from here.
+  await expect(editor.getByRole('button', { name: 'Re-record instead' })).toHaveCount(0);
+
+  // Admin's Cut it first opens the recording straight away (decision 286).
+  await page.goto(`/audio?form=${formId}`);
+  await expect(
+    page.getByRole('region', { name: 'Editing umuntu' }).getByText('Keeps 3.00 s of 3.00 s.'),
+  ).toBeVisible();
 });

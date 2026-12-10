@@ -80,11 +80,9 @@ async function sendRerecord(formId: string): Promise<void> {
   const r = await requestRerecord(formId);
   setRerecordRequest(
     formId,
-    !r.queued
-      ? 'Re-record requested; an admin will check it'
-      : r.waiting === undefined
-        ? 'Re-recorded with the queue'
-        : `Queued for re-recording (${r.waiting} of ${r.batch ?? 15})`,
+    r.admin
+      ? 'Listed in Re-recording: cut it first, or re-record it'
+      : 'Re-record requested; an admin will check it',
   );
 }
 

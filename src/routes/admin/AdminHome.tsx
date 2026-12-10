@@ -538,7 +538,7 @@ function Rerecords() {
           {note}
         </p>
       ) : null}
-      <h3 className="h3-bold">Learners&rsquo; requests</h3>
+      <h3 className="h3-bold">Marked wrong</h3>
       {requests === null ? (
         <p className="body-small">Loading…</p>
       ) : requests.length === 0 ? (
@@ -561,9 +561,13 @@ function Rerecords() {
                     Play
                   </button>
                 ) : null}
+                {/* A cut often fixes it, at no cost (decision 286). */}
+                <Link className="btn btn-primary" to={`/audio?form=${r.form_id}`}>
+                  Cut it first
+                </Link>
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-missed"
                   onClick={() => void decide(r.id, true)}
                 >
                   Re-record
