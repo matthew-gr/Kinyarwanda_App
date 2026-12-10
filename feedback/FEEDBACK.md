@@ -548,3 +548,20 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Add English STT for the English text fields, if it is possible for free.
 >
 > The user should not be prompted to re-enter an entire Kinyarwanda line if less than half of its words were entered incorrectly with the first attempt (green). Instead, he should only re-enter the words that were not fully green in the last round (including red underscores).
+
+### 2026-12-10 09:40 UTC · Stories · 0.66.0+16dd49f
+<!-- feedback:fd3bea03-4012-47ac-84d4-e0f0253c5ce7 -->
+
+> A red underscore should turn into a yellow underscore once corrected. Red and yellow underscores re-prompt the full word in the next round.
+>
+> The tying story mode should have tooltips that show the Kinyarwanda words' meanings like those ones in the normal story mode (without typing). These tooltips should only show up once the English translation for this line has been completed (even if the English line has red in it).
+>
+> Also allow only one audio replay per English (translation) attempt.
+>
+> When I do an attempt without an audio replay, the replay should disappear instead of being saved and coming back later.
+>
+> Words with red/yellow underscored words should not be blurred.
+>
+> When I voice type into the English text box, I only see the beginning of the line. Instead, show the end (where the "voice cursor" is).
+>
+> When I voice-type, stop the Kinyarwanda audio output because it disturbs.
