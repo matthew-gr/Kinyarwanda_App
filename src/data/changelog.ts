@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.71.0',
+    date: '2026-12-11',
+    changes: [
+      'Nine exercises repeat what you get wrong: Speed Speaking, Number Listening, Quick Recall, Sound Pairs, Noun Classes, Word Families, Connections, Elision and Word Building. A miss comes again later in the session, then the next day and three days on, until it’s right; their tiles and start screens say how many are due.',
+      'Conversations: three new ones, getting to know someone, fruit and vegetables, and printing documents; “Feeling unwell” is gone. With every reply right, your time is kept as a record.',
+      'Home: the Overdue, Due now and Later table folds away under Details.',
+    ],
+  },
+  {
     version: '0.70.0',
     date: '2026-12-11',
     changes: [

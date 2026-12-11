@@ -20,11 +20,12 @@ import {
   type SoundPair,
 } from '../engine/soundPairs';
 import { playAudio } from './cardText';
-import { DrillStart } from './DrillParts';
+import { DrillStart, RepeatsDue } from './DrillParts';
+import { answerRun, startRun, type RepeatRun } from './repeatSession';
 
 type Phase =
   | { type: 'start' }
-  | { type: 'question'; questions: PairQuestion[]; answers: PairAnswer[] }
+  | { type: 'question'; run: RepeatRun<PairQuestion, PairAnswer> }
   | { type: 'done'; answers: PairAnswer[] };
 
 export function SoundPairs() {
@@ -42,7 +43,8 @@ export function SoundPairs() {
   }, []);
 
   const start = () => {
-    if (pairs) setPhase({ type: 'question', questions: buildSession(pairs, rng), answers: [] });
+    if (pairs)
+      setPhase({ type: 'question', run: startRun('sound_pairs', buildSession(pairs, rng)) });
   };
 
   return (
@@ -66,6 +68,7 @@ export function SoundPairs() {
         </section>
       ) : phase.type === 'start' ? (
         <DrillStart title="Tell them apart" onStart={start}>
+          <RepeatsDue drill="sound_pairs" />
           <p className="body">
             Words one letter apart, like umwana (child) and umwaka (year). Read a meaning and pick
             the word, or hear a word and pick the one that was said. Ten questions.
@@ -74,17 +77,14 @@ export function SoundPairs() {
         </DrillStart>
       ) : phase.type === 'question' ? (
         <Question
-          key={phase.answers.length}
-          number={phase.answers.length + 1}
-          total={phase.questions.length}
-          question={phase.questions[phase.answers.length]!}
+          key={phase.run.answers.length}
+          number={phase.run.answers.length + 1}
+          total={phase.run.questions.length}
+          again={phase.run.answers.length >= phase.run.firstPass}
+          question={phase.run.questions[phase.run.answers.length]!}
           onDone={(a) => {
-            const answers = [...phase.answers, a];
-            setPhase(
-              answers.length === phase.questions.length
-                ? { type: 'done', answers }
-                : { ...phase, answers },
-            );
+            const r = answerRun('sound_pairs', phase.run, a);
+            setPhase('done' in r ? { type: 'done', answers: r.done } : { ...phase, run: r.run });
           }}
         />
       ) : (
@@ -97,10 +97,13 @@ export function SoundPairs() {
 function Question({
   number,
   total,
+  again = false,
   question,
   onDone,
 }: {
   number: number;
+  /** Asked again after a miss (learner feedback of 10 December). */
+  again?: boolean;
   total: number;
   question: PairQuestion;
   onDone: (a: PairAnswer) => void;
@@ -116,7 +119,7 @@ function Question({
   return (
     <>
       <SessionHeader
-        level={`${number} of ${total}`}
+        level={again ? `Again · ${number} of ${total}` : `${number} of ${total}`}
         meta={ear ? 'By ear' : 'Reading'}
         progress={(number - 1) / total}
         progressLabel="Questions"

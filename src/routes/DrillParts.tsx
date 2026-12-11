@@ -2,6 +2,7 @@
 // the start panel.
 
 import type { ReactNode } from 'react';
+import { repeatsText, type RepeatDrill } from '../data/repeats';
 import { useNavigate } from 'react-router';
 import { SessionHeader } from '../components/SessionHeader';
 import type { NumbersLearned } from '../data/drills';
@@ -63,4 +64,17 @@ export function DrillStart({
       </button>
     </section>
   );
+}
+
+/**
+ * On a drill's start screen: how many questions missed before are due again (learner feedback
+ * of 10 December). Nothing when none are.
+ */
+export function RepeatsDue({ drill }: { drill: RepeatDrill }) {
+  const text = repeatsText(drill);
+  return text ? (
+    <p className="body-small drill-repeats" role="note">
+      {text}: what you missed before comes first, and a miss comes again until it’s right.
+    </p>
+  ) : null;
 }

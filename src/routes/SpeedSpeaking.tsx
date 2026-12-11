@@ -22,11 +22,13 @@ import {
 import { createAppRng } from '../engine/random';
 import { createCountdown, markCard, type CountdownState } from '../engine/speedSpeaking';
 import { phraseParts } from '../engine/numberAgreement';
+import { pickWithRepeats } from '../engine/repeats';
+import { loadBook, noteRepeat } from '../data/repeats';
 import type { Item, NumberPhrase } from '../engine/types';
 import { db } from '../data/db';
 import { cx } from '../components/cx';
 import { playAudio, stopAudio } from './cardText';
-import { DrillHeader, DrillLocked, DrillStart } from './DrillParts';
+import { DrillHeader, DrillLocked, DrillStart, RepeatsDue } from './DrillParts';
 import { secondsText, useNow } from './drillTime';
 import { nounPicture } from './numberPictures';
 
@@ -95,6 +97,8 @@ export function SpeedSpeaking() {
       if (phase.type !== 'card') return;
       const countdown = markCard(phase.countdown, got);
       const now = Date.now();
+      // A miss comes again (learner feedback of 10 December).
+      noteRepeat('speed_speaking', phase.card.id, got, now, phase.card.id);
       if (timeUp(phase.timer, now)) {
         const score: DrillScore = {
           id: crypto.randomUUID(),
@@ -115,7 +119,14 @@ export function SpeedSpeaking() {
       setPhase({
         ...phase,
         countdown,
-        card: pickFresh(cards, recent, rng),
+        card: pickWithRepeats(
+          cards,
+          recent,
+          rng,
+          loadBook('speed_speaking'),
+          now,
+          countdown.answers,
+        ),
         shownAt: now,
         revealed: false,
         recent,
@@ -136,6 +147,7 @@ export function SpeedSpeaking() {
         </section>
       ) : phase.type === 'start' ? (
         <DrillStart title="Say it before the answer appears" onStart={start}>
+          <RepeatsDue drill="speed_speaking" />
           <p className="body">
             You’ll see a noun and a number, such as abantu + 2. Say the phrase aloud before the
             countdown ends, then mark yourself. It starts at 10 seconds and loses a second with

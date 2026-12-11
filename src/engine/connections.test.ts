@@ -4,6 +4,7 @@ import {
   MIN_BOARD,
   openKinds,
   pickBoard,
+  repeatBoards,
   type Link,
   type LinkKind,
 } from './connections';
@@ -74,5 +75,19 @@ describe('Connections (decision 253)', () => {
     expect(session).toHaveLength(6);
     expect(session.filter((b) => b.kind === 'opposite')).toHaveLength(3);
     expect(buildSession([link('emoji', 'inka', '🐄')], rng)).toEqual([]);
+  });
+
+  it('puts pairs to repeat on the boards first (learner feedback of 10 December)', () => {
+    const all = [...OPPOSITES, ...PARTS];
+    const missed = OPPOSITES[5]!;
+    for (let seed = 1; seed < 20; seed++) {
+      const rng = createSeededRng(seed);
+      const session = buildSession(all, rng, 2, new Set([missed.id]));
+      expect(session[0]!.kind).toBe('opposite');
+      expect(session[0]!.links).toContainEqual(missed);
+      const again = repeatBoards(all, [missed, PARTS[0]!], rng);
+      expect(again.map((b) => b.kind)).toEqual(['opposite', 'part']);
+      expect(again[1]!.links).toContainEqual(PARTS[0]);
+    }
   });
 });

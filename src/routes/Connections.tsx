@@ -8,13 +8,34 @@ import { AppBar } from '../components/AppBar';
 import { cx } from '../components/cx';
 import { SessionHeader } from '../components/SessionHeader';
 import { loadLinks } from '../data/connections';
-import { buildSession, KINDS, openKinds, type Board, type Link } from '../engine/connections';
+import {
+  buildSession,
+  KINDS,
+  openKinds,
+  repeatBoards,
+  type Board,
+  type Link,
+} from '../engine/connections';
+import { loadBook, noteRepeat } from '../data/repeats';
+import { dueEntries } from '../engine/repeats';
 import { createAppRng } from '../engine/random';
-import { DrillStart } from './DrillParts';
+import { DrillStart, RepeatsDue } from './DrillParts';
 
 type Phase =
   | { type: 'start' }
-  | { type: 'board'; boards: Board[]; at: number; misses: Link[] }
+  | {
+      type: 'board';
+      boards: Board[];
+      at: number;
+      /** Missed in the first pass, for the results. */
+      misses: Link[];
+      /** Boards in the first pass; after them, boards of what was missed. */
+      firstPass: number;
+      passStart: number;
+      passes: number;
+      /** Missed in the pass under way. */
+      passMisses: Link[];
+    }
   | { type: 'done'; boards: Board[]; misses: Link[] };
 
 export function Connections() {
@@ -33,7 +54,20 @@ export function Connections() {
 
   const kinds = useMemo(() => (links ? openKinds(links, rng) : []), [links, rng]);
   const start = () => {
-    if (links) setPhase({ type: 'board', boards: buildSession(links, rng), at: 0, misses: [] });
+    if (!links) return;
+    // Pairs missed before come first (learner feedback of 10 December).
+    const due = new Set(dueEntries(loadBook('connections'), Date.now()).map(([id]) => id));
+    const boards = buildSession(links, rng, undefined, due);
+    setPhase({
+      type: 'board',
+      boards,
+      at: 0,
+      misses: [],
+      firstPass: boards.length,
+      passStart: 0,
+      passes: 0,
+      passMisses: [],
+    });
   };
 
   return (
@@ -57,6 +91,7 @@ export function Connections() {
         </section>
       ) : phase.type === 'start' ? (
         <DrillStart title="Make the connections" onStart={start}>
+          <RepeatsDue drill="connections" />
           <p className="body">
             Each board has up to five pairs of one kind: opposites, same meaning, one and many, an
             action and what it’s done to, what to say back, a part and its whole, groups, pictures
@@ -72,12 +107,36 @@ export function Connections() {
           board={phase.boards[phase.at]!}
           at={phase.at}
           total={phase.boards.length}
+          again={phase.at >= phase.firstPass}
           onDone={(missed) => {
-            const misses = [...phase.misses, ...missed];
+            const board = phase.boards[phase.at]!;
+            const ids = new Set(missed.map((l) => l.id));
+            for (const l of board.links)
+              noteRepeat('connections', l.id, !ids.has(l.id), Date.now(), l.id);
+            const first = phase.at < phase.firstPass;
+            const misses = first ? [...phase.misses, ...missed] : phase.misses;
+            const passMisses = [...phase.passMisses, ...missed];
+            if (phase.at + 1 < phase.boards.length) {
+              setPhase({ ...phase, at: phase.at + 1, misses, passMisses });
+              return;
+            }
+            // The pass is over: its misses come again on boards of their own, up to twice.
+            const extra =
+              passMisses.length > 0 && phase.passes < 2 && links
+                ? repeatBoards(links, passMisses, rng)
+                : [];
             setPhase(
-              phase.at + 1 < phase.boards.length
-                ? { ...phase, at: phase.at + 1, misses }
-                : { type: 'done', boards: phase.boards, misses },
+              extra.length > 0
+                ? {
+                    ...phase,
+                    boards: [...phase.boards, ...extra],
+                    at: phase.at + 1,
+                    misses,
+                    passStart: phase.boards.length,
+                    passes: phase.passes + 1,
+                    passMisses: [],
+                  }
+                : { type: 'done', boards: phase.boards.slice(0, phase.firstPass), misses },
             );
           }}
         />
@@ -123,11 +182,14 @@ function BoardView({
   board,
   at,
   total,
+  again = false,
   onDone,
 }: {
   board: Board;
   at: number;
   total: number;
+  /** A board of pairs missed earlier in the session (learner feedback of 10 December). */
+  again?: boolean;
   onDone: (missed: Link[]) => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -154,7 +216,7 @@ function BoardView({
   return (
     <>
       <SessionHeader
-        level={`Board ${at + 1} of ${total}`}
+        level={`${again ? 'Again · ' : ''}Board ${at + 1} of ${total}`}
         meta={kind.title}
         progress={(at + (done ? 1 : 0)) / total}
       />

@@ -17,7 +17,6 @@ import {
   accuracy,
   beats,
   personalBest,
-  pickFresh,
   startTimer,
   timeUp,
   type DrillScore,
@@ -38,7 +37,9 @@ import {
   type TargetState,
 } from '../engine/quickRecall';
 import { createAppRng } from '../engine/random';
-import { DrillHeader } from './DrillParts';
+import { pickWithRepeats } from '../engine/repeats';
+import { loadBook, noteRepeat } from '../data/repeats';
+import { DrillHeader, RepeatsDue } from './DrillParts';
 import { playThen, secondsText, useNow } from './drillTime';
 
 /** How long the marked answer stays before the next question: short when right. */
@@ -87,8 +88,12 @@ export function QuickRecall() {
   }, []);
 
   const ask = useCallback(
-    (p: RecallPool, recent: string[]) =>
-      buildQuestion(pickFresh(p.prompts, recent, rng), p.meanings, rng),
+    (p: RecallPool, recent: string[], turn: number) =>
+      buildQuestion(
+        pickWithRepeats(p.prompts, recent, rng, loadBook('quick_recall'), Date.now(), turn),
+        p.meanings,
+        rng,
+      ),
     [rng],
   );
 
@@ -111,7 +116,7 @@ export function QuickRecall() {
         type: 'question',
         level,
         timer: startTimer(Date.now()),
-        question: ask(p, []),
+        question: ask(p, [], 0),
         round: 0,
         target: createTarget(),
         answers: [],
@@ -126,6 +131,9 @@ export function QuickRecall() {
     (option: string, ms: number) => {
       if (phase.type !== 'question' || phase.picked !== undefined) return;
       const out = answer(phase.target, option === phase.question.prompt.en, ms);
+      // A miss comes again (learner feedback of 10 December).
+      const id = phase.question.prompt.id;
+      noteRepeat('quick_recall', id, option === phase.question.prompt.en, Date.now(), id);
       setPhase({
         ...phase,
         picked: option,
@@ -135,7 +143,6 @@ export function QuickRecall() {
       });
       // Right inside the target counts as a review for a word due today; a miss does nothing.
       if (out.answer.on_time) {
-        const id = phase.question.prompt.id;
         void countRecallAsReview(id, Date.now()).then((counted) => {
           if (counted)
             setPhase((p) => (p.type === 'question' ? { ...p, reviewed: p.reviewed + 1 } : p));
@@ -169,7 +176,7 @@ export function QuickRecall() {
       type: 'question',
       level: phase.level,
       timer: phase.timer,
-      question: ask(pool, recent),
+      question: ask(pool, recent, phase.round + 1),
       round: phase.round + 1,
       target: phase.target,
       answers: phase.answers,
@@ -233,6 +240,7 @@ function LevelList({ scores, onPick }: { scores: DrillScore[]; onPick: (level: n
         gets shorter. About 2 minutes per session. A word due for review today that you get right in
         time counts as reviewed; a miss here doesn’t count against it.
       </p>
+      <RepeatsDue drill="quick_recall" />
       <ol className="drill-levels">
         {RECALL_LEVELS.map((l) => {
           const best = personalBest(scores, 'quick_recall', l.level);

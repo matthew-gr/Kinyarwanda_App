@@ -282,6 +282,14 @@ body {
 }
 
 /* Home: Review due counts */
+.due-details > summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding: var(--space-6) 0;
+}
+.due-details[open] > summary {
+  margin-bottom: var(--space-6);
+}
 .due-summary {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

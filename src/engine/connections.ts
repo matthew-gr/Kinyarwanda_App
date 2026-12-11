@@ -51,15 +51,21 @@ export function pickBoard(
   links: readonly Link[],
   rng: Rng,
   size = BOARD_SIZE,
+  prefer: ReadonlySet<string> = new Set(),
 ): Board | null {
   const texts = new Set<string>();
   const items = new Set<string>();
   const tags = new Set<string>();
   const picked: Link[] = [];
-  for (const l of shuffle(
+  // Links to repeat first (learner feedback of 10 December), the rest after.
+  const mixed = shuffle(
     links.filter((x) => x.kind === kind),
     rng,
-  )) {
+  );
+  for (const l of [
+    ...mixed.filter((x) => prefer.has(x.id)),
+    ...mixed.filter((x) => !prefer.has(x.id)),
+  ]) {
     if (picked.length >= size) break;
     const lower = [l.a.toLowerCase(), l.b.toLowerCase()];
     if (lower.some((t) => texts.has(t)) || l.items.some((i) => items.has(i))) continue;
@@ -79,12 +85,29 @@ export function openKinds(links: readonly Link[], rng: Rng): LinkKind[] {
 }
 
 /** A session: SESSION_BOARDS boards, the kinds taking turns in a shuffled order. */
-export function buildSession(links: readonly Link[], rng: Rng, boards = SESSION_BOARDS): Board[] {
-  const kinds = shuffle(openKinds(links, rng), rng);
+export function buildSession(
+  links: readonly Link[],
+  rng: Rng,
+  boards = SESSION_BOARDS,
+  prefer: ReadonlySet<string> = new Set(),
+): Board[] {
+  const open = shuffle(openKinds(links, rng), rng);
+  // The kinds with links to repeat come first.
+  const due = new Set(links.filter((l) => prefer.has(l.id)).map((l) => l.kind));
+  const kinds = [...open.filter((k) => due.has(k)), ...open.filter((k) => !due.has(k))];
   const out: Board[] = [];
   for (let i = 0; kinds.length > 0 && out.length < boards; i++) {
-    const board = pickBoard(kinds[i % kinds.length]!, links, rng);
+    const board = pickBoard(kinds[i % kinds.length]!, links, rng, BOARD_SIZE, prefer);
     if (board) out.push(board);
   }
   return out;
+}
+
+/** Boards to end a session with: one for each kind with a missed link, those links first. */
+export function repeatBoards(links: readonly Link[], missed: readonly Link[], rng: Rng): Board[] {
+  const prefer = new Set(missed.map((l) => l.id));
+  const kinds = [...new Set(missed.map((l) => l.kind))];
+  return kinds
+    .map((k) => pickBoard(k, links, rng, BOARD_SIZE, prefer))
+    .filter((b): b is Board => b !== null);
 }

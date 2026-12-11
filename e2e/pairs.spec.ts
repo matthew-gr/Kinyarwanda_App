@@ -55,7 +55,8 @@ test('Sound Pairs asks which of two near-identical words is meant', async ({ pag
 
   const options = page.getByRole('group', { name: 'Words' }).getByRole('button');
   for (let i = 1; ; i++) {
-    await expect(page.getByText(new RegExp(`^${i} of \\d+$`))).toBeVisible();
+    // A miss comes again after the tenth (learner feedback of 10 December).
+    await expect(page.getByText(new RegExp(`^(Again · )?${i} of \\d+$`))).toBeVisible();
     await expect(options).toHaveCount(2);
     await options.first().click();
     await expect(page.getByRole('status')).toHaveText(/^(Right\.|It was \S+\.)$/);
@@ -64,8 +65,25 @@ test('Sound Pairs asks which of two near-identical words is meant', async ({ pag
     const next = page.getByRole('button', { name: /^(Next|See how it went)$/ });
     const last = (await next.textContent()) === 'See how it went';
     await next.click();
-    if (last) break;
+    if (last) {
+      const done = page.getByRole('heading', { name: 'Done' });
+      await expect(done.or(page.getByText(new RegExp(`^Again · ${i + 1} of \\d+$`)))).toBeVisible();
+      if (await done.isVisible()) break;
+    }
   }
   await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
   await expect(page.getByText(/^\d+ of \d+ right\.$/)).toBeVisible();
+  // What was missed and not yet put right is due again next time; the start screen says so.
+  const left = await page.evaluate(() => {
+    const book = (JSON.parse(localStorage.getItem('kinyarwanda.repeats') ?? '{}').sound_pairs ??
+      {}) as Record<string, { due: number }>;
+    return Object.values(book).filter((e) => e.due <= Date.now()).length;
+  });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(page.getByRole('note')).toHaveCount(left > 0 ? 1 : 0);
+  if (left > 0)
+    await expect(page.getByRole('note')).toHaveText(
+      `${left} to repeat: what you missed before comes first, and a miss comes again until it’s right.`,
+    );
 });

@@ -14,7 +14,8 @@ import {
   type ElisionQuestion,
 } from '../engine/elision';
 import { createAppRng } from '../engine/random';
-import { DrillStart } from './DrillParts';
+import { DrillStart, RepeatsDue } from './DrillParts';
+import { answerRun, startRun, type RepeatRun } from './repeatSession';
 
 interface Answer {
   question: ElisionQuestion;
@@ -24,7 +25,7 @@ interface Answer {
 
 type Phase =
   | { type: 'start' }
-  | { type: 'question'; questions: ElisionQuestion[]; answers: Answer[] }
+  | { type: 'question'; run: RepeatRun<ElisionQuestion, Answer> }
   | { type: 'done'; answers: Answer[] };
 
 export function Elision() {
@@ -45,8 +46,7 @@ export function Elision() {
     if (nouns)
       setPhase({
         type: 'question',
-        questions: buildElisionSession(nouns, OWNERS, PEOPLE, rng),
-        answers: [],
+        run: startRun('elision', buildElisionSession(nouns, OWNERS, PEOPLE, rng)),
       });
   };
 
@@ -70,6 +70,7 @@ export function Elision() {
         </section>
       ) : phase.type === 'start' ? (
         <DrillStart title="Of and and, before a vowel" onStart={start}>
+          <RepeatsDue drill="elision" />
           <p className="body">
             “Of” is a short word that agrees with the thing owned: ya for inzu, cya for igitabo.
             Before a word starting with a vowel it drops its a: inzu y’umwana, the child’s house,
@@ -78,17 +79,14 @@ export function Elision() {
         </DrillStart>
       ) : phase.type === 'question' ? (
         <Question
-          key={phase.answers.length}
-          number={phase.answers.length + 1}
-          total={phase.questions.length}
-          question={phase.questions[phase.answers.length]!}
+          key={phase.run.answers.length}
+          number={phase.run.answers.length + 1}
+          total={phase.run.questions.length}
+          again={phase.run.answers.length >= phase.run.firstPass}
+          question={phase.run.questions[phase.run.answers.length]!}
           onDone={(a) => {
-            const answers = [...phase.answers, a];
-            setPhase(
-              answers.length === phase.questions.length
-                ? { type: 'done', answers }
-                : { ...phase, answers },
-            );
+            const r = answerRun('elision', phase.run, a);
+            setPhase('done' in r ? { type: 'done', answers: r.done } : { ...phase, run: r.run });
           }}
         />
       ) : (
@@ -129,10 +127,13 @@ export function Elision() {
 function Question({
   number,
   total,
+  again = false,
   question: q,
   onDone,
 }: {
   number: number;
+  /** Asked again after a miss (learner feedback of 10 December). */
+  again?: boolean;
   total: number;
   question: ElisionQuestion;
   onDone: (a: Answer) => void;
@@ -141,7 +142,7 @@ function Question({
   return (
     <>
       <SessionHeader
-        level={`${number} of ${total}`}
+        level={again ? `Again · ${number} of ${total}` : `${number} of ${total}`}
         meta={q.kind === 'of' ? 'Of' : 'And'}
         progress={(number - 1) / total}
         progressLabel="Questions"

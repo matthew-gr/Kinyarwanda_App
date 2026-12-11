@@ -16,7 +16,8 @@ import {
   type WordFamily,
 } from '../engine/families';
 import { createAppRng } from '../engine/random';
-import { DrillStart } from './DrillParts';
+import { DrillStart, RepeatsDue } from './DrillParts';
+import { answerRun, startRun, type RepeatRun } from './repeatSession';
 
 interface Answer {
   question: FamilyQuestion;
@@ -26,7 +27,7 @@ interface Answer {
 
 type Phase =
   | { type: 'start' }
-  | { type: 'question'; questions: FamilyQuestion[]; answers: Answer[] }
+  | { type: 'question'; run: RepeatRun<FamilyQuestion, Answer> }
   | { type: 'done'; answers: Answer[] };
 
 export function WordFamilies() {
@@ -48,8 +49,7 @@ export function WordFamilies() {
     if (data)
       setPhase({
         type: 'question',
-        questions: buildFamilySession(data.families, data.words, rng),
-        answers: [],
+        run: startRun('word_families', buildFamilySession(data.families, data.words, rng)),
       });
   };
 
@@ -74,6 +74,7 @@ export function WordFamilies() {
         </section>
       ) : phase.type === 'start' ? (
         <DrillStart title="Find the family" onStart={start}>
+          <RepeatsDue drill="word_families" />
           <p className="body">
             Many words grow from one stem: gukina (to play), umukino (game), umukinnyi (player).
             Pick the word from the same family as one you know. The others only look alike.
@@ -82,17 +83,14 @@ export function WordFamilies() {
         </DrillStart>
       ) : phase.type === 'question' ? (
         <Question
-          key={phase.answers.length}
-          number={phase.answers.length + 1}
-          total={phase.questions.length}
-          question={phase.questions[phase.answers.length]!}
+          key={phase.run.answers.length}
+          number={phase.run.answers.length + 1}
+          total={phase.run.questions.length}
+          again={phase.run.answers.length >= phase.run.firstPass}
+          question={phase.run.questions[phase.run.answers.length]!}
           onDone={(a) => {
-            const answers = [...phase.answers, a];
-            setPhase(
-              answers.length === phase.questions.length
-                ? { type: 'done', answers }
-                : { ...phase, answers },
-            );
+            const r = answerRun('word_families', phase.run, a);
+            setPhase('done' in r ? { type: 'done', answers: r.done } : { ...phase, run: r.run });
           }}
         />
       ) : (
@@ -105,10 +103,13 @@ export function WordFamilies() {
 function Question({
   number,
   total,
+  again = false,
   question: q,
   onDone,
 }: {
   number: number;
+  /** Asked again after a miss (learner feedback of 10 December). */
+  again?: boolean;
   total: number;
   question: FamilyQuestion;
   onDone: (a: Answer) => void;
@@ -117,7 +118,7 @@ function Question({
   return (
     <>
       <SessionHeader
-        level={`${number} of ${total}`}
+        level={again ? `Again · ${number} of ${total}` : `${number} of ${total}`}
         meta="Families"
         progress={(number - 1) / total}
         progressLabel="Questions"

@@ -24,6 +24,8 @@ export interface Role {
   children: { rw: string; en: string };
   job: { rw: string; en: string };
   item: { rw: string; en: string };
+  /** Fruit or vegetables to buy at the market (level 8). */
+  produce: { rw: string; en: string };
 }
 
 /** A turn as written, with {name}-style slots filled from the role. */
@@ -74,6 +76,15 @@ const ITEMS = [
   { rw: 'amata', en: 'milk' },
 ];
 
+const PRODUCE = [
+  { rw: 'inyanya', en: 'tomatoes' },
+  { rw: 'ibirayi', en: 'potatoes' },
+  { rw: 'imineke', en: 'bananas' },
+  { rw: 'amacunga', en: 'oranges' },
+  { rw: 'karoti', en: 'carrots' },
+  { rw: 'ibitoki', en: 'cooking bananas' },
+];
+
 export function dealRole(rng: Rng): Role {
   const [name, otherName] = shuffle(NAMES, rng) as [string, string];
   const [place, otherPlace] = shuffle(PLACES, rng) as [string, string];
@@ -85,6 +96,7 @@ export function dealRole(rng: Rng): Role {
     children: pickOne(CHILDREN, rng),
     job: pickOne(JOBS, rng),
     item: pickOne(ITEMS, rng),
+    produce: pickOne(PRODUCE, rng),
   };
 }
 
@@ -110,6 +122,7 @@ export function roleText(r: Role, level?: Level): string {
   else if (job) out.push(`You are ${r.job.en}.`);
   else if (children) out.push(`You have ${r.children.en}.`);
   if (uses('item')) out.push(`You want to buy ${r.item.en}.`);
+  if (uses('produce')) out.push(`You want a kilo of ${r.produce.en}.`);
   return out.join(' ');
 }
 
@@ -272,34 +285,170 @@ const VISITING: TurnSpec[] = [
   },
 ];
 
-const HEALTH: TurnSpec[] = [
+// Three conversations from learner feedback of 10 December, in place of "Feeling unwell".
+
+/** Getting to know someone: the learner asks the questions. */
+const GETTING_TO_KNOW: TurnSpec[] = [
   {
-    them: 'Amakuru yawe?',
-    themEn: 'How are you?',
-    replies: ['Ndarwaye.', 'Si meza, ndarwaye.'],
-    replyEn: 'I’m sick.',
-    wrong: ['Ni meza.', 'Ndishimye.'],
+    them: 'Muraho!',
+    themEn: 'Hello!',
+    replies: ['Muraho! Witwa nde?', 'Witwa nde?'],
+    replyEn: 'Hello! What is your name?',
+    wrong: ['Nitwa {name}.', 'Murabeho!'],
   },
   {
-    them: 'Urwaye iki?',
-    themEn: 'What’s wrong with you?',
-    replies: ['Ndarwaye umutwe.'],
-    replyEn: 'I have a headache.',
-    wrong: ['Ndashaka icyayi.', 'Ndi umwarimu.'],
+    them: 'Nitwa {otherName}. Nawe se?',
+    themEn: 'My name is {otherName}. And you?',
+    replies: ['Nitwa {name}.'],
+    replyEn: 'My name is {name}.',
+    wrong: ['Nitwa {otherName}.', 'Witwa nde?'],
   },
   {
-    them: 'Ihangane. Ushaka umuganga?',
-    themEn: 'I’m sorry. Do you want a doctor?',
-    replies: ['Yego, ndashaka umuganga.', 'Ndashaka umuganga.', 'Yego.'],
-    replyEn: 'Yes, I need a doctor.',
-    wrong: ['Oya, ndahaze.', 'Ndashaka kwishyura.'],
+    them: 'Nishimiye kukumenya.',
+    themEn: 'Nice to meet you.',
+    replies: ['Nanjye. Utuye he?', 'Utuye he?', 'Nanjye nishimiye kukumenya. Utuye he?'],
+    replyEn: 'Me too. Where do you live?',
+    wrong: ['Ntuye i {place}.', 'Witwa nde?'],
   },
   {
-    them: 'Komera!',
-    themEn: 'Get well! (Be strong!)',
-    replies: ['Murakoze.', 'Murakoze cyane.'],
-    replyEn: 'Thank you.',
-    wrong: ['Murabeho.', 'Mbabarira.'],
+    them: 'Ntuye i {otherPlace}.',
+    themEn: 'I live in {otherPlace}.',
+    replies: ['Ukora iki?', 'Ukora akazi ki?'],
+    replyEn: 'What do you do (for work)?',
+    wrong: ['Ndi {job}.', 'Utuye he?'],
+  },
+  {
+    them: 'Ndi umuhinzi.',
+    themEn: 'I am a farmer.',
+    replies: ['Urubatse?', 'Urashatse?', 'Warashatse?'],
+    replyEn: 'Are you married?',
+    wrong: ['Ukora iki?', 'Mfite {children}.'],
+  },
+  {
+    them: 'Yego, ndubatse.',
+    themEn: 'Yes, I am married.',
+    replies: ['Ufite abana bangahe?', 'Ufite abana?'],
+    replyEn: 'How many children do you have?',
+    wrong: ['Mfite {children}.', 'Urubatse?'],
+  },
+  {
+    them: 'Mfite abana batatu.',
+    themEn: 'I have three children.',
+    replies: ['Ni byiza.', 'Ni byiza cyane.'],
+    replyEn: 'That’s good.',
+    wrong: ['Birahenze.', 'Ndahaze.'],
+  },
+];
+
+/** Buying fruit and vegetables by the kilo, with a bit of bargaining. */
+const PRODUCE_MARKET: TurnSpec[] = [
+  {
+    them: 'Mwiriwe! Murashaka iki?',
+    themEn: 'Good afternoon! What would you like?',
+    replies: ['Mwiriwe! Ndashaka {produce}.', 'Ndashaka {produce}.'],
+    replyEn: 'Good afternoon! I want {produceEn}.',
+    wrong: ['Ndashaka {item}.', 'Ndahaze.'],
+  },
+  {
+    them: 'Murashaka ibiro bingahe?',
+    themEn: 'How many kilos do you want?',
+    replies: ['Ndashaka ikiro kimwe.', 'Ikiro kimwe.'],
+    replyEn: 'One kilo.',
+    wrong: ['Ni kure.', 'Ndashaka kwishyura.'],
+  },
+  {
+    them: 'Ikiro ni amafaranga magana atanu.',
+    themEn: 'A kilo is five hundred francs.',
+    replies: ['Birahenze. Gabanyaho gato.', 'Birahenze.', 'Gabanyaho gato.'],
+    replyEn: 'That’s expensive. Bring the price down a little.',
+    wrong: ['Ni hafi.', 'Mfite inyota.'],
+  },
+  {
+    them: 'Ni byiza, magana ane.',
+    themEn: 'All right, four hundred.',
+    replies: ['Mufite ibitunguru?'],
+    replyEn: 'Do you have onions?',
+    wrong: ['Ndarwaye.', 'Witwa nde?'],
+  },
+  {
+    them: 'Yego, turabifite.',
+    themEn: 'Yes, we have them.',
+    replies: ['Mpa bibiri.', 'Ndashaka bibiri.'],
+    replyEn: 'Give me two.',
+    wrong: ['Mpa babiri.', 'Ndahaze.'],
+  },
+  {
+    them: 'Byose ni amafaranga magana atanu.',
+    themEn: 'All of it is five hundred francs.',
+    replies: ['Ngaya amafaranga.', 'Murakoze, ngaya amafaranga.'],
+    replyEn: 'Here’s the money.',
+    wrong: ['Birahenze.', 'Ni kure.'],
+  },
+  {
+    them: 'Murakoze! Muzagaruke.',
+    themEn: 'Thank you! Come again.',
+    replies: ['Murakoze namwe!', 'Murakoze!', 'Murabeho!'],
+    replyEn: 'Thank you too!',
+    wrong: ['Mwaramutse!', 'Sinumva.'],
+  },
+];
+
+/**
+ * Having documents printed: black and white at 100 francs a page, colour at 200, some on one
+ * side and some on both.
+ */
+const PRINTING: TurnSpec[] = [
+  {
+    them: 'Muraho! Nabafasha iki?',
+    themEn: 'Hello! How can I help you?',
+    replies: ['Ndashaka gucapisha impapuro.', 'Muraho! Ndashaka gucapisha impapuro.'],
+    replyEn: 'I’d like to have some pages printed.',
+    wrong: ['Ndashaka {item}.', 'Ndarwaye.'],
+  },
+  {
+    them: 'Ni impapuro zingahe?',
+    themEn: 'How many pages?',
+    replies: ['Impapuro icumi.', 'Icumi.'],
+    replyEn: 'Ten pages.',
+    wrong: ['Ikiro kimwe.', 'Ni kure.'],
+  },
+  {
+    them: 'Umukara n’umweru cyangwa amabara?',
+    themEn: 'Black and white or colour?',
+    replies: ['Eshanu z’umukara n’umweru, eshanu z’amabara.'],
+    replyEn: 'Five in black and white, five in colour.',
+    wrong: ['Ni byiza.', 'Ni amabara.'],
+  },
+  {
+    them: 'Ku ruhande rumwe cyangwa ku mpande zombi?',
+    themEn: 'On one side or on both sides?',
+    replies: [
+      'Iz’amabara ku ruhande rumwe, izindi ku mpande zombi.',
+      'Iz’amabara ku ruhande rumwe.',
+    ],
+    replyEn: 'The colour ones on one side, the others on both sides.',
+    wrong: ['Ku mpande zombi.', 'Impapuro icumi.'],
+  },
+  {
+    them: 'Umukara n’umweru ni ijana ku rupapuro, amabara ni magana abiri.',
+    themEn: 'Black and white is a hundred a page, colour is two hundred.',
+    replies: ['Byose ni angahe?', 'Byose ni amafaranga angahe?'],
+    replyEn: 'How much is it all?',
+    wrong: ['Ni kure.', 'Ndahaze.'],
+  },
+  {
+    them: 'Ni igihumbi na magana atanu.',
+    themEn: 'It’s one thousand five hundred.',
+    replies: ['Ngaya amafaranga.', 'Ni byiza. Ngaya amafaranga.'],
+    replyEn: 'Here’s the money.',
+    wrong: ['Birahenze.', 'Mfite inzara.'],
+  },
+  {
+    them: 'Murakoze cyane!',
+    themEn: 'Thank you very much!',
+    replies: ['Murakoze namwe!', 'Murakoze!'],
+    replyEn: 'Thank you too!',
+    wrong: ['Mbabarira!', 'Sinumva.'],
   },
 ];
 
@@ -368,13 +517,27 @@ export const LEVELS: readonly Level[] = [
   },
   {
     number: 7,
-    title: 'Feeling unwell',
-    goal: 'Say you are sick, what hurts, and ask for a doctor.',
+    title: 'Getting to know someone',
+    goal: 'Ask their name, where they live, their work, whether they are married and how many children they have.',
     mode: 'type',
-    turns: HEALTH,
+    turns: GETTING_TO_KNOW,
   },
   {
     number: 8,
+    title: 'Fruit and vegetables',
+    goal: 'Ask for a kilo, bargain, ask for something more and pay.',
+    mode: 'type',
+    turns: PRODUCE_MARKET,
+  },
+  {
+    number: 9,
+    title: 'Printing documents',
+    goal: 'Have pages printed: how many, black and white or colour, one side or both, and the price.',
+    mode: 'type',
+    turns: PRINTING,
+  },
+  {
+    number: 10,
     title: 'A whole conversation',
     goal: 'Everything so far: greet, introduce yourself, talk about family and work, say goodbye.',
     mode: 'type',
@@ -706,7 +869,9 @@ export function fill(text: string, r: Role): string {
     .replaceAll('{jobEn}', r.job.en)
     .replaceAll('{job}', r.job.rw)
     .replaceAll('{itemEn}', r.item.en)
-    .replaceAll('{item}', r.item.rw);
+    .replaceAll('{item}', r.item.rw)
+    .replaceAll('{produceEn}', r.produce.en)
+    .replaceAll('{produce}', r.produce.rw);
 }
 
 /** A level's turns with the role filled in. */

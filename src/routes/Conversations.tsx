@@ -41,8 +41,26 @@ interface Said {
 type Phase =
   | { type: 'levels' }
   | { type: 'role'; track: Track; level: Level; role: Role }
-  | { type: 'talk'; track: Track; level: Level; role: Role; turns: Turn[]; said: Said[] }
-  | { type: 'done'; track: Track; level: Level; said: Said[]; passed: boolean };
+  | {
+      type: 'talk';
+      track: Track;
+      level: Level;
+      role: Role;
+      turns: Turn[];
+      said: Said[];
+      startedAt: number;
+    }
+  | {
+      type: 'done';
+      track: Track;
+      level: Level;
+      said: Said[];
+      passed: boolean;
+      /** Seconds taken, when every reply was right first time. */
+      seconds?: number;
+      record: boolean;
+      fastest?: number;
+    };
 
 const MODE_TEXT = {
   choose: 'Pick the reply',
@@ -93,6 +111,7 @@ export function Conversations() {
                 {track.levels.map((l) => {
                   const open = isOpen(track, l.number, progress);
                   const best = progress.best[levelKey(track.id, l.number)];
+                  const fastest = progress.fastest[levelKey(track.id, l.number)];
                   return (
                     <li key={l.number}>
                       <button
@@ -111,7 +130,7 @@ export function Conversations() {
                                 best !== undefined
                                   ? ` · best ${Math.round(best * 100)}%${best >= PASS_SHARE ? ' ✓' : ''}`
                                   : ''
-                              }`}
+                              }${fastest !== undefined ? ` · record ${fastest} s` : ''}`}
                         </span>
                       </button>
                     </li>
@@ -142,6 +161,7 @@ export function Conversations() {
                 role: phase.role,
                 turns: levelTurns(phase.level, phase.role),
                 said: [],
+                startedAt: Date.now(),
               })
             }
           >
@@ -160,13 +180,24 @@ export function Conversations() {
               return;
             }
             const share = said.filter((x) => x.right).length / said.length;
-            setProgress(saveLevelResult(levelKey(phase.track.id, phase.level.number), share));
+            const key = levelKey(phase.track.id, phase.level.number);
+            // Every reply right: the time counts toward a record (learner feedback of 10
+            // December).
+            const seconds =
+              share === 1
+                ? Math.max(1, Math.round((Date.now() - phase.startedAt) / 1000))
+                : undefined;
+            const saved = saveLevelResult(key, share, seconds);
+            setProgress(saved.progress);
             setPhase({
               type: 'done',
               track: phase.track,
               level: phase.level,
               said,
               passed: share >= PASS_SHARE,
+              seconds,
+              record: saved.record,
+              fastest: saved.progress.fastest[key],
             });
           }}
         />
@@ -182,6 +213,20 @@ export function Conversations() {
                 : ' That was the last level.'
               : ` ${Math.round(PASS_SHARE * 100)}% passes the level.`}
           </p>
+          {phase.seconds !== undefined ? (
+            <p className="body">
+              All right in {phase.seconds} seconds.
+              {phase.record
+                ? ' A new record!'
+                : phase.fastest !== undefined
+                  ? ` Your record: ${phase.fastest} seconds.`
+                  : ''}
+            </p>
+          ) : phase.fastest !== undefined ? (
+            <p className="body-small">
+              Your record, with every reply right: {phase.fastest} seconds.
+            </p>
+          ) : null}
           {phase.said.some((s) => !s.right) ? (
             <>
               <p className="body">Replies to practise:</p>

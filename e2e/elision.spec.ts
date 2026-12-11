@@ -56,7 +56,8 @@ test('Elision asks how of and and are written before a vowel', async ({ page }) 
 
   const options = page.getByRole('group', { name: 'Choices' }).getByRole('button');
   for (let i = 1; ; i++) {
-    await expect(page.getByText(new RegExp(`^${i} of \\d+$`))).toBeVisible();
+    // A miss comes again after the tenth (learner feedback of 10 December).
+    await expect(page.getByText(new RegExp(`^(Again · )?${i} of \\d+$`))).toBeVisible();
     expect(await options.count()).toBeGreaterThanOrEqual(3);
     await options.first().click();
     await expect(page.getByRole('status')).toHaveText(/^(Right\.|It’s .+\.)$/);
@@ -67,7 +68,11 @@ test('Elision asks how of and and are written before a vowel', async ({ page }) 
     const next = page.getByRole('button', { name: /^(Next|See how it went)$/ });
     const last = (await next.textContent()) === 'See how it went';
     await next.click();
-    if (last) break;
+    if (last) {
+      const done = page.getByRole('heading', { name: 'Done' });
+      await expect(done.or(page.getByText(new RegExp(`^Again · ${i + 1} of \\d+$`)))).toBeVisible();
+      if (await done.isVisible()) break;
+    }
   }
   await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
   await expect(page.getByText(/^\d+ of \d+ right\.$/)).toBeVisible();

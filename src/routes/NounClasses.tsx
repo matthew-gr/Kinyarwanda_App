@@ -18,7 +18,8 @@ import {
   type ClassQuestion,
 } from '../engine/nounClasses';
 import { createAppRng } from '../engine/random';
-import { DrillStart } from './DrillParts';
+import { DrillStart, RepeatsDue } from './DrillParts';
+import { answerRun, startRun, type RepeatRun } from './repeatSession';
 import { WordParts } from './WordParts';
 
 interface Answer {
@@ -29,7 +30,7 @@ interface Answer {
 
 type Phase =
   | { type: 'start' }
-  | { type: 'question'; questions: ClassQuestion[]; answers: Answer[] }
+  | { type: 'question'; run: RepeatRun<ClassQuestion, Answer> }
   | { type: 'done'; answers: Answer[] };
 
 export function NounClasses() {
@@ -48,7 +49,7 @@ export function NounClasses() {
 
   const start = () => {
     if (nouns)
-      setPhase({ type: 'question', questions: buildClassSession(nouns, rng), answers: [] });
+      setPhase({ type: 'question', run: startRun('noun_classes', buildClassSession(nouns, rng)) });
   };
 
   return (
@@ -72,6 +73,7 @@ export function NounClasses() {
         </section>
       ) : phase.type === 'start' ? (
         <DrillStart title="Classes and plurals" onStart={start}>
+          <RepeatsDue drill="noun_classes" />
           <p className="body">
             Every noun is in a class, and the words with it agree: igitabo cyanjye (my book),
             ibitabo bitatu (three books). Say “my” and count with your nouns, build a word from its
@@ -81,17 +83,14 @@ export function NounClasses() {
         </DrillStart>
       ) : phase.type === 'question' ? (
         <Question
-          key={phase.answers.length}
-          number={phase.answers.length + 1}
-          total={phase.questions.length}
-          question={phase.questions[phase.answers.length]!}
+          key={phase.run.answers.length}
+          number={phase.run.answers.length + 1}
+          total={phase.run.questions.length}
+          again={phase.run.answers.length >= phase.run.firstPass}
+          question={phase.run.questions[phase.run.answers.length]!}
           onDone={(a) => {
-            const answers = [...phase.answers, a];
-            setPhase(
-              answers.length === phase.questions.length
-                ? { type: 'done', answers }
-                : { ...phase, answers },
-            );
+            const r = answerRun('noun_classes', phase.run, a);
+            setPhase('done' in r ? { type: 'done', answers: r.done } : { ...phase, run: r.run });
           }}
         />
       ) : (
@@ -106,10 +105,13 @@ const classLabel = (cls: string) => `Class ${cls} · ${prefixLabel(cls)}`;
 function Question({
   number,
   total,
+  again = false,
   question: q,
   onDone,
 }: {
   number: number;
+  /** Asked again after a miss (learner feedback of 10 December). */
+  again?: boolean;
   total: number;
   question: ClassQuestion;
   onDone: (a: Answer) => void;
@@ -139,7 +141,7 @@ function Question({
   return (
     <>
       <SessionHeader
-        level={`${number} of ${total}`}
+        level={again ? `Again · ${number} of ${total}` : `${number} of ${total}`}
         meta={
           q.kind === 'class'
             ? 'Class'

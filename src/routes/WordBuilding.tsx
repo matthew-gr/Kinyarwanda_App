@@ -18,11 +18,17 @@ import {
   type SplitQuestion,
 } from '../engine/building';
 import { createAppRng } from '../engine/random';
-import { DrillStart } from './DrillParts';
+import { DrillStart, RepeatsDue } from './DrillParts';
+import { answerRun, startRun, type RepeatRun } from './repeatSession';
+
+interface BuildAnswer {
+  question: BuildQuestion;
+  right: boolean;
+}
 
 type Phase =
   | { type: 'start' }
-  | { type: 'question'; questions: BuildQuestion[]; at: number; right: number }
+  | { type: 'question'; run: RepeatRun<BuildQuestion, BuildAnswer> }
   | { type: 'done'; total: number; right: number };
 
 export function WordBuilding() {
@@ -43,9 +49,7 @@ export function WordBuilding() {
     if (data)
       setPhase({
         type: 'question',
-        questions: buildSession(data.splits, data.joins, rng),
-        at: 0,
-        right: 0,
+        run: startRun('word_building', buildSession(data.splits, data.joins, rng)),
       });
   };
 
@@ -54,6 +58,7 @@ export function WordBuilding() {
       <AppBar title="Word Building" onBack={() => navigate('/')} backLabel="Back to Home" />
       {data === null ? null : phase.type === 'start' ? (
         <DrillStart title="Take words apart, put them together" onStart={start}>
+          <RepeatsDue drill="word_building" />
           <p className="body">
             Split a word into its pieces, a prefix, a stem and an ending, or say it’s one piece;
             each piece then says what it means. Or join pieces into a word: n + ra + kin + a is
@@ -62,16 +67,22 @@ export function WordBuilding() {
         </DrillStart>
       ) : phase.type === 'question' ? (
         <QuestionView
-          key={phase.at}
-          q={phase.questions[phase.at]!}
-          at={phase.at}
-          total={phase.questions.length}
+          key={phase.run.answers.length}
+          q={phase.run.questions[phase.run.answers.length]!}
+          at={phase.run.answers.length}
+          total={phase.run.questions.length}
+          again={phase.run.answers.length >= phase.run.firstPass}
           onNext={(right) => {
-            const r = phase.right + (right ? 1 : 0);
+            const q = phase.run.questions[phase.run.answers.length]!;
+            const r = answerRun('word_building', phase.run, { question: q, right });
             setPhase(
-              phase.at + 1 < phase.questions.length
-                ? { ...phase, at: phase.at + 1, right: r }
-                : { type: 'done', total: phase.questions.length, right: r },
+              'done' in r
+                ? {
+                    type: 'done',
+                    total: r.done.length,
+                    right: r.done.filter((a) => a.right).length,
+                  }
+                : { ...phase, run: r.run },
             );
           }}
         />
@@ -101,18 +112,21 @@ function QuestionView({
   q,
   at,
   total,
+  again = false,
   onNext,
 }: {
   q: BuildQuestion;
   at: number;
   total: number;
+  /** Asked again after a miss (learner feedback of 10 December). */
+  again?: boolean;
   onNext: (right: boolean) => void;
 }) {
   const [result, setResult] = useState<boolean | null>(null);
   return (
     <>
       <SessionHeader
-        level={`Question ${at + 1} of ${total}`}
+        level={`${again ? 'Again · ' : ''}Question ${at + 1} of ${total}`}
         meta={q.kind === 'split' ? 'Split' : 'Join'}
         progress={at / total}
       />

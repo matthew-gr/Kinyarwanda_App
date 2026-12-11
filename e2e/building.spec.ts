@@ -46,8 +46,12 @@ test('Word Building: split a word into its pieces, join pieces into a word (deci
   await page.goto('/drills/building');
   await page.getByRole('button', { name: 'Start' }).click();
 
-  for (let i = 0; i < 10; i++) {
-    await expect(page.getByText(`Question ${i + 1} of 10`)).toBeVisible();
+  // Misses come again after the tenth (learner feedback of 10 December), so on until done.
+  const done = page.getByRole('heading', { name: 'Word Building done' });
+  for (let i = 0; ; i++) {
+    await expect(
+      page.getByText(new RegExp(`^(Again · )?Question ${i + 1} of \\d+$`)),
+    ).toBeVisible();
     const split = page.getByRole('region', { name: 'Split the word' });
     if (await split.isVisible()) {
       // Wrong on purpose: one piece. Then the answer shows, with each piece's meaning.
@@ -72,9 +76,17 @@ test('Word Building: split a word into its pieces, join pieces into a word (deci
       await field.press('Enter');
       await expect(page.locator('.build-explain')).toBeVisible();
     }
-    await page.getByRole('button', { name: i < 9 ? 'Next' : 'Finish' }).click();
+    const next = page.getByRole('button', { name: /^(Next|Finish)$/ });
+    const last = (await next.innerText()) === 'Finish';
+    await next.click();
+    if (last) {
+      await expect(
+        done.or(page.getByText(new RegExp(`^Again · Question ${i + 2} of \\d+$`))),
+      ).toBeVisible();
+      if (await done.isVisible()) break;
+    }
   }
-  await expect(page.getByRole('heading', { name: 'Word Building done' })).toBeVisible();
+  await expect(done).toBeVisible();
 });
 
 test('Word Building: a split by tapping where the pieces meet', async ({ page }) => {

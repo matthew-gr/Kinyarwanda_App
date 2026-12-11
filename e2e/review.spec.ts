@@ -50,6 +50,9 @@ test('Review: a learned word is due 5 minutes later, moves up, and a miss is rec
   await learnUntilGraduation(page);
   await page.getByRole('button', { name: 'Back to Home' }).click();
   await expect(reviewRow(page)).toContainText(/All caught up · next in [45] minutes/);
+  // The due table is folded under Details (decision 290).
+  await expect(page.getByRole('definition')).toHaveCount(0);
+  await page.getByText('Details', { exact: true }).click();
   await expect(page.getByRole('definition').last()).toHaveText('1');
 
   // Five minutes on, the word is due. Home recounts on its own.

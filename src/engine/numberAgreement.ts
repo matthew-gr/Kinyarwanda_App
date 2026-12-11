@@ -2,7 +2,7 @@
 // the noun's prefix, from its course class, and the number's agreeing prefix, ba- in babiri.
 // Pure functions: no React, no storage.
 
-import { wordShape, type ClassColour, type WordPart } from './morphology';
+import { classColour, wordShape, type ClassColour, type WordPart } from './morphology';
 
 /** The number stems that agree with their noun: 1 to 5, as they are said after each class. */
 const NUMBER_STEMS = ['shanu', 'tanu', 'shatu', 'tatu', 'byiri', 'biri', 'nye', 'mwe', 'ne'];
@@ -24,22 +24,28 @@ export interface PhraseWord {
 
 /**
  * A noun phrase's words with their class prefixes as parts: the noun split by its class, the
- * number by its agreement, in the noun's class colour. Null when the noun can't be split.
+ * number by its agreement, in the noun's class colour. A noun with no prefix to show (karoti,
+ * avoka) stays whole; its number is still split. Null without a class.
  */
 export function phraseParts(
   text: string,
   noun: { shown: string; base: string; nounClass: string | null },
 ): PhraseWord[] | null {
+  if (!noun.nounClass) return null;
+  const number = noun.shown === noun.base ? 'singular' : 'plural';
   const shape = wordShape({
     text: noun.shown,
     base: noun.base,
     wordType: 'noun',
     nounClass: noun.nounClass,
-    number: noun.shown === noun.base ? 'singular' : 'plural',
+    number,
   });
-  if (!shape) return null;
+  const colour = shape?.colour ?? classColour(noun.nounClass, number);
   return text.split(' ').map((w) => {
-    if (w === noun.shown) return { parts: shape.parts, colour: shape.colour };
+    if (w === noun.shown)
+      return shape
+        ? { parts: shape.parts, colour }
+        : { parts: [{ text: w, role: 'other' }], colour: null };
     const split = agreementSplit(w);
     return split
       ? {
@@ -47,7 +53,7 @@ export function phraseParts(
             { text: split[0], role: 'prefix' },
             { text: split[1], role: 'other' },
           ],
-          colour: shape.colour,
+          colour,
         }
       : { parts: [{ text: w, role: 'other' }], colour: null };
   });

@@ -192,6 +192,15 @@ export function wordShape(w: ShapeInput): WordShape | null {
   return null;
 }
 
+/** The colour of a noun's class, singular or plural, though the noun itself can't be split. */
+export function classColour(
+  nounClass: string,
+  number: 'singular' | 'plural' | null,
+): ClassColour | null {
+  const cls = classesFor(nounClass, number)[0];
+  return cls ? (COLOURS[cls] ?? null) : null;
+}
+
 /** The stem of an item's dictionary form, for grouping words, or null. */
 export function itemStem(base: string, wordType: ShapeInput['wordType'], nounClass: string | null) {
   return wordShape({ text: base, base, wordType, nounClass, number: 'singular' })?.stem ?? null;

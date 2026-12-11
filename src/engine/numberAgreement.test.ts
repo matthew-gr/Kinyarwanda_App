@@ -25,4 +25,14 @@ describe('Speed Speaking marks the class prefixes', () => {
     expect(words[1]!.colour).toBe(words[0]!.colour);
     expect(words[0]!.colour).not.toBeNull();
   });
+
+  it('still marks the number when the noun has no prefix to show', () => {
+    const words = phraseParts('karoti eshatu', {
+      shown: 'karoti',
+      base: 'karoti',
+      nounClass: '9/10',
+    })!;
+    expect(words[1]!.parts[0]).toEqual({ text: 'e', role: 'prefix' });
+    expect(words[1]!.colour).not.toBeNull();
+  });
 });

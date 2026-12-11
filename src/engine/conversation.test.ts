@@ -24,8 +24,10 @@ describe('Conversations (decision 215)', () => {
       'type',
       'type',
       'type',
+      'type',
+      'type',
     ]);
-    expect(LEVELS.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(LEVELS.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('fills every slot from the role', () => {

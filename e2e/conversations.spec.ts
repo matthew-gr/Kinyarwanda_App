@@ -34,7 +34,10 @@ test('Conversations: pass a level to open the next, then build and type replies'
   }
   await expect(page.getByRole('heading', { name: 'Level passed' })).toBeVisible();
   await expect(page.getByText('4 of 4 replies right first time. Level 2 is open.')).toBeVisible();
+  // Every reply right: the time is kept as a record (learner feedback of 10 December).
+  await expect(page.getByText(/^All right in \d+ seconds\. A new record!$/)).toBeVisible();
   await page.getByRole('button', { name: 'All levels' }).click();
+  await expect(level(1)).toContainText(/record \d+ s/);
   await expect(level(2)).toBeEnabled();
   await expect(level(3)).toBeDisabled();
 

@@ -30,8 +30,10 @@ import {
 } from '../engine/numberListening';
 import { digitsOnly, phoneDisplay } from '../engine/numbers';
 import { createAppRng } from '../engine/random';
+import { pickWithRepeats } from '../engine/repeats';
+import { loadBook, noteRepeat } from '../data/repeats';
 import type { NumberPhrase } from '../engine/types';
-import { DrillHeader, DrillLocked } from './DrillParts';
+import { DrillHeader, DrillLocked, RepeatsDue } from './DrillParts';
 import { playThen, secondsText, useNow } from './drillTime';
 
 /** A right answer moves on by itself after this long; a wrong one waits for Next. */
@@ -108,6 +110,8 @@ export function NumberListening() {
     (typed: string, ms: number) => {
       if (phase.type !== 'prompt') return;
       const right = gradeNumber(typed, phase.prompt.value);
+      // A miss comes again (learner feedback of 10 December).
+      noteRepeat('number_listening', phase.prompt.id, right, Date.now(), phase.prompt.id);
       setPhase({
         ...phase,
         type: 'feedback',
@@ -150,7 +154,14 @@ export function NumberListening() {
       type: 'prompt',
       level: phase.level,
       timer: phase.timer,
-      prompt: pickFresh(pool, recent, rng),
+      prompt: pickWithRepeats(
+        pool,
+        recent,
+        rng,
+        loadBook('number_listening'),
+        now,
+        phase.round + 1,
+      ),
       round: phase.round + 1,
       answers: phase.answers,
       recent,
@@ -226,6 +237,7 @@ function LevelList({ scores, onPick }: { scores: DrillScore[]; onPick: (level: n
       <p className="body">
         You’ll hear a number. Type it in digits as fast as you can. About 2 minutes per session.
       </p>
+      <RepeatsDue drill="number_listening" />
       <ol className="drill-levels">
         {LISTENING_LEVELS.map((l) => {
           const available = l.built && l.level <= open;

@@ -20,6 +20,7 @@ import { loadHomeStats, type HomeStats } from '../data/repo';
 import { OPEN_AT_IN_REVIEW } from '../engine/quickRecall';
 import { dueRepeats } from '../engine/stories';
 import type { DueCounts } from '../engine/review';
+import { repeatsText, type RepeatDrill } from '../data/repeats';
 import { nextRoundSize, roundTime } from '../engine/rounds';
 import { waitInWords } from './cardText';
 import { ModuleCarousel, type ModuleCard } from './ModuleCarousel';
@@ -63,16 +64,29 @@ function DueSummary({ counts }: { counts: DueCounts }) {
     ['Tomorrow', counts.tomorrow],
     ['In Review', counts.total],
   ];
+  // Folded away, as the Review button already says what is due (learner feedback, decision 290).
   return (
-    <dl className="due-summary" aria-label="Review">
-      {cells.map(([label, n]) => (
-        <div key={label} className="due-cell">
-          <dt className="body-small">{label}</dt>
-          <dd className="h3">{n}</dd>
-        </div>
-      ))}
-    </dl>
+    <details className="due-details">
+      <summary className="body-small">Details</summary>
+      <dl className="due-summary" aria-label="Review">
+        {cells.map(([label, n]) => (
+          <div key={label} className="due-cell">
+            <dt className="body-small">{label}</dt>
+            <dd className="h3">{n}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
+}
+
+/**
+ * A drill tile's meta, led by how many of its questions are due again (learner feedback of
+ * 10 December): "3 to repeat · …".
+ */
+function withRepeats(meta: string, drill: RepeatDrill): string {
+  const due = repeatsText(drill);
+  return due ? (meta.trim() ? `${due} · ${meta}` : due) : meta;
 }
 
 /** The drills open once numbers 1 to 5 are learned. */
@@ -225,55 +239,55 @@ export function Home() {
     {
       title: 'Speed Speaking',
       description: 'Say a noun and a number aloud, fast.',
-      meta: drillMeta(stats),
+      meta: withRepeats(drillMeta(stats), 'speed_speaking'),
       onClick: () => navigate('/drills/speaking'),
     },
     {
       title: 'Number Listening',
       description: 'Hear a number and type it as fast as you can.',
-      meta: drillMeta(stats),
+      meta: withRepeats(drillMeta(stats), 'number_listening'),
       onClick: () => navigate('/drills/numbers'),
     },
     {
       title: 'Quick Recall',
       description: 'Pick a word’s meaning against the clock.',
-      meta: recallMeta(stats),
+      meta: withRepeats(recallMeta(stats), 'quick_recall'),
       onClick: () => navigate('/drills/recall'),
     },
     {
       title: 'Sound Pairs',
       description: 'Tell near-identical words apart, by reading and by ear.',
-      meta: 'umwana or umwaka?',
+      meta: withRepeats('umwana or umwaka?', 'sound_pairs'),
       onClick: () => navigate('/drills/pairs'),
     },
     {
       title: 'Noun Classes',
       description: 'Which class a noun is in, and how its plural is made.',
-      meta: 'igitabo, ibitabo',
+      meta: withRepeats('igitabo, ibitabo', 'noun_classes'),
       onClick: () => navigate('/drills/classes'),
     },
     {
       title: 'Word Families',
       description: 'Words that grow from one stem, among look-alikes.',
-      meta: 'gukina, umukino',
+      meta: withRepeats('gukina, umukino', 'word_families'),
       onClick: () => navigate('/drills/families'),
     },
     {
       title: 'Connections',
       description: 'Match words that belong together: opposites, plurals, replies and more.',
-      meta: 'umugabo – umugore',
+      meta: withRepeats('umugabo – umugore', 'connections'),
       onClick: () => navigate('/drills/connections'),
     },
     {
       title: 'Elision',
       description: 'How “of” and “and” shorten before a vowel.',
-      meta: 'inzu y’umwana',
+      meta: withRepeats('inzu y’umwana', 'elision'),
       onClick: () => navigate('/drills/elision'),
     },
     {
       title: 'Word Building',
       description: 'Split words into their pieces, and join pieces into words.',
-      meta: 'umu + ntu, n + ra + kin + a',
+      meta: withRepeats('umu + ntu, n + ra + kin + a', 'word_building'),
       onClick: () => navigate('/drills/building'),
     },
     {
