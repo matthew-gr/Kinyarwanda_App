@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cut, peaks, soundBounds, wav } from './trim';
+import { cut, cutOut, peaks, soundBounds, wav } from './trim';
 
 const RATE = 1000;
 /** 1 s of silence, 1 s of a loud tone, 1 s of silence. */
@@ -39,5 +39,14 @@ describe('cutting a recording', () => {
     expect(v.getUint32(40, true)).toBe(4);
     expect(v.getInt16(44, true)).toBe(1);
     expect(file.length).toBe(48);
+  });
+
+  it('takes a piece out of the middle (learner feedback)', () => {
+    const rate = 1000;
+    const samples = new Float32Array(3000).fill(0.5);
+    expect(cutOut(samples, rate, 0.5, 2.5, { start: 1, end: 1.5 })).toHaveLength(1500);
+    // No piece, or one outside the part kept: the plain cut.
+    expect(cutOut(samples, rate, 0.5, 2.5, null)).toHaveLength(2000);
+    expect(cutOut(samples, rate, 0.5, 2.5, { start: 0.2, end: 1 })).toHaveLength(2000);
   });
 });

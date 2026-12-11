@@ -89,10 +89,17 @@ async function pointAt(rec: Pick<Recording, 'formId' | 'table'>, url: string, d:
 /** What a cut is made from (decision 247): the clip, it with its batch neighbours, or the take. */
 export type CutFrom = 'clip' | 'neighbours' | 'take';
 
+export interface Gap {
+  start: number;
+  end: number;
+}
+
 export interface EditHistory {
   original: string;
   /** The part kept, in seconds of what it was cut from; null when the original is whole. */
   cut: { start: number; end: number } | null;
+  /** A piece taken out of the middle of the part kept (decision 292), in the same seconds. */
+  gap: Gap | null;
   cutFrom: CutFrom;
   /** The recordings joined to cut from, in order, when not just the original. */
   cutPaths: string[] | null;
@@ -104,13 +111,16 @@ export async function loadEditHistory(
   const whole: EditHistory = {
     original: rec.audioPath,
     cut: null,
+    gap: null,
     cutFrom: 'clip',
     cutPaths: null,
   };
   if (!supabase) return whole;
   const { data, error } = await supabase
     .from('audio_edits')
-    .select('original_path, after_path, cut_start, cut_end, cut_from, cut_paths')
+    .select(
+      'original_path, after_path, cut_start, cut_end, gap_start, gap_end, cut_from, cut_paths',
+    )
     .eq('target_id', rec.formId)
     .order('created_at', { ascending: false })
     .limit(1);
@@ -120,6 +130,8 @@ export async function loadEditHistory(
         after_path: string;
         cut_start: number | null;
         cut_end: number | null;
+        gap_start: number | null;
+        gap_end: number | null;
         cut_from: CutFrom | null;
         cut_paths: string[] | null;
       }
@@ -131,6 +143,10 @@ export async function loadEditHistory(
     cut:
       last.cut_start !== null && last.cut_end !== null
         ? { start: last.cut_start, end: last.cut_end }
+        : null,
+    gap:
+      last.gap_start !== null && last.gap_end !== null
+        ? { start: last.gap_start, end: last.gap_end }
         : null,
     cutFrom: last.cut_from ?? 'clip',
     cutPaths: last.cut_paths ?? null,
@@ -198,6 +214,7 @@ async function logEdit(
   after: string,
   cut: { start: number; end: number } | null,
   from: { cutFrom: CutFrom; cutPaths: string[] | null } = { cutFrom: 'clip', cutPaths: null },
+  gap: Gap | null = null,
 ): Promise<void> {
   const { error } = await client()
     .from('audio_edits')
@@ -209,6 +226,8 @@ async function logEdit(
       after_path: after,
       cut_start: cut?.start ?? null,
       cut_end: cut?.end ?? null,
+      gap_start: gap?.start ?? null,
+      gap_end: gap?.end ?? null,
       cut_from: from.cutFrom,
       cut_paths: from.cutPaths,
     });
@@ -225,10 +244,11 @@ export async function saveCut(
   cut: { start: number; end: number },
   file: Uint8Array,
   from: { cutFrom: CutFrom; cutPaths: string[] | null } = { cutFrom: 'clip', cutPaths: null },
+  gap: Gap | null = null,
   d: KinyaDb = db,
 ): Promise<string> {
   const url = await saveCutRecording(rec, file, d);
-  await logEdit(rec, original, rec.audioPath, url, cut, from);
+  await logEdit(rec, original, rec.audioPath, url, cut, from, gap);
   return url;
 }
 

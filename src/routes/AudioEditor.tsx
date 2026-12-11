@@ -1,6 +1,7 @@
 // Debug mode: fix broken recordings (decision 228; learner feedback of 30 November). Lists the
 // course's recordings with what the learner said about each (✓ right, ✗ wrong, or not checked),
-// and opens one in an editor: its waveform, a start and an end to drag, play, and save the cut.
+// and opens one in an editor: its waveform, a start and an end to drag, play, and save the cut;
+// a piece can be taken out of the middle too (decision 292).
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -23,9 +24,10 @@ import {
   restoreOriginal,
   saveCut,
   type EditHistory,
+  type Gap,
   type Recording,
 } from '../data/audioEdits';
-import { cut, peaks, soundBounds, wav } from '../engine/trim';
+import { cutOut, peaks, soundBounds, wav } from '../engine/trim';
 import { suggestCut } from '../engine/suggestCut';
 import { audioContext, decodeJoined, type Decoded } from './audioDecode';
 import { useDebugMode } from './useDebugMode';
@@ -172,6 +174,9 @@ export function AudioEditor() {
 }
 
 const secs = (s: number) => `${s.toFixed(2)} s`;
+/** The marks on the waveform: the cut's start and end, and the piece taken out (decision 292). */
+type Mark = 'start' | 'end' | 'gapStart' | 'gapEnd';
+
 /** Width of the waveform, in drawn bars. */
 const BARS = 300;
 
@@ -190,6 +195,8 @@ function ClipEditor({
   const [error, setError] = useState('');
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
+  /** A piece to take out of the middle (decision 292); it counts only while inside the cut. */
+  const [gap, setGap] = useState<Gap | null>(null);
   const [busy, setBusy] = useState(false);
   /** The recording the form has now, which changes with each save. */
   const [current, setCurrent] = useState(rec.audioPath);
@@ -203,8 +210,8 @@ function ClipEditor({
   });
   const [note, setNote] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null);
-  const dragging = useRef<'start' | 'end' | null>(null);
-  const playing = useRef<AudioBufferSourceNode | null>(null);
+  const dragging = useRef<Mark | null>(null);
+  const playing = useRef<AudioBufferSourceNode[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -220,17 +227,20 @@ function ClipEditor({
         setClip(d);
         setStart(h.cut?.start ?? 0);
         setEnd(h.cut?.end ?? d.samples.length / d.rate);
+        setGap(h.cut ? h.gap : null);
         const s = await loadCutSources(h.original).catch(() => null);
         if (alive) setSources(s);
       })
       .catch((e) => alive && setError(errorText(e)));
     return () => {
       alive = false;
-      playing.current?.stop();
+      for (const p of playing.current) p.stop();
     };
   }, [rec.formId, rec.audioPath]);
 
   const length = clip ? clip.samples.length / clip.rate : 0;
+  const piece = gap && gap.start > start && gap.end < end && gap.end > gap.start ? gap : null;
+  const kept = end - start - (piece ? piece.end - piece.start : 0);
   const bars = useMemo(() => (clip ? peaks(clip.samples, BARS) : []), [clip]);
 
   // The waveform, with what is cut away dimmed.
@@ -247,7 +257,8 @@ function ClipEditor({
     const bw = w / bars.length;
     bars.forEach((p, i) => {
       const t = ((i + 0.5) / bars.length) * length;
-      g.fillStyle = t >= start && t <= end ? ink : dim;
+      const out = piece && t > piece.start && t < piece.end;
+      g.fillStyle = t >= start && t <= end && !out ? ink : dim;
       const bh = Math.max(1, p * (h - 4));
       g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 0.5), bh);
     });
@@ -256,26 +267,54 @@ function ClipEditor({
     for (const at of clip.starts?.slice(1) ?? []) g.fillRect((at / length) * w, 0, 1, h);
     g.fillStyle = '#d33';
     for (const at of [start, end]) g.fillRect((at / length) * w - 1, 0, 2, h);
-  }, [bars, clip, start, end, length]);
+    g.fillStyle = '#e08a00';
+    for (const at of piece ? [piece.start, piece.end] : [])
+      g.fillRect((at / length) * w - 1, 0, 2, h);
+  }, [bars, clip, start, end, piece, length]);
 
-  const play = (from: number, to: number) => {
+  /** Plays the parts one after the other, as the saved recording will sound. */
+  const play = (parts: [number, number][]) => {
     if (!clip) return;
-    playing.current?.stop();
-    const src = audioContext().createBufferSource();
-    src.buffer = clip.buffer;
-    src.connect(audioContext().destination);
-    src.start(0, from, Math.max(0, to - from));
-    playing.current = src;
+    for (const p of playing.current) p.stop();
+    const ctx = audioContext();
+    let at = ctx.currentTime;
+    playing.current = parts.map(([from, to]) => {
+      const src = ctx.createBufferSource();
+      src.buffer = clip.buffer;
+      src.connect(ctx.destination);
+      const span = Math.max(0, to - from);
+      src.start(at, from, span);
+      at += span;
+      return src;
+    });
   };
+  const keptParts = (): [number, number][] =>
+    piece
+      ? [
+          [start, piece.start],
+          [piece.end, end],
+        ]
+      : [[start, end]];
 
   /** A tap or drag on the waveform moves the nearer cut. */
   const atPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     return Math.max(0, Math.min(length, ((e.clientX - box.left) / box.width) * length));
   };
-  const moveTo = (which: 'start' | 'end', t: number) => {
+  const moveTo = (which: Mark, t: number) => {
     if (which === 'start') setStart(Math.min(t, end - 0.05));
-    else setEnd(Math.max(t, start + 0.05));
+    else if (which === 'end') setEnd(Math.max(t, start + 0.05));
+    else if (gap && which === 'gapStart') setGap({ ...gap, start: Math.min(t, gap.end - 0.02) });
+    else if (gap) setGap({ ...gap, end: Math.max(t, gap.start + 0.02) });
+  };
+  /** The mark nearest a tap: the cut's ends, and the piece's while there is one. */
+  const nearest = (t: number): Mark => {
+    const marks: [Mark, number][] = [
+      ['start', start],
+      ['end', end],
+    ];
+    if (gap) marks.push(['gapStart', gap.start], ['gapEnd', gap.end]);
+    return marks.reduce((a, b) => (Math.abs(b[1] - t) < Math.abs(a[1] - t) ? b : a))[0];
   };
 
   const save = async () => {
@@ -283,15 +322,22 @@ function ClipEditor({
     setBusy(true);
     setNote('');
     try {
-      const file = wav(cut(clip.samples, clip.rate, start, end), clip.rate);
+      const file = wav(cutOut(clip.samples, clip.rate, start, end, piece), clip.rate);
       const original = history?.original ?? current;
       const cutPaths = from.cutFrom === 'clip' ? null : from.paths;
-      const url = await saveCut({ ...rec, audioPath: current }, original, { start, end }, file, {
-        cutFrom: from.cutFrom,
-        cutPaths,
-      });
+      const url = await saveCut(
+        { ...rec, audioPath: current },
+        original,
+        { start, end },
+        file,
+        {
+          cutFrom: from.cutFrom,
+          cutPaths,
+        },
+        piece,
+      );
       setCurrent(url);
-      setHistory({ original, cut: { start, end }, cutFrom: from.cutFrom, cutPaths });
+      setHistory({ original, cut: { start, end }, gap: piece, cutFrom: from.cutFrom, cutPaths });
       // The cut is a new recording: it needs hearing again.
       setAudioCheck(rec.formId, null);
       // The cut fixed it: its re-record request leaves the list (decision 286).
@@ -328,6 +374,7 @@ function ClipEditor({
       const d = await decodeJoined(paths);
       setClip(d);
       setFrom({ cutFrom, paths });
+      setGap(null);
       let a: number;
       let b: number;
       if (cutFrom === 'take' && sources?.take) {
@@ -382,7 +429,13 @@ function ClipEditor({
     try {
       await restoreOriginal({ ...rec, audioPath: current }, history.original);
       setCurrent(history.original);
-      setHistory({ original: history.original, cut: null, cutFrom: 'clip', cutPaths: null });
+      setHistory({
+        original: history.original,
+        cut: null,
+        gap: null,
+        cutFrom: 'clip',
+        cutPaths: null,
+      });
       void switchTo('clip');
       setAudioCheck(rec.formId, null);
       setNote('The original recording is back, whole.');
@@ -446,10 +499,10 @@ function ClipEditor({
             className="audio-wave"
             width={600}
             height={96}
-            aria-label="Waveform: tap or drag to move the nearer cut"
+            aria-label="Waveform: tap or drag to move the nearest mark"
             onPointerDown={(e) => {
               const t = atPointer(e);
-              dragging.current = Math.abs(t - start) <= Math.abs(t - end) ? 'start' : 'end';
+              dragging.current = nearest(t);
               e.currentTarget.setPointerCapture(e.pointerId);
               moveTo(dragging.current, t);
             }}
@@ -482,15 +535,43 @@ function ClipEditor({
               onChange={(e) => moveTo('end', Number(e.target.value))}
             />
           </label>
+          {gap ? (
+            <>
+              <label className="audio-range body-small">
+                Piece out from {secs(gap.start)}
+                <input
+                  type="range"
+                  min={0}
+                  max={length}
+                  step={0.01}
+                  value={gap.start}
+                  onChange={(e) => moveTo('gapStart', Number(e.target.value))}
+                />
+              </label>
+              <label className="audio-range body-small">
+                Piece out to {secs(gap.end)}
+                <input
+                  type="range"
+                  min={0}
+                  max={length}
+                  step={0.01}
+                  value={gap.end}
+                  onChange={(e) => moveTo('gapEnd', Number(e.target.value))}
+                />
+              </label>
+            </>
+          ) : null}
           <p className="body-small">
-            Keeps {secs(end - start)} of {secs(length)}
-            {history?.cut ? ' of the original recording, as cut before' : ''}.
+            Keeps {secs(kept)} of {secs(length)}
+            {history?.cut ? ' of the original recording, as cut before' : ''}
+            {piece ? `, with ${secs(piece.end - piece.start)} cut out of the middle` : ''}
+            {gap && !piece ? ' (the piece to cut out has to be inside the part kept)' : ''}.
           </p>
           <div className="admin-actions">
-            <button type="button" className="btn btn-primary" onClick={() => play(start, end)}>
+            <button type="button" className="btn btn-primary" onClick={() => play(keptParts())}>
               Play the cut
             </button>
-            <button type="button" className="btn btn-missed" onClick={() => play(0, length)}>
+            <button type="button" className="btn btn-missed" onClick={() => play([[0, length]])}>
               Play all
             </button>
             <button
@@ -516,6 +597,21 @@ function ClipEditor({
             >
               Suggest a cut
             </button>
+            <button
+              type="button"
+              className="btn btn-missed"
+              aria-pressed={!!gap}
+              onClick={() =>
+                // The middle third of the part kept, to move onto the stray sound.
+                setGap(
+                  gap
+                    ? null
+                    : { start: start + (end - start) / 3, end: start + ((end - start) * 2) / 3 },
+                )
+              }
+            >
+              {gap ? 'Keep the middle' : 'Cut out a piece'}
+            </button>
           </div>
           <div className="admin-actions">
             <button
@@ -525,8 +621,11 @@ function ClipEditor({
                 !admin ||
                 busy ||
                 // Nothing to save: the whole original (Restore does that), or the cut it has.
-                (start === 0 && end === length) ||
-                (history?.cut?.start === start && history.cut.end === end)
+                (start === 0 && end === length && !piece) ||
+                (history?.cut?.start === start &&
+                  history.cut.end === end &&
+                  history.gap?.start === piece?.start &&
+                  history.gap?.end === piece?.end)
               }
               onClick={() => void save()}
             >

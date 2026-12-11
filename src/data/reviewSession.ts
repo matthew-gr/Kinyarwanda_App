@@ -2,6 +2,8 @@
 // and answer, so a reload lands on the same card with the same form. Cards are dealt in rounds
 // of up to 20 chosen when the round starts (decision 201), so the count on screen never grows.
 
+import { heldBack } from './backlog';
+import { daysToClear } from '../engine/backlog';
 import { systemClock, type Clock } from '../engine/clock';
 import { pickForm } from '../engine/forms';
 import type { AnswerResult } from '../engine/learn';
@@ -69,6 +71,8 @@ export interface ReviewView {
   forecast: Forecast;
   /** Whether the next round can start now, or when it will (20 due, or the day's last few). */
   gate: RoundGate;
+  /** Overdue cards held back to later days, and the days they take (decision 291). */
+  backlog: { held: number; days: number };
 }
 
 export interface ReviewOutcome {
@@ -175,7 +179,7 @@ export class ReviewSession {
     const known = rounds.reduce((n, b) => n + b.known, 0);
     return forecastRounds({
       waiting,
-      dueAt: [...this.reviews.values()].map((r) => Date.parse(r.due_at)),
+      dueAt: this.shown(now).map((r) => Date.parse(r.due_at)),
       now,
       endOfDay: endOfDay(now),
       accuracy: done ? known / done : DEFAULT_ACCURACY,
@@ -183,9 +187,22 @@ export class ReviewSession {
     });
   }
 
+  /**
+   * The cards Review works with today: all of them but those of a big overdue pile held back
+   * to later days (decision 291).
+   */
+  private shown(now: number): ReviewItem[] {
+    const all = [...this.reviews.values()];
+    const held = heldBack(
+      all.map((r) => ({ itemId: r.item_id, dueAt: Date.parse(r.due_at) })),
+      now,
+    );
+    return held.size ? all.filter((r) => !held.has(r.item_id)) : all;
+  }
+
   /** Whether a new round can start at `now` (engine/rounds.ts, roundGate). */
   private gate(now: number): RoundGate {
-    const times = [...this.reviews.values()]
+    const times = this.shown(now)
       .filter((r) => this.itemsById.has(r.item_id))
       .map((r) => Date.parse(r.due_at));
     return roundGate(times, now, endOfDay(now));
@@ -248,11 +265,12 @@ export class ReviewSession {
 
   view(): ReviewView {
     const now = this.clock.now();
-    const refs = [...this.reviews.values()].map((r) => ({
+    const refs = this.shown(now).map((r) => ({
       itemId: r.item_id,
       dueAt: Date.parse(r.due_at),
     }));
     const counts = dueCounts(refs, now);
+    const held = this.reviews.size - refs.length;
     const c = this.session.card;
     const item = c ? this.itemsById.get(c.item_id) : undefined;
     const form = c ? this.forms.find((f) => f.id === c.form_id) : undefined;
@@ -296,6 +314,7 @@ export class ReviewSession {
       waiting: Math.max(0, dueNow - leftWithCard),
       pace: this.pace,
       gate: this.gate(now),
+      backlog: { held, days: daysToClear(held) },
       today: wallToday(now),
       forecast: this.forecast(now, Math.max(0, dueNow - leftWithCard)),
     };
@@ -464,7 +483,7 @@ export class ReviewSession {
     // A new round when none is on, from everything due now. A finished round stays on screen
     // until the learner asks for the next one (newRound).
     if (!this.session.round && this.gate(now).open) {
-      const due = [...this.reviews.values()].filter(
+      const due = this.shown(now).filter(
         (r) => this.itemsById.has(r.item_id) && Date.parse(r.due_at) <= now,
       );
       if (due.length > 0) {

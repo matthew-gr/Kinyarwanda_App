@@ -123,6 +123,18 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
   await expect(page.getByText(/A cut is suggested/)).toBeVisible();
   await editor.getByRole('button', { name: 'This clip' }).click();
   await expect(editor.getByText('Keeps 3.00 s of 3.00 s.')).toBeVisible();
+  // A piece out of the middle (decision 292): the middle third to start with, then moved.
+  await editor.getByRole('button', { name: 'Cut out a piece' }).click();
+  await expect(
+    editor.getByText('Keeps 2.00 s of 3.00 s, with 1.00 s cut out of the middle.'),
+  ).toBeVisible();
+  await editor.getByLabel(/^Piece out to/).fill('2.5');
+  await expect(
+    editor.getByText('Keeps 1.50 s of 3.00 s, with 1.50 s cut out of the middle.'),
+  ).toBeVisible();
+  await editor.getByRole('button', { name: 'Play the cut' }).click();
+  await editor.getByRole('button', { name: 'Keep the middle' }).click();
+  await expect(editor.getByText('Keeps 3.00 s of 3.00 s.')).toBeVisible();
   // The number drills' recordings are there too (decision 229).
   await page.getByRole('button', { name: 'Numbers (1)' }).click();
   await expect(rows).toHaveCount(1);

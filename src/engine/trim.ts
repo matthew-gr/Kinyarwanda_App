@@ -54,6 +54,27 @@ export function cut(samples: Float32Array, rate: number, start: number, end: num
   return out;
 }
 
+/**
+ * The part from start to end with a piece from its middle taken out (learner feedback: some
+ * clips have a stray word inside), each side faded at the join so it doesn't click.
+ */
+export function cutOut(
+  samples: Float32Array,
+  rate: number,
+  start: number,
+  end: number,
+  gap: { start: number; end: number } | null,
+): Int16Array {
+  if (!gap || gap.start <= start || gap.end >= end || gap.end <= gap.start)
+    return cut(samples, rate, start, end);
+  const a = cut(samples, rate, start, gap.start);
+  const b = cut(samples, rate, gap.end, end);
+  const out = new Int16Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return out;
+}
+
 /** A WAV file of 16-bit mono PCM. */
 export function wav(pcm: Int16Array, rate: number): Uint8Array {
   const out = new Uint8Array(44 + pcm.length * 2);

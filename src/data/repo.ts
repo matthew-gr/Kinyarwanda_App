@@ -1,5 +1,7 @@
 // Repositories: the only code that reads and writes IndexedDB.
 
+import { heldBack } from './backlog';
+import { daysToClear } from '../engine/backlog';
 import { endOfDay, roundGate, type RoundGate } from '../engine/rounds';
 import { loadReviewPace, type ReviewPace } from './reviewPace';
 import { createLearnState, learnConfigFor, reconcileOrder, type Deck } from '../engine/learn';
@@ -139,6 +141,8 @@ export interface HomeStats {
   /** Words in Review and how many are well known, which open Quick Recall. */
   recall: RecallStatus;
   review: DueCounts;
+  /** Overdue cards held back to later days, and the days they take (decision 291). */
+  backlog: { held: number; days: number };
   /** Reviews done today and seconds per card, for the round's time (decision 201). */
   pace: ReviewPace;
   /** Whether a review round can start now, or when it will (20 due). */
@@ -171,6 +175,12 @@ export async function loadHomeStats(now: number, d: KinyaDb = db): Promise<HomeS
     total: items.filter((i) => i.kind === kind).length,
   });
   const learnedIds = new Set(reviews.map((r) => r.item_id));
+  // A big overdue pile: today's share only (decision 291).
+  const held = heldBack(
+    reviews.map((r) => ({ itemId: r.item_id, dueAt: Date.parse(r.due_at) })),
+    now,
+  );
+  const shown = reviews.filter((r) => !held.has(r.item_id));
   const words = items.filter((i) => i.kind === 'word' && !i.retired);
   const bands = BANDS.map((b) => {
     const inBand = words.filter((w) => bandFor(w.rank).number === b.number);
@@ -199,12 +209,13 @@ export async function loadHomeStats(now: number, d: KinyaDb = db): Promise<HomeS
     name: profile.display_name ?? null,
     avatar: profile.avatar ?? null,
     review: dueCounts(
-      reviews.map((r) => ({ itemId: r.item_id, dueAt: Date.parse(r.due_at) })),
+      shown.map((r) => ({ itemId: r.item_id, dueAt: Date.parse(r.due_at) })),
       now,
     ),
+    backlog: { held: held.size, days: daysToClear(held.size) },
     pace,
     gate: roundGate(
-      reviews.map((r) => Date.parse(r.due_at)),
+      shown.map((r) => Date.parse(r.due_at)),
       now,
       endOfDay(now),
     ),

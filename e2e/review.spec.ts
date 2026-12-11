@@ -95,9 +95,9 @@ test('Review: a learned word is due 5 minutes later, moves up, and a miss is rec
 });
 
 /** Puts `n` course words in Review, due since yesterday, as if learned long ago. */
-async function seedDue(page: Page, n: number): Promise<void> {
+async function seedDue(page: Page, n: number, ago = 864e5): Promise<void> {
   await page.evaluate(
-    (n) =>
+    ([n, ago]) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('kinyarwanda');
         open.onerror = () => reject(open.error);
@@ -107,7 +107,7 @@ async function seedDue(page: Page, n: number): Promise<void> {
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
           items.onsuccess = () => {
-            const past = new Date(Date.now() - 864e5).toISOString();
+            const past = new Date(Date.now() - ago).toISOString();
             const words = (items.result as { id: string; kind: string; rank: number }[])
               .filter((i) => i.kind === 'word')
               .sort((a, b) => a.rank - b.rank)
@@ -125,7 +125,7 @@ async function seedDue(page: Page, n: number): Promise<void> {
           };
         };
       }),
-    n,
+    [n, ago] as const,
   );
 }
 
@@ -135,7 +135,8 @@ test('Rounds: a big pile is reviewed 20 at a time, and Learn suggests a round fi
   test.setTimeout(120_000);
   await page.goto('/');
   await expect(reviewRow(page)).toContainText('Opens when you learn your first word');
-  await seedDue(page, 120);
+  // Due earlier today: a pile from before today would be spread over days (decision 291).
+  await seedDue(page, 120, 60_000);
   await page.reload();
 
   // Home leads with the round; the pile is in the small print.
@@ -404,4 +405,19 @@ test('Sounds wrong asks for a re-record in the same tap, still shown at the next
   await expect(page.getByText(/re-record requested/i)).toHaveCount(0);
   await expect.poll(() => withdrawn.length).toBe(1);
   expect(withdrawn[0]).toContain('p_form');
+});
+
+test('A big overdue pile is spread over days, 100 a day (decision 291)', async ({ page }) => {
+  await page.goto('/');
+  await expect(reviewRow(page)).toContainText('Opens when you learn your first word');
+  await seedDue(page, 130);
+  await page.reload();
+  // Today's share is the 100 waiting longest; the other 30 wait for tomorrow.
+  await expect(reviewRow(page)).toContainText(
+    /Round of 20 · about \d+ min · 100 waiting · 30 more over the next day/,
+  );
+  // Learn counts today's share only: five rounds don't make it suggest a round first.
+  await page.goto('/learn/words');
+  await expect(page.getByRole('button', { name: 'Next' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /reviews are waiting/ })).toHaveCount(0);
 });

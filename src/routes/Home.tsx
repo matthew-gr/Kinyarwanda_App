@@ -31,6 +31,15 @@ import { useProgressVersion } from './useProgressVersion';
  * or, with nothing due, when the next card is and how many were reviewed today.
  */
 function reviewSubtitle(stats: HomeStats, now: number): string {
+  const line = reviewSubtitleToday(stats, now);
+  // A big overdue pile, spread over days (decision 291).
+  const { held, days } = stats.backlog;
+  return held > 0
+    ? `${line} · ${held} more over the next ${days === 1 ? 'day' : `${days} days`}`
+    : line;
+}
+
+function reviewSubtitleToday(stats: HomeStats, now: number): string {
   const c = stats.review;
   const due = c.overdue + c.dueNow;
   if (due > 0 && !stats.gate.open && stats.gate.opensAt !== null)

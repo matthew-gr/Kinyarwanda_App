@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.72.0',
+    date: '2026-12-11',
+    changes: [
+      'Review: a pile of more than 100 overdue reviews is spread over the next days, 100 a day, oldest first; Home says how many wait for later.',
+      'Fix recordings: a piece can be cut out of the middle of a recording, as well as off its ends.',
+    ],
+  },
+  {
     version: '0.71.0',
     date: '2026-12-11',
     changes: [

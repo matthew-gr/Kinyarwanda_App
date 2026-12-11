@@ -1,6 +1,7 @@
 // How the learner is doing with Review today, for Home and the end of a round (decision 201):
 // how many review answers they have given today, and how long a card takes them.
 
+import { heldBack } from './backlog';
 import { secondsPerCard } from '../engine/rounds';
 import { db, type KinyaDb } from './db';
 
@@ -26,5 +27,15 @@ export async function loadReviewPace(now: number, d: KinyaDb = db): Promise<Revi
 }
 
 /** Items due in Review now. */
-export const countDue = (now: number, d: KinyaDb = db) =>
-  d.review_items.where('due_at').belowOrEqual(new Date(now).toISOString()).count();
+/** Cards due now, less those of a big overdue pile held back to later days (decision 291). */
+export async function countDue(now: number, d: KinyaDb = db): Promise<number> {
+  const due = await d.review_items
+    .where('due_at')
+    .belowOrEqual(new Date(now).toISOString())
+    .toArray();
+  const held = heldBack(
+    due.map((r) => ({ itemId: r.item_id, dueAt: Date.parse(r.due_at) })),
+    now,
+  );
+  return due.filter((r) => !held.has(r.item_id)).length;
+}

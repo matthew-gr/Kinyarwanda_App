@@ -1,3 +1,4 @@
+import { DAILY_BACKLOG } from '../engine/backlog';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
@@ -359,6 +360,7 @@ function Caught({
           : `Next review in ${waitInWords(counts.nextDueAt - Date.now())}.`}{' '}
         {counts.laterToday > 0 ? `${counts.laterToday} more due later today.` : ''}
       </p>
+      <BacklogNote view={view} />
       {view.pace.reviewedToday > 0 ? (
         <p className="body">{view.pace.reviewedToday} reviewed today.</p>
       ) : null}
@@ -431,6 +433,7 @@ function RoundDone({
               ? 'Nothing else is due.'
               : `Next review in ${waitInWords(counts.nextDueAt - Date.now())}.`}
           </p>
+          <BacklogNote view={view} />
           <button ref={nextRef} type="button" className="btn btn-primary" onClick={onHome}>
             Back to Home
           </button>
@@ -608,5 +611,18 @@ function ReviewCardArea({
         </div>
       </div>
     </>
+  );
+}
+
+/** What a big overdue pile left for later days (decision 291). */
+function BacklogNote({ view }: { view: ReviewView }) {
+  const { held, days } = view.backlog;
+  if (held === 0) return null;
+  return (
+    <p className="body">
+      {held} overdue {held === 1 ? 'card waits' : 'cards wait'} for{' '}
+      {days === 1 ? 'tomorrow' : `the next ${days} days`}: a big pile is spread out, {DAILY_BACKLOG}{' '}
+      a day, so it doesn’t all come at once.
+    </p>
   );
 }
