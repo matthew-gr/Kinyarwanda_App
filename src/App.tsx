@@ -35,7 +35,6 @@ import { Search } from './routes/Search';
 import { SpeedSpeaking } from './routes/SpeedSpeaking';
 import { Stories, StoryReader } from './routes/Stories';
 import { DebugDot } from './routes/DebugMode';
-import { BreakReminder } from './routes/BreakReminder';
 import { PractiseTracker } from './routes/PractiseTracker';
 import { AudioEditor } from './routes/AudioEditor';
 import { Changelog } from './routes/Changelog';
@@ -45,6 +44,7 @@ import { StreakFreezeNotice } from './routes/StreakFreezeNotice';
 import { Topics } from './routes/Topics';
 import { VerbBuilder } from './routes/VerbBuilder';
 import { UpdateBanner } from './routes/Update';
+import { OfflineBanner } from './routes/OfflineBanner';
 import { AccessGate } from './routes/Welcome';
 
 function TabsLayout() {
@@ -90,10 +90,10 @@ export function App() {
   return (
     <>
       <UpdateBanner />
+      <OfflineBanner />
       <DebugDot />
       <AccessGate>
         <BrowserRouter>
-          <BreakReminder />
           <PractiseTracker />
           <Routes>
             <Route element={<TabsLayout />}>

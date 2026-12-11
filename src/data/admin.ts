@@ -41,13 +41,25 @@ export interface SampleVoice {
   stress?: boolean;
 }
 
-/** A readable message from anything thrown, including Supabase's error objects. */
-export const errorText = (e: unknown) =>
-  e instanceof Error
-    ? e.message
-    : typeof e === 'object' && e && 'message' in e
-      ? String(e.message)
-      : String(e);
+/** What a failed request says when the device is offline or can't reach the server. */
+export const OFFLINE_TEXT = 'No internet connection: try again once you’re online.';
+const NETWORK_ERROR = /failed to fetch|networkerror|load failed|network request failed/i;
+
+/**
+ * A readable message from anything thrown, including Supabase's error objects; a request that
+ * failed for want of internet says so (learner feedback of 10 December).
+ */
+export const errorText = (e: unknown) => {
+  const text =
+    e instanceof Error
+      ? e.message
+      : typeof e === 'object' && e && 'message' in e
+        ? String(e.message)
+        : String(e);
+  return (typeof navigator !== 'undefined' && !navigator.onLine) || NETWORK_ERROR.test(text)
+    ? OFFLINE_TEXT
+    : text;
+};
 
 function client() {
   if (!supabase) throw new Error('Accounts are not set up in this build.');

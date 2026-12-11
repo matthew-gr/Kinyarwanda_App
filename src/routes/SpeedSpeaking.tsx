@@ -21,7 +21,10 @@ import {
 } from '../engine/drill';
 import { createAppRng } from '../engine/random';
 import { createCountdown, markCard, type CountdownState } from '../engine/speedSpeaking';
-import type { NumberPhrase } from '../engine/types';
+import { phraseParts } from '../engine/numberAgreement';
+import type { Item, NumberPhrase } from '../engine/types';
+import { db } from '../data/db';
+import { cx } from '../components/cx';
 import { playAudio, stopAudio } from './cardText';
 import { DrillHeader, DrillLocked, DrillStart } from './DrillParts';
 import { secondsText, useNow } from './drillTime';
@@ -47,6 +50,8 @@ export function SpeedSpeaking() {
   const rng = useMemo(() => createAppRng(), []);
   const [numbers, setNumbers] = useState<NumbersLearned | null>(null);
   const [cards, setCards] = useState<NumberPhrase[]>([]);
+  /** The cards' nouns, for their class prefixes in the answer. */
+  const [nouns, setNouns] = useState<Map<string, Item>>(new Map());
   const [best, setBest] = useState<DrillScore | null>(null);
   const [phase, setPhase] = useState<Phase>({ type: 'start' });
 
@@ -61,6 +66,11 @@ export function SpeedSpeaking() {
       setNumbers(n);
       setCards(c);
       setBest(s.best);
+      const ids = [...new Set(c.map((p) => p.noun_item_id).filter((x): x is string => !!x))];
+      void db.items.bulkGet(ids).then((items) => {
+        if (!alive) return;
+        setNouns(new Map(items.filter((i): i is Item => !!i).map((i) => [i.id, i])));
+      });
     });
     return () => {
       alive = false;
@@ -141,6 +151,7 @@ export function SpeedSpeaking() {
         <Card
           key={`${phase.card.id}-${phase.shownAt}`}
           phase={phase}
+          noun={phase.card.noun_item_id ? nouns.get(phase.card.noun_item_id) : undefined}
           onReveal={() => setPhase({ ...phase, revealed: true })}
           onMark={(got) => void mark(got)}
         />
@@ -160,10 +171,12 @@ type CardPhase = Extract<Phase, { type: 'card' }>;
 
 function Card({
   phase,
+  noun,
   onReveal,
   onMark,
 }: {
   phase: CardPhase;
+  noun?: Item;
   onReveal: () => void;
   onMark: (got: boolean) => void;
 }) {
@@ -212,7 +225,9 @@ function Card({
         {revealed ? (
           <div className="drill-answer" role="status">
             <p className="drill-answer-text">
-              <strong>{card.text}</strong>
+              <strong>
+                <PrefixedText card={card} noun={noun} />
+              </strong>
               {card.audio_path ? (
                 <button
                   type="button"
@@ -283,5 +298,34 @@ function Results({
         Back to Home
       </button>
     </section>
+  );
+}
+
+/**
+ * The answer with its class prefixes coloured (learner feedback of 10 December): aba in abantu
+ * and ba in babiri, as the number agrees with the noun.
+ */
+function PrefixedText({ card, noun }: { card: NumberPhrase; noun?: Item }) {
+  const words =
+    noun && card.noun
+      ? phraseParts(card.text, { shown: card.noun, base: noun.base, nounClass: noun.noun_class })
+      : null;
+  if (!words) return <>{card.text}</>;
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={i}>
+          {i > 0 ? ' ' : ''}
+          {w.parts.map((p, j) => (
+            <span
+              key={j}
+              className={cx(p.role === 'prefix' && w.colour && `word-prefix nc-${w.colour}`)}
+            >
+              {p.text}
+            </span>
+          ))}
+        </span>
+      ))}
+    </>
   );
 }

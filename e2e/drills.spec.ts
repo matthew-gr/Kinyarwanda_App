@@ -69,6 +69,8 @@ test('the drills open after numbers 1 to 5, run a session and save a score', asy
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/speaking-card.png` });
   await page.getByRole('button', { name: /I said it/ }).click();
   await expect(page.locator('.drill-answer')).toBeVisible();
+  // The noun's class prefix and the number's, coloured (learner feedback of 10 December).
+  await expect(page.locator('.drill-answer-text .word-prefix')).toHaveCount(2);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/speaking-answer.png` });
   await page.getByRole('button', { name: 'Got it' }).click();
   await page.clock.fastForward(9500);

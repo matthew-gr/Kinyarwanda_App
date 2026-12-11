@@ -1555,6 +1555,11 @@ textarea.field-input {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
+.offline-banner {
+  top: calc(var(--space-16) + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+
 .update-banner p {
   flex: 1;
   margin: 0;
@@ -1898,11 +1903,6 @@ textarea.field-input {
 }
 
 /* The break reminder sits at the top, clear of the answer buttons at the bottom. */
-.break-banner {
-  top: calc(var(--space-16) + env(safe-area-inset-top, 0px));
-  bottom: auto;
-}
-
 /* Stories: read each line in English after it. */
 .story-english-toggle {
   display: flex;

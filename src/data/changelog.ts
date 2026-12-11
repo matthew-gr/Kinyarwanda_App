@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.70.0',
+    date: '2026-12-11',
+    changes: [
+      'The break reminder is gone.',
+      'Without internet, a note at the top says so, and what fails for want of it says so too.',
+      'Speed Speaking: the answer shows its noun class prefixes in colour, the noun’s and the number’s (abantu babiri).',
+    ],
+  },
+  {
     version: '0.69.0',
     date: '2026-12-10',
     changes: [
