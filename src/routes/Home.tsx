@@ -24,6 +24,7 @@ import { repeatsText, type RepeatDrill } from '../data/repeats';
 import { nextRoundSize, roundTime } from '../engine/rounds';
 import { waitInWords } from './cardText';
 import { ModuleCarousel, type ModuleCard } from './ModuleCarousel';
+import { hasFeature, isKinyarwanda, languageName, moduleAvailable } from '../data/language';
 import { useProgressVersion } from './useProgressVersion';
 
 /**
@@ -129,6 +130,13 @@ function storiesMeta(s: StoriesInfo | null): string {
 
 /** The modules not built yet, from the product spec. */
 
+/** "Fifteen ways to practise", or as many as the course language has (decision 293). */
+function modulesSubtitle(n: number): string {
+  const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+  if (n === 15) return 'Fifteen ways to practise';
+  return `${words[n] ?? n} ${n === 1 ? 'way' : 'ways'} to practise`;
+}
+
 /** Until the learner sets a name on Profile. */
 const LEARNER_NAME = 'Learner';
 
@@ -197,7 +205,9 @@ export function Home() {
   useEffect(() => {
     if (!needDrills || !recall) return;
     let alive = true;
-    void openDrills(recall, learned).then((d) => alive && setDrills(d));
+    void openDrills(recall, learned).then(
+      (d) => alive && setDrills(d.filter((t) => moduleAvailable(t))),
+    );
     return () => {
       alive = false;
     };
@@ -205,14 +215,14 @@ export function Home() {
   // Drills worked out before stay known, to show which are still to open (decision 240).
   useEffect(() => {
     let alive = true;
-    void knownOpenDrills()?.then((d) => alive && setDrills(d));
+    void knownOpenDrills()?.then((d) => alive && setDrills(d.filter((t) => moduleAvailable(t))));
     return () => {
       alive = false;
     };
   }, []);
   const next = first ?? (input && drills ? recommendNext({ ...input, openDrills: drills }) : null);
 
-  const cards: ModuleCard[] = [
+  const allCards: ModuleCard[] = [
     {
       title: 'Learn',
       description: 'New words and phrases, until each one sticks.',
@@ -306,6 +316,8 @@ export function Home() {
       onClick: () => navigate('/walk'),
     },
   ];
+  // A course without some modules yet (decision 293) shows only the ones it has.
+  const cards = allCards.filter((c) => moduleAvailable(c.title));
 
   // Modules still to open say what they wait for; one opened since the first visit is new
   // (decision 240). The cheap rules are known at once; the drills with costly ones only once
@@ -381,15 +393,23 @@ export function Home() {
       {stats && learned === 0 ? (
         <section className="panel welcome body-small" aria-label="Welcome">
           <p className="body-bold">Welcome! Start with Learn.</p>
-          <p>
-            Learn ten new words a day; Review brings them back just before you would forget them.
-            The other exercises open one after another as you learn, no more than three in each
-            hundred words: Conversations at 50 words, Stories at 100, the Verb Builder at 150, up to
-            the Nyamirambo Walk at 600. Home marks what to do next.
-          </p>
+          {isKinyarwanda ? (
+            <p>
+              Learn ten new words a day; Review brings them back just before you would forget them.
+              The other exercises open one after another as you learn, no more than three in each
+              hundred words: Conversations at 50 words, Stories at 100, the Verb Builder at 150, up
+              to the Nyamirambo Walk at 600. Home marks what to do next.
+            </p>
+          ) : (
+            <p>
+              Learn ten new words a day; Review brings them back just before you would forget them.
+              Quick Recall opens once 20 words are in Review. The {languageName} course is new: more
+              exercises come as it grows.
+            </p>
+          )}
         </section>
       ) : null}
-      <SectionHeader title="Modules" subtitle="Fifteen ways to practise" />
+      <SectionHeader title="Modules" subtitle={modulesSubtitle(cards.length)} />
       <ModuleCarousel cards={modules} />
       <SectionHeader title="Practice" subtitle="Start where you left off" />
       <div className="rows">
@@ -406,9 +426,9 @@ export function Home() {
           }
           onClick={() => navigate('/learn/words')}
         />
-        {stats && stats.words.learned === 0 ? (
+        {stats && stats.words.learned === 0 && hasFeature('placement') ? (
           <PracticeRow
-            title="Already know some Kinyarwanda?"
+            title={`Already know some ${languageName}?`}
             tone="blue"
             subtitle="Take the placement check (about 5 minutes)"
             onClick={() => navigate('/placement')}

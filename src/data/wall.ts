@@ -3,6 +3,7 @@
 // picture of today's effort, not progress, which lives in the answer log.
 
 import type { AnswerResult } from '../engine/learn';
+import { perLanguageKey } from './language';
 
 /** Learn answers in a batch, like a Review round's cards. */
 export const LEARN_BATCH = 20;
@@ -25,7 +26,7 @@ interface WallState {
   learn: Omit<WallBlock, 'kind'>;
 }
 
-const KEY = 'kinyarwanda.wall';
+const KEY = perLanguageKey('kinyarwanda.wall');
 const listeners = new Set<() => void>();
 
 /** The local day of `t`, as YYYY-MM-DD. */

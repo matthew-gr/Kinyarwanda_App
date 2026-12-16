@@ -2,8 +2,9 @@
 // day so the share holds while the learner works through it.
 
 import { planBacklog, type BacklogPlan, type BacklogRef } from '../engine/backlog';
+import { perLanguageKey } from './language';
 
-const KEY = 'kinyarwanda.backlog';
+const KEY = perLanguageKey('kinyarwanda.backlog');
 
 function read(): BacklogPlan | null {
   try {

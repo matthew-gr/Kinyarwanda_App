@@ -14,6 +14,7 @@ import { search, type Searchable } from '../engine/search';
 import type { Item, ItemForm } from '../engine/types';
 import { playAudio, shapeOf } from './cardText';
 import { WordNotesPanel, WordParts } from './WordParts';
+import { languageName } from '../data/language';
 
 interface Entry extends Searchable {
   item: Item;
@@ -74,7 +75,7 @@ export function Search() {
         className="field-input body"
         type="search"
         aria-label="Search words and phrases"
-        placeholder="A word in Kinyarwanda or English"
+        placeholder={`A word in ${languageName} or English`}
         autoFocus
         value={query}
         onChange={(e) => {

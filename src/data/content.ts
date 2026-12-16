@@ -7,18 +7,27 @@ import { focusTopic, learnConfigFor, reconcileOrder, type Deck } from '../engine
 import type { Item, ItemForm, NumberPhrase } from '../engine/types';
 import { db, type KinyaDb } from './db';
 import { progressChanged } from './signals';
-import { supabase } from './supabase';
-import bundled from './seed/content.json';
+import { onlyCourseLanguage, supabase } from './supabase';
+import bundledRw from './seed/content.json';
+import bundledSw from './seed/sw/content.json';
 import bundledNumberSeed from './seed/numbers.json';
+import { courseLanguage } from './language';
 
 const PULL_BATCH = 1000;
 /** Course changes are rare, so a sync checks for them at most this often unless asked. */
 const CHECK_EVERY_MS = 5 * 60_000;
 const DECKS: Deck[] = ['words', 'phrases'];
 
+/** Each course language ships its own snapshot (decision 293). Only Kinyarwanda has numbers. */
+const bundled = (courseLanguage === 'sw' ? bundledSw : bundledRw) as {
+  items: unknown[];
+  item_forms: unknown[];
+};
 export const bundledItems = bundled.items as Item[];
 export const bundledForms = bundled.item_forms as ItemForm[];
-export const bundledNumbers = bundledNumberSeed.number_phrases as NumberPhrase[];
+export const bundledNumbers = (
+  courseLanguage === 'rw' ? bundledNumberSeed.number_phrases : []
+) as NumberPhrase[];
 
 const isNewer = (incoming: { updated_at: string }, stored?: { updated_at?: string }) =>
   !stored?.updated_at || Date.parse(incoming.updated_at) > Date.parse(stored.updated_at);
@@ -189,6 +198,9 @@ async function pullTable<T extends { id: string; updated_at: string }>(
   let after: string | null = null;
   for (;;) {
     let q = supabase!.from(table).select('*').order('updated_at').order('id').limit(PULL_BATCH);
+    // The server already sends only this language's rows; asking as well means a server
+    // without the language column fails the download instead of sending Kinyarwanda.
+    q = onlyCourseLanguage(q);
     // A migration can stamp more than a page of rows with the same time, so a later page
     // carries on after the last row's time and id, not just its time.
     if (from && after)
@@ -240,6 +252,11 @@ export function pullContent(d: KinyaDb = db, force = false): Promise<void> {
         cursor: newestStamp([...items, ...forms], state.cursor ?? '') || null,
         last_checked_at: new Date().toISOString(),
       });
+      if (courseLanguage !== 'rw') {
+        // Numbers are Kinyarwanda's only, for now.
+        if (changed) progressChanged.emit();
+        return;
+      }
       // Numbers keep their own place, since their table arrived after the course's.
       const numberState = (await d.content_state.get('numbers')) ?? {
         id: 'numbers' as const,

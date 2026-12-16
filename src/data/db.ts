@@ -8,6 +8,7 @@ import type { DrillScore } from '../engine/drill';
 import type { Item, ItemForm, NumberPhrase } from '../engine/types';
 import type { StoryFeedback } from '../engine/stories';
 import type { VerbState } from '../engine/verbs';
+import { language } from './language';
 
 export interface LearnStateRow {
   deck: Deck;
@@ -327,4 +328,5 @@ export class KinyaDb extends Dexie {
   }
 }
 
-export const db = new KinyaDb();
+/** The course language's database: Kinyarwanda's is the original one (decision 293). */
+export const db = new KinyaDb(language.dbName);

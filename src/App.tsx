@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -46,6 +46,12 @@ import { VerbBuilder } from './routes/VerbBuilder';
 import { UpdateBanner } from './routes/Update';
 import { OfflineBanner } from './routes/OfflineBanner';
 import { AccessGate } from './routes/Welcome';
+import { hasFeature, type Feature } from './data/language';
+
+/** A screen the course language doesn't have yet goes to Home (decision 293). */
+function Only({ feature, children }: { feature: Feature; children: ReactNode }) {
+  return hasFeature(feature) ? children : <Navigate to="/" replace />;
+}
 
 function TabsLayout() {
   const { pathname } = useLocation();
@@ -104,26 +110,131 @@ export function App() {
             </Route>
             <Route path="learn/:deck" element={<Learn />} />
             <Route path="review" element={<Review />} />
-            <Route path="verbs" element={<VerbBuilder />} />
+            <Route
+              path="verbs"
+              element={
+                <Only feature="verbs">
+                  <VerbBuilder />
+                </Only>
+              }
+            />
             <Route path="topics" element={<Topics />} />
             <Route path="words" element={<MyWords />} />
-            <Route path="placement" element={<Placement />} />
+            <Route
+              path="placement"
+              element={
+                <Only feature="placement">
+                  <Placement />
+                </Only>
+              }
+            />
             <Route path="changelog" element={<Changelog />} />
-            <Route path="drills/speaking" element={<SpeedSpeaking />} />
-            <Route path="drills/numbers" element={<NumberListening />} />
+            <Route
+              path="drills/speaking"
+              element={
+                <Only feature="numberDrills">
+                  <SpeedSpeaking />
+                </Only>
+              }
+            />
+            <Route
+              path="drills/numbers"
+              element={
+                <Only feature="numberDrills">
+                  <NumberListening />
+                </Only>
+              }
+            />
             <Route path="drills/recall" element={<QuickRecall />} />
-            <Route path="drills/pairs" element={<SoundPairs />} />
-            <Route path="drills/classes" element={<NounClasses />} />
-            <Route path="drills/families" element={<WordFamilies />} />
-            <Route path="drills/connections" element={<Connections />} />
-            <Route path="drills/building" element={<WordBuilding />} />
-            <Route path="drills/elision" element={<Elision />} />
-            <Route path="conversations" element={<Conversations />} />
-            <Route path="walk" element={<Walk />} />
-            <Route path="hints" element={<HintList />} />
+            <Route
+              path="drills/pairs"
+              element={
+                <Only feature="soundPairs">
+                  <SoundPairs />
+                </Only>
+              }
+            />
+            <Route
+              path="drills/classes"
+              element={
+                <Only feature="nounClasses">
+                  <NounClasses />
+                </Only>
+              }
+            />
+            <Route
+              path="drills/families"
+              element={
+                <Only feature="wordFamilies">
+                  <WordFamilies />
+                </Only>
+              }
+            />
+            <Route
+              path="drills/connections"
+              element={
+                <Only feature="connections">
+                  <Connections />
+                </Only>
+              }
+            />
+            <Route
+              path="drills/building"
+              element={
+                <Only feature="wordBuilding">
+                  <WordBuilding />
+                </Only>
+              }
+            />
+            <Route
+              path="drills/elision"
+              element={
+                <Only feature="elision">
+                  <Elision />
+                </Only>
+              }
+            />
+            <Route
+              path="conversations"
+              element={
+                <Only feature="conversations">
+                  <Conversations />
+                </Only>
+              }
+            />
+            <Route
+              path="walk"
+              element={
+                <Only feature="walk">
+                  <Walk />
+                </Only>
+              }
+            />
+            <Route
+              path="hints"
+              element={
+                <Only feature="wordNotes">
+                  <HintList />
+                </Only>
+              }
+            />
             <Route path="audio" element={<AudioEditor />} />
-            <Route path="stories" element={<Stories />} />
-            <Route path="stories/:id" element={<StoryReader />} />
+            <Route
+              path="stories"
+              element={
+                <Only feature="stories">
+                  <Stories />
+                </Only>
+              }
+            />
+            <Route
+              path="stories/:id"
+              element={
+                <Only feature="stories">
+                  <StoryReader />
+                </Only>
+              }
+            />
             <Route path="admin" element={<AdminHome />} />
             <Route path="admin/items/:id" element={<AdminItem />} />
             <Route path="admin/voices" element={<VoiceTest />} />

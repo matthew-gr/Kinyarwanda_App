@@ -25,7 +25,7 @@ import { getProfile } from './repo';
 import { answerSaved, progressChanged } from './signals';
 import { onAudioChecks } from './audioChecks';
 import { pushAudioChecks } from './audioChecksSync';
-import { supabase } from './supabase';
+import { onlyCourseLanguage, supabase } from './supabase';
 
 const PUSH_BATCH = 500;
 const PULL_BATCH = 1000;
@@ -331,10 +331,7 @@ async function pullStories(userId: string, d: KinyaDb): Promise<number> {
   for (;;) {
     const state = await getSyncState(d);
     // Admins can read every story; a device keeps only its learner's own.
-    let q = client
-      .from('stories')
-      .select('*')
-      .eq('user_id', userId)
+    let q = onlyCourseLanguage(client.from('stories').select('*').eq('user_id', userId))
       .order('updated_at')
       .limit(PULL_BATCH);
     if (state.story_cursor) q = q.gt('updated_at', state.story_cursor);
@@ -414,10 +411,9 @@ async function pullMyWords(userId: string, d: KinyaDb): Promise<number> {
   let changed = 0;
   for (;;) {
     const state = await getSyncState(d);
-    let q = client
-      .from('my_words')
-      .select(myWordColumns().join(', '))
-      .eq('user_id', userId)
+    let q = onlyCourseLanguage(
+      client.from('my_words').select(myWordColumns().join(', ')).eq('user_id', userId),
+    )
       .order('updated_at')
       .limit(PULL_BATCH);
     if (state.my_words_cursor) q = q.gt('updated_at', state.my_words_cursor);
@@ -483,12 +479,14 @@ async function pullScores(userId: string, d: KinyaDb): Promise<number> {
   let added = 0;
   for (;;) {
     const state = await getSyncState(d);
-    const { data, error } = await client
-      .from('drill_scores')
-      // All columns, so this works before and after the server gains on_time (Prompt 9).
-      .select('*')
-      .eq('user_id', userId)
-      .gt('seq', state.drill_cursor ?? 0)
+    const { data, error } = await onlyCourseLanguage(
+      client
+        .from('drill_scores')
+        // All columns, so this works before and after the server gains on_time (Prompt 9).
+        .select('*')
+        .eq('user_id', userId)
+        .gt('seq', state.drill_cursor ?? 0),
+    )
       .order('seq')
       .limit(PULL_BATCH);
     if (error) throw error;
@@ -534,11 +532,13 @@ async function pull(userId: string, state: SyncStateRow, d: KinyaDb): Promise<nu
   let cursor = state.cursor;
   let added = 0;
   for (;;) {
-    const { data, error } = await client
-      .from('answer_events')
-      .select('id, item_id, form_id, module, card_view_id, result, answered_at, seq')
-      .eq('user_id', userId)
-      .gt('seq', cursor)
+    const { data, error } = await onlyCourseLanguage(
+      client
+        .from('answer_events')
+        .select('id, item_id, form_id, module, card_view_id, result, answered_at, seq')
+        .eq('user_id', userId)
+        .gt('seq', cursor),
+    )
       .order('seq')
       .limit(PULL_BATCH);
     if (error) throw error;
