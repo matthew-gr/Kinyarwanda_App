@@ -5,6 +5,7 @@
 import { DEFAULT_REMINDER_HOUR } from '../../supabase/functions/_shared/reminders';
 import { db, type KinyaDb } from './db';
 import { supabase } from './supabase';
+import { isKinyarwanda } from './language';
 
 const VAPID_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '';
 const UPLOADED_KEY = 'kinyarwanda.next-due-uploaded';
@@ -140,7 +141,9 @@ function remember(due: string | null): void {
  * Called after each sync. Does nothing for learners without reminders.
  */
 export async function uploadNextDue(userIdNow: string, d: KinyaDb = db): Promise<void> {
-  if (!supabase) return;
+  // The account has one reminder time, so for now it follows the Kinyarwanda course only: two
+  // courses on one device would otherwise overwrite each other's time (decision 296).
+  if (!supabase || !isKinyarwanda) return;
   const due = await nextDue(d);
   let last: string | null = null;
   try {

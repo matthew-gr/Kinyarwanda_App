@@ -30,6 +30,17 @@ import { downloadProgress, readProgressFile, restoreProgress } from '../data/bac
 import { waitInWords } from './cardText';
 import { lastPlacement } from '../data/placement';
 import { useProgressVersion } from './useProgressVersion';
+import {
+  courseLanguage,
+  hasFeature,
+  isKinyarwanda,
+  LANGUAGE_CHOICE_FOR_EVERYONE,
+  LANGUAGE_CODES,
+  LANGUAGES,
+  languageName,
+  setCourseLanguage,
+} from '../data/language';
+import { useDebugMode } from './useDebugMode';
 
 /** The daily goal's range, in new items a day. */
 const MIN_GOAL = 1;
@@ -216,9 +227,10 @@ export function Profile() {
   return (
     <div className="stack">
       <SectionHeader as="h1" size="large" title="Profile" subtitle="Your progress and account" />
+      <LanguagePanel />
       <Identity />
       <Progress />
-      <PlacementPanel />
+      {hasFeature('placement') ? <PlacementPanel /> : null}
       <PhonePanel signedIn={!!status.email} />
       {status.state === 'unavailable' ? (
         <section className="panel">
@@ -349,6 +361,44 @@ function Identity() {
           Save name
         </button>
       </form>
+    </section>
+  );
+}
+
+/**
+ * Which language the learner studies (decision 296). Each has its own course and progress on
+ * this device and on the account; switching reloads the app in the other one.
+ */
+function LanguagePanel() {
+  const debug = useDebugMode();
+  if (!LANGUAGE_CHOICE_FOR_EVERYONE && !debug && isKinyarwanda) return null;
+  return (
+    <section className="panel" aria-labelledby="language-title">
+      <h2 id="language-title" className="h2-bold">
+        Language
+      </h2>
+      <p className="body">You’re learning {languageName}.</p>
+      {LANGUAGE_CODES.filter((code) => code !== courseLanguage).map((code) => (
+        <button
+          key={code}
+          type="button"
+          className="btn btn-missed"
+          onClick={() => setCourseLanguage(code)}
+        >
+          Switch to {LANGUAGES[code].name}
+        </button>
+      ))}
+      <p className="body-small">
+        Each language keeps its own words, reviews, streak and own words list, so switching back
+        finds everything where you left it. Your name, picture, daily goal and time spent are
+        shared.
+      </p>
+      {isKinyarwanda ? null : (
+        <p className="body-small">
+          The {languageName} course is new: its words are a first draft that a {languageName}{' '}
+          speaker hasn’t checked yet, and they have no recordings yet.
+        </p>
+      )}
     </section>
   );
 }

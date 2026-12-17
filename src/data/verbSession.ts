@@ -26,6 +26,7 @@ import { db, type KinyaDb, type VerbStateRow } from './db';
 import { getProfile, setVerbLevel } from './repo';
 import { progressChanged } from './signals';
 import { bundledVerbForms, bundledVerbs } from './verbSeed';
+import { isKinyarwanda } from './language';
 
 export type VerbView =
   | { type: 'intro'; level: number }
@@ -85,8 +86,11 @@ export class VerbSession {
       getProfile(d),
       d.item_forms.filter((f) => !!f.audio_path).toArray(),
     ]);
-    const stored: VerbProgress = row ?? createVerbProgress(profile.verb_level);
-    const progress = followProfileLevel(stored, profile.verb_level);
+    // The account's verb level is Kinyarwanda's; another course keeps its level on this device
+    // (decision 296).
+    const level = isKinyarwanda ? profile.verb_level : (row?.state.level ?? 1);
+    const stored: VerbProgress = row ?? createVerbProgress(level);
+    const progress = followProfileLevel(stored, level);
     const audio = new Map(voiced.map((f) => [f.text, f.audio_path!]));
     const session = new VerbSession(progress, audio, {
       rng: deps.rng ?? createAppRng(),
@@ -162,7 +166,7 @@ export class VerbSession {
       this.progress = out.progress;
       await this.save();
       if (out.unlocked) {
-        await setVerbLevel(out.unlocked, this.d);
+        if (isKinyarwanda) await setVerbLevel(out.unlocked, this.d);
         // Learn, Review and Home read the level; this tells them it changed.
         progressChanged.emit();
       }

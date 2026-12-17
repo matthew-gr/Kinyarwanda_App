@@ -47,7 +47,15 @@ export function samePerson(who: WhoKey, whom: WhomKey): boolean {
 const key = (who: string, when: string, whom: string | null, family?: string | null) =>
   `${who}/${when}/${whom ?? '-'}${family ? `/${family}` : ''}`;
 
-export function checkVerbs(verbs: readonly Verb[], forms: readonly VerbForm[]): VerbProblem[] {
+/**
+ * Checks a language's verbs. Kinyarwanda's past forms take each verb's own past ending;
+ * Swahili's keep a (pastEnding false: nilicheza, nimecheza; decision 296).
+ */
+export function checkVerbs(
+  verbs: readonly Verb[],
+  forms: readonly VerbForm[],
+  { pastEnding = true }: { pastEnding?: boolean } = {},
+): VerbProblem[] {
   const out: VerbProblem[] = [];
   const ids = new Set(verbs.map((v) => v.id));
   for (const f of forms) {
@@ -67,7 +75,7 @@ export function checkVerbs(verbs: readonly Verb[], forms: readonly VerbForm[]): 
       if (f.level !== levelOf(f)) {
         out.push({ verbId: v.id, formId: f.id, message: `${k} should be level ${levelOf(f)}.` });
       }
-      const past = f.when === 'recent' || f.when === 'past';
+      const past = pastEnding && (f.when === 'recent' || f.when === 'past');
       const wish = f.when === 'wish';
       if (wish ? f.ending !== 'e' : past === (f.ending === 'a')) {
         out.push({

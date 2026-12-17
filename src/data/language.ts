@@ -1,0 +1,129 @@
+// Which language the learner is studying (decision 296): Kinyarwanda, or Swahili. It is chosen on
+// Profile and kept on this device. Each language has its own course and its own progress, kept in
+// its own IndexedDB database, so switching never mixes two courses; the server keeps them apart
+// by a `language` column it fills in from a request header (see supabase.ts).
+//
+// The choice is read once, when the app starts: switching saves it and reloads the app, so every
+// module opens the other language's database from the start.
+
+export type CourseLanguage = 'rw' | 'sw';
+
+export interface LanguageInfo {
+  code: CourseLanguage;
+  /** As the learner sees it: "Kinyarwanda". */
+  name: string;
+  /** The IndexedDB database. Kinyarwanda keeps the app's original one, so its progress stays. */
+  dbName: string;
+  /** The BCP 47 tag for `lang` attributes on course text. */
+  tag: string;
+}
+
+export const LANGUAGES: Readonly<Record<CourseLanguage, LanguageInfo>> = {
+  rw: { code: 'rw', name: 'Kinyarwanda', dbName: 'kinyarwanda', tag: 'rw' },
+  sw: { code: 'sw', name: 'Swahili', dbName: 'kinyarwanda-sw', tag: 'sw' },
+};
+
+export const LANGUAGE_CODES = Object.keys(LANGUAGES) as CourseLanguage[];
+
+const KEY = 'kinyarwanda.course-language';
+
+const isLanguage = (v: unknown): v is CourseLanguage =>
+  typeof v === 'string' && (LANGUAGE_CODES as string[]).includes(v);
+
+function readLanguage(): CourseLanguage {
+  try {
+    const saved = localStorage.getItem(KEY);
+    return isLanguage(saved) ? saved : 'rw';
+  } catch {
+    return 'rw';
+  }
+}
+
+/** The language this session runs in. Fixed until the app reloads. */
+export const courseLanguage: CourseLanguage = readLanguage();
+
+export const language: LanguageInfo = LANGUAGES[courseLanguage];
+
+/** "Kinyarwanda" or "Swahili". */
+export const languageName = language.name;
+
+export const isKinyarwanda = courseLanguage === 'rw';
+
+/**
+ * Saves the choice and reloads the app on Home, so it opens the other language's course. The
+ * reload is skipped where there is nothing to reload (the unit tests).
+ */
+export function setCourseLanguage(next: CourseLanguage, reload = true): void {
+  try {
+    localStorage.setItem(KEY, next);
+  } catch {
+    // Storage can be blocked; then the app stays in the language it is in.
+    return;
+  }
+  if (reload && next !== courseLanguage && typeof location !== 'undefined') location.assign('/');
+}
+
+/**
+ * A localStorage key for something kept per language, such as a repeat book or a round wall:
+ * Kinyarwanda keeps the key it always had; another language adds its code.
+ */
+export const perLanguageKey = (key: string, lang: CourseLanguage = courseLanguage) =>
+  lang === 'rw' ? key : `${key}.${lang}`;
+
+/**
+ * The modules a language has so far. Kinyarwanda has them all. Swahili starts with the ones that
+ * work on any course: Learn, Review, Quick Recall, Topics, My words and Search, and the Verb
+ * Builder, whose slots are the same in both languages (only the pieces differ). The others are
+ * built on Kinyarwanda's grammar (its noun classes, verb forms, numbers and sounds) or its own
+ * content (stories, conversations, the walk), and wait until Swahili has its own.
+ */
+export type Feature =
+  | 'conversations'
+  | 'stories'
+  | 'verbs'
+  | 'numberDrills'
+  | 'soundPairs'
+  | 'nounClasses'
+  | 'wordFamilies'
+  | 'connections'
+  | 'elision'
+  | 'wordBuilding'
+  | 'walk'
+  | 'placement'
+  | 'wordNotes';
+
+/** Swahili builds verbs like Kinyarwanda, from its own pieces (decision 296). */
+const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs']);
+
+export function hasFeature(feature: Feature, lang: CourseLanguage = courseLanguage): boolean {
+  return lang === 'rw' || SWAHILI_FEATURES.has(feature);
+}
+
+/**
+ * Whether every learner sees the language choice on Profile. Off until a Swahili speaker has
+ * checked the Swahili course: until then it shows with debug mode on (Profile, Settings), and
+ * always on a device already in Swahili, so it can switch back.
+ */
+export const LANGUAGE_CHOICE_FOR_EVERYONE = false;
+
+/** Home's module titles that need a feature; the rest work in every language. */
+const MODULE_FEATURES: Readonly<Record<string, Feature>> = {
+  Conversations: 'conversations',
+  Stories: 'stories',
+  'Verb Builder': 'verbs',
+  'Speed Speaking': 'numberDrills',
+  'Number Listening': 'numberDrills',
+  'Sound Pairs': 'soundPairs',
+  'Noun Classes': 'nounClasses',
+  'Word Families': 'wordFamilies',
+  Connections: 'connections',
+  Elision: 'elision',
+  'Word Building': 'wordBuilding',
+  'Nyamirambo Walk': 'walk',
+};
+
+/** True when Home's module of this title is in the language's course. */
+export function moduleAvailable(title: string, lang: CourseLanguage = courseLanguage): boolean {
+  const feature = MODULE_FEATURES[title];
+  return feature === undefined || hasFeature(feature, lang);
+}

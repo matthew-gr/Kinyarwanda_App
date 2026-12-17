@@ -30,6 +30,7 @@ import { addToLearn } from '../data/stories';
 import type { Item } from '../engine/types';
 import { Recorder } from './Recorder';
 import { useProgressVersion } from './useProgressVersion';
+import { isKinyarwanda, language, languageName } from '../data/language';
 
 const statusText = (s: MyWordStatus | undefined) =>
   !s || s.type === 'new'
@@ -98,8 +99,8 @@ export function MyWords() {
             Add a word
           </h2>
           <p className="body-small">
-            The Kinyarwanda root and what it means. It goes to Learn, then to Review once you know
-            it.
+            {isKinyarwanda ? 'The Kinyarwanda root' : `The ${languageName} word`} and what it means.
+            It goes to Learn, then to Review once you know it.
           </p>
           <WordForm
             submitLabel="Add to my words"
@@ -397,10 +398,10 @@ export function WordForm({
   return (
     <form className="form" onSubmit={(e) => void submit(e)}>
       <label className="field">
-        <span className="body-small-bold">Kinyarwanda</span>
+        <span className="body-small-bold">{languageName}</span>
         <input
           className="field-input"
-          lang="rw"
+          lang={language.tag}
           autoCapitalize="none"
           autoComplete="off"
           maxLength={RW_MAX}

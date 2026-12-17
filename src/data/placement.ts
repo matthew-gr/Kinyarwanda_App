@@ -10,6 +10,7 @@ import { getProfile, loadDeck, saveLearnRow, setVerbLevel } from './repo';
 import { progressChanged } from './signals';
 import { requestSync } from './sync';
 import { bundledVerbForms } from './verbSeed';
+import { perLanguageKey } from './language';
 
 /**
  * Made-up words that sound like Kinyarwanda, to catch guessing, as the LexTALE test does.
@@ -51,7 +52,7 @@ export interface PlacementSummary {
   added: number;
 }
 
-const LAST_KEY = 'kinya.placement';
+const LAST_KEY = perLanguageKey('kinya.placement');
 
 /** The last check on this device, for Profile. */
 export function lastPlacement(): PlacementSummary | null {

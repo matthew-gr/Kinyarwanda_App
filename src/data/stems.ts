@@ -8,6 +8,7 @@ import { BRIDGES, type Bridge } from './bridges';
 import { db, type KinyaDb } from './db';
 import { familyOf, HINTS, type WordHint } from './hints';
 import { loadOrigins } from './origins';
+import { hasFeature } from './language';
 
 export interface FamilyWord {
   itemId: string;
@@ -43,6 +44,8 @@ const MAX_LOOK_ALIKES = 4;
 /** True when the word has a family, a hint or a bridge to show. */
 export const hasWordNotes = (item: Item) =>
   item.source !== 'learner' &&
+  // Families, hints and bridges are written for Kinyarwanda words (decision 296).
+  hasFeature('wordNotes') &&
   (familyOf(item.base) !== null || item.base in HINTS || item.base in BRIDGES);
 
 const norm = (s: string) => s.toLowerCase().replaceAll('’', "'");

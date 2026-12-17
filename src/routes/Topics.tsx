@@ -7,6 +7,7 @@ import { AppBar } from '../components/AppBar';
 import { PracticeRow } from '../components/PracticeRow';
 import { chooseTopic, loadTopics, type TopicsView } from '../data/topics';
 import { useProgressVersion } from './useProgressVersion';
+import { hasFeature, languageName } from '../data/language';
 
 const TONES = ['green', 'blue', 'yellow'] as const;
 
@@ -43,8 +44,10 @@ export function Topics() {
             <section className="panel">
               <p className="body">
                 Topics open once you&rsquo;ve learned the first {view.firstBand.total} words (
-                {view.firstBand.learned} of {view.firstBand.total} so far). Already know some
-                Kinyarwanda? The placement check on Profile can place you past them.
+                {view.firstBand.learned} of {view.firstBand.total} so far).
+                {hasFeature('placement')
+                  ? ` Already know some ${languageName}? The placement check on Profile can place you past them.`
+                  : null}
               </p>
             </section>
           ) : focus ? (

@@ -15,10 +15,11 @@ import { MIN_NOUNS as CLASS_NOUNS } from '../engine/nounClasses';
 import { MIN_PAIRS, usablePairs } from '../engine/soundPairs';
 import type { RecallStatus } from './drills';
 import { wordGate } from '../engine/unlocks';
+import { perLanguageKey } from './language';
 
-const KEY = 'kinyarwanda.lastPractised';
+const KEY = perLanguageKey('kinyarwanda.lastPractised');
 /** Modules seen open on Home (decision 240), so one that opens later can be called new. */
-const SEEN_KEY = 'kinyarwanda.modulesSeenOpen';
+const SEEN_KEY = perLanguageKey('kinyarwanda.modulesSeenOpen');
 
 /** Home's module titles by the start of their screen's path. */
 const BY_PATH: ReadonlyArray<[RegExp, string]> = [

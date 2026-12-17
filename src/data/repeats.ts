@@ -1,6 +1,7 @@
 // The exercises' repeat books (engine/repeats.ts), kept on this device.
 
 import { dueCount, noteAnswer, questionKey, type RepeatBook } from '../engine/repeats';
+import { perLanguageKey } from './language';
 
 export type RepeatDrill =
   | 'speed_speaking'
@@ -13,7 +14,7 @@ export type RepeatDrill =
   | 'word_building'
   | 'elision';
 
-const KEY = 'kinyarwanda.repeats';
+const KEY = perLanguageKey('kinyarwanda.repeats');
 
 function readAll(): Partial<Record<RepeatDrill, RepeatBook>> {
   try {

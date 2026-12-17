@@ -1,7 +1,9 @@
 // Words the learner said they confused (decision 223; learner feedback of 30 November): a word
 // and the one they took it for. Sound Pairs asks about these pairs first. Kept on this device.
 
-const KEY = 'kinyarwanda.confusions';
+import { perLanguageKey } from './language';
+
+const KEY = perLanguageKey('kinyarwanda.confusions');
 const listeners = new Set<() => void>();
 
 export interface Confusion {

@@ -16,7 +16,7 @@ import {
   type Streak,
 } from '../engine/stats';
 import { db, type KinyaDb } from './db';
-import { getProfile } from './repo';
+import { courseVerbLevel, getProfile } from './repo';
 
 export interface ProgressStats {
   streak: Streak;
@@ -87,7 +87,7 @@ export async function loadProgressStats(now: number, d: KinyaDb = db): Promise<P
     phrasesLearned,
     learnedToday: days.get(dayKey(now))?.learned ?? 0,
     dailyGoal: profile.daily_goal,
-    verbLevel: profile.verb_level,
+    verbLevel: await courseVerbLevel(profile, d),
     badges: badges(wordTimes),
     recent: month.slice(-14),
     accuracy7: reviewAccuracy(month.slice(-7)),

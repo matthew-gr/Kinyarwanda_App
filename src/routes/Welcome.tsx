@@ -11,6 +11,7 @@ import {
 } from '../data/invites';
 import { supabase } from '../data/supabase';
 import { EmailSignIn } from './EmailSignIn';
+import { languageName } from '../data/language';
 
 export function AccessGate({ children }: { children: ReactNode }) {
   // A build without accounts has nothing to check, so it opens.
@@ -40,7 +41,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
   return (
     <main className="screen screen-welcome">
       <header className="welcome-head">
-        <h1 className="h1-bold">Kinyarwanda</h1>
+        <h1 className="h1-bold">{languageName}</h1>
         <p className="body">Learn the words, hear them and use them.</p>
       </header>
       {access.state === 'signed-out' ? (

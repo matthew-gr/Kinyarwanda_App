@@ -1,6 +1,7 @@
 // Text and audio for flashcards, shared by Learn and Review.
 
 import { applyAudioSpeed } from '../data/audioSpeed';
+import { isKinyarwanda } from '../data/language';
 import { wordShape, type WordShape } from '../engine/morphology';
 import { syllables } from '../engine/pronunciation';
 import type { Item, ItemForm } from '../engine/types';
@@ -120,7 +121,8 @@ export function waitInWords(ms: number): string {
 
 /** The shape of a card's form, or null when it can't be split (or is the learner's own word). */
 export function shapeOf(item: Item, form: ItemForm): WordShape | null {
-  if (item.source === 'learner') return null;
+  // Words are split by Kinyarwanda's prefixes; other courses don't split yet (decision 296).
+  if (item.source === 'learner' || !isKinyarwanda) return null;
   return wordShape({
     text: form.text,
     base: item.base,

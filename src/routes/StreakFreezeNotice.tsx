@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { loadStreak } from '../data/progressStats';
 import { useProgressVersion } from './useProgressVersion';
+import { perLanguageKey } from '../data/language';
 
 /** The frozen day this device last told the learner about. */
-const SEEN_KEY = 'kinya.streakFreezeSeen';
+const SEEN_KEY = perLanguageKey('kinya.streakFreezeSeen');
 
 function seenFreeze(): string | null {
   try {

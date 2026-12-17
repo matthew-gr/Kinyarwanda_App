@@ -1,21 +1,31 @@
-// Writes a migration that loads src/data/seed/content.json into the Supabase content tables.
-// Rows that already exist are left alone, so edits made in the admin screens are never undone.
+// Writes a migration that loads src/data/seed/content.json into the Supabase content tables, or
+// with sw, the Swahili course's src/data/seed/sw/content.json (decision 296). Rows that already
+// exist are left alone, so edits made in the admin screens are never undone.
 //
-//   node scripts/content-sql.ts <migration file name>
+//   node scripts/content-sql.ts <migration file name> [sw]
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const name = process.argv[2];
-if (!name) throw new Error('Usage: node scripts/content-sql.ts <migration file name>');
+if (!name) throw new Error('Usage: node scripts/content-sql.ts <migration file name> [sw]');
+const swahili = process.argv[3] === 'sw';
+const seed = swahili ? 'src/data/seed/sw/content.json' : 'src/data/seed/content.json';
 
-const content = JSON.parse(
-  readFileSync(new URL('../src/data/seed/content.json', import.meta.url), 'utf8'),
-) as { items: object[]; item_forms: object[] };
+const content = JSON.parse(readFileSync(new URL(`../${seed}`, import.meta.url), 'utf8')) as {
+  items: object[];
+  item_forms: object[];
+};
 
 const literal = (rows: object[]) => `'${JSON.stringify(rows).replaceAll("'", "''")}'::jsonb`;
 
-const sql = `-- AI-drafted course content, from src/data/seed/content.json (scripts/content-sql.ts).
--- Existing rows are kept, so admin edits are never overwritten.
+const sql = `-- AI-drafted course content, from ${seed} (scripts/content-sql.ts).
+-- Existing rows are kept, so admin edits are never overwritten.${
+  swahili
+    ? `
+-- The Swahili course (decision 296): every row says language sw, so only Swahili devices see it.
+-- AI DRAFT, not yet checked by a Swahili speaker.`
+    : ''
+}
 
 create temp table draft_items on commit drop as
   select * from jsonb_populate_recordset(null::public.items, ${literal(content.items)});
