@@ -156,11 +156,95 @@ export const FAMILY_PIECES: Record<FamilyKey | 'none', { piece: string; label: s
 };
 
 /**
+ * The pieces a course language's tiles teach (decision 293). The slots, their keys and the
+ * grading are the same in every language, since Kinyarwanda and Swahili build a verb the same
+ * way: who, when, whom, the action, its family, the ending. Only the pieces on the tiles, and the
+ * level the ending is first asked, differ.
+ */
+export interface VerbGrammar {
+  code: 'rw' | 'sw';
+  who: Record<WhoKey, { piece: string; label: string }>;
+  when: Record<WhenKey, { piece: string; label: string }>;
+  whom: Record<WhomKey | 'none', { piece: string; label: string }>;
+  family: Record<FamilyKey | 'none', { piece: string; label: string }>;
+  /**
+   * The level whose words first change their ending: Kinyarwanda's past endings at 4; Swahili
+   * keeps a in every time, so its ending is only asked with wishes, at 6.
+   */
+  endingLevel: number;
+}
+
+export const RW_GRAMMAR: VerbGrammar = {
+  code: 'rw',
+  who: WHO_PIECES,
+  when: WHEN_PIECES,
+  whom: WHOM_PIECES,
+  family: FAMILY_PIECES,
+  endingLevel: 4,
+};
+
+/**
+ * Swahili's pieces (decision 293): ni + na + chez + a is ninacheza, I play. AI DRAFT, for a
+ * Swahili speaker to check with the verbs' stored forms.
+ */
+export const SW_GRAMMAR: VerbGrammar = {
+  code: 'sw',
+  who: {
+    '1sg': { piece: 'ni', label: 'I' },
+    '2sg': { piece: 'u', label: 'you' },
+    '3sg': { piece: 'a', label: 'he or she' },
+    '1pl': { piece: 'tu', label: 'we' },
+    '2pl': { piece: 'm', label: 'you all' },
+    '3pl': { piece: 'wa', label: 'they' },
+    it7: { piece: 'ki', label: 'it' },
+    it8: { piece: 'vi', label: 'they (things)' },
+  },
+  when: {
+    now: { piece: 'na', label: 'now' },
+    future: { piece: 'ta', label: 'tomorrow or later' },
+    narrative: { piece: 'ka', label: 'and then' },
+    recent: { piece: 'me', label: 'have done, just now' },
+    past: { piece: 'li', label: 'in the past' },
+    wish: { piece: '', label: "wish, let's" },
+    soon: { piece: 'nakaribia ku', label: 'about to' },
+    going: { piece: 'nakwenda ku', label: 'going to' },
+    done: { piece: 'memaliza ku', label: 'finished' },
+    want: { piece: 'nataka ku', label: 'want to' },
+    can: { piece: 'naweza ku', label: 'can' },
+    must: { piece: 'napaswa ku', label: 'must' },
+  },
+  whom: {
+    none: { piece: '', label: 'no one' },
+    '1sg': { piece: 'ni', label: 'me' },
+    '2sg': { piece: 'ku', label: 'you' },
+    '3sg': { piece: 'm', label: 'him or her' },
+    '1pl': { piece: 'tu', label: 'us' },
+    '3pl': { piece: 'wa', label: 'them' },
+  },
+  family: {
+    none: { piece: '', label: 'plain' },
+    ana: { piece: 'an', label: 'together, each other' },
+    ira: { piece: 'i', label: 'for someone' },
+    isha: { piece: 'ish', label: 'make someone' },
+  },
+  endingLevel: 6,
+};
+
+let grammar: VerbGrammar = RW_GRAMMAR;
+
+/** The course language's verb pieces; set once at start by the data layer (verbSeed.ts). */
+export const verbGrammar = (): VerbGrammar => grammar;
+export function setVerbGrammar(next: VerbGrammar): void {
+  grammar = next;
+}
+
+/**
  * The family piece as it sounds after this root: ir and ish become er and esh after a root
- * whose last vowel is e or o (gukorera, gukoresha).
+ * whose last vowel is e or o (gukorera, gukoresha); Swahili's i and ish do the same (pikia,
+ * somea, chekesha).
  */
 export function familyPiece(family: FamilyKey | 'none', root: string): string {
-  const piece = FAMILY_PIECES[family].piece;
+  const piece = grammar.family[family].piece;
   const vowel = root.match(/[aeiou](?=[^aeiou]*$)/)?.[0];
   return vowel === 'e' || vowel === 'o' ? piece.replace(/^i/, 'e') : piece;
 }
@@ -175,7 +259,7 @@ export function slotsForLevel(level: number): Slot[] {
   if (level >= 3) slots.push('whom');
   slots.push('action');
   if (level >= 5) slots.push('family');
-  if (level >= 4) slots.push('ending');
+  if (level >= grammar.endingLevel) slots.push('ending');
   return slots;
 }
 
@@ -321,14 +405,14 @@ export function tilesFor(
   const sameVerb = usable.filter((f) => f.verb_id === target.verb_id);
   if (slot === 'who') {
     const keys = new Set(sameVerb.filter((f) => f.when === target.when).map((f) => f.who));
-    return WHO_ORDER.filter((k) => keys.has(k)).map((k) => ({ slot, value: k, ...WHO_PIECES[k] }));
+    return WHO_ORDER.filter((k) => keys.has(k)).map((k) => ({ slot, value: k, ...grammar.who[k] }));
   }
   if (slot === 'when') {
     const keys = new Set(sameVerb.map((f) => f.when));
     return WHEN_ORDER.filter((k) => keys.has(k)).map((k) => ({
       slot,
       value: k,
-      ...WHEN_PIECES[k],
+      ...grammar.when[k],
     }));
   }
   if (slot === 'whom') {
@@ -336,7 +420,7 @@ export function tilesFor(
     const values: (WhomKey | 'none')[] = ['none', ...WHOM_ORDER];
     return values
       .filter((k) => keys.has(k === 'none' ? null : k))
-      .map((k) => ({ slot, value: k, ...WHOM_PIECES[k] }));
+      .map((k) => ({ slot, value: k, ...grammar.whom[k] }));
   }
   if (slot === 'action') {
     const verbIds = new Set(usable.map((f) => f.verb_id));
@@ -359,7 +443,12 @@ export function tilesFor(
     const values: (FamilyKey | 'none')[] = ['none', ...FAMILY_ORDER];
     return values
       .filter((k) => keys.has(k))
-      .map((k) => ({ slot, value: k, piece: familyPiece(k, root), label: FAMILY_PIECES[k].label }));
+      .map((k) => ({
+        slot,
+        value: k,
+        piece: familyPiece(k, root),
+        label: grammar.family[k].label,
+      }));
   }
   // The ending: a, e once wishes are known, this verb's past ending, and another verb's, so the
   // past ending is recalled.
@@ -586,16 +675,16 @@ export interface Piece {
  */
 export function formPieces(form: VerbForm, verb: Verb): Piece[] {
   const pieces: Piece[] = [
-    { slot: 'who', ...WHO_PIECES[form.who] },
-    { slot: 'when', ...WHEN_PIECES[form.when] },
+    { slot: 'who', ...grammar.who[form.who] },
+    { slot: 'when', ...grammar.when[form.when] },
   ];
-  if (form.whom) pieces.push({ slot: 'whom', ...WHOM_PIECES[form.whom] });
+  if (form.whom) pieces.push({ slot: 'whom', ...grammar.whom[form.whom] });
   pieces.push({ slot: 'action', piece: verb.root, label: verb.en });
   if (form.family) {
     pieces.push({
       slot: 'family',
       piece: familyPiece(form.family, verb.root),
-      label: FAMILY_PIECES[form.family].label,
+      label: grammar.family[form.family].label,
     });
   }
   pieces.push({

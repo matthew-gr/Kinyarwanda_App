@@ -6,57 +6,58 @@
 //
 // Then write its migration: node scripts/content-sql.ts <file name> sw
 
-import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { bandFor } from '../../src/engine/vocabulary.ts';
-import { SWAHILI_PHRASES, SWAHILI_WORDS } from './words.ts';
+import { swahiliId, swahiliSyllables } from './ids.ts';
+import { SWAHILI_PHRASES, SWAHILI_WORDS, type SwahiliWord } from './words.ts';
+import { CHUNK_1 } from './common-chunk1.ts';
+import { CHUNK_2 } from './common-chunk2.ts';
+import { CHUNK_3 } from './common-chunk3.ts';
+import { CHUNK_4 } from './common-chunk4.ts';
+import { CHUNK_5 } from './common-chunk5.ts';
+import { CHUNK_6 } from './common-chunk6.ts';
+import { EXTRA } from './common-extra.ts';
+
+/** How many words the course has: Common 100 to Common 2000, like the Kinyarwanda course. */
+const WORD_COUNT = 2000;
+
+/**
+ * The words in rank order: the first 200, then ranks 201 to 2000 following the Kinyarwanda
+ * course's meanings, then more everyday words to make up the 2,000. A word already used keeps
+ * its first place; later repeats are dropped, so the ranks stay one per word.
+ */
+function rankedWords(): SwahiliWord[] {
+  const seen = new Set<string>();
+  const out: SwahiliWord[] = [];
+  let dropped = 0;
+  for (const w of [
+    SWAHILI_WORDS,
+    CHUNK_1,
+    CHUNK_2,
+    CHUNK_3,
+    CHUNK_4,
+    CHUNK_5,
+    CHUNK_6,
+    EXTRA,
+  ].flat()) {
+    const key = w.base.toLowerCase();
+    if (seen.has(key)) {
+      dropped += 1;
+      continue;
+    }
+    seen.add(key);
+    out.push(w);
+  }
+  if (out.length < WORD_COUNT)
+    throw new Error(`Only ${out.length} words; add more to common-extra.ts`);
+  console.log(`${dropped} repeats dropped; ${out.length - WORD_COUNT} spare words not used`);
+  return out.slice(0, WORD_COUNT);
+}
 
 const OUT = new URL('../../src/data/seed/sw/content.json', import.meta.url);
 /** The draft's date; the migration restamps rows still carrying it. */
 const STAMP = '2026-12-16T00:00:00.000Z';
 const SOURCE = 'ai:claude';
-
-/** A name-based (version 5) UUID in a namespace of the Swahili course's own. */
-const NAMESPACE = Buffer.from('5c0a3e2f9d6b4e1a8f7c2b4d6e8a0c1e', 'hex');
-export function swahiliId(name: string): string {
-  const hash = createHash('sha1').update(NAMESPACE).update(name, 'utf8').digest();
-  hash[6] = (hash[6]! & 0x0f) | 0x50;
-  hash[8] = (hash[8]! & 0x3f) | 0x80;
-  const h = hash.subarray(0, 16).toString('hex');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
-
-/**
- * Swahili syllables, joined with underscores: open syllables like Kinyarwanda's, except that
- * m before a consonant other than b or w is a syllable of its own (m_to_to, m_ti), as is n
- * before ch, t, s or n at the start of a word (n_chi, n_ne). The apostrophe of ng’ stays.
- */
-export function swahiliSyllables(text: string): string {
-  return text
-    .split(/\s+/)
-    .map((w) => {
-      let letters = w
-        .toLowerCase()
-        .replaceAll('’', "'")
-        .replace(/[^a-z']/g, '');
-      const parts: string[] = [];
-      const syllabic = /^m(?=[^aeiouwby'])|^n(?=ch|t|s|n)/.exec(letters);
-      if (syllabic) {
-        parts.push(syllabic[0]);
-        letters = letters.slice(1);
-      }
-      const open = letters.match(/[^aeiou]*[aeiou]/g) ?? [];
-      const tail = letters.slice(open.join('').length);
-      parts.push(...open);
-      if (tail) {
-        if (parts.length === 0) parts.push(tail);
-        else parts[parts.length - 1] += tail;
-      }
-      return parts.join('_').replaceAll("'", '’');
-    })
-    .filter(Boolean)
-    .join(' ');
-}
 
 interface Row {
   [key: string]: unknown;
@@ -85,7 +86,7 @@ const form = (itemId: string, key: string, text: string, en: string, extra: Row)
   ...extra,
 });
 
-SWAHILI_WORDS.forEach((w, i) => {
+rankedWords().forEach((w, i) => {
   const rank = i + 1;
   const id = swahiliId(`word:${w.base}`);
   items.push({

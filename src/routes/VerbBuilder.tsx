@@ -5,7 +5,7 @@ import { cx } from '../components/cx';
 import { Icon } from '../components/Icon';
 import { SessionHeader } from '../components/SessionHeader';
 import { VerbSession, type VerbAnswer, type VerbView } from '../data/verbSession';
-import { LEVEL_INFO, LEVELS_BUILT, workedExamples } from '../engine/verbLevels';
+import { levelInfo, LEVELS_BUILT, workedExamples } from '../engine/verbLevels';
 import {
   formPieces,
   slotValue,
@@ -20,6 +20,7 @@ import {
 import { playAudio } from './cardText';
 import { useDebugMode } from './useDebugMode';
 import { pictureFor } from './verbPictures';
+import { language } from '../data/language';
 
 const SLOT_NAMES: Record<MasterySlot, string> = {
   who: 'Who',
@@ -130,7 +131,7 @@ function RoundHeader({ view }: { view: RoundView }) {
   return (
     <>
       <SessionHeader
-        level={`Level ${view.level}: ${LEVEL_INFO[view.level]?.name ?? ''}`}
+        level={`Level ${view.level}: ${levelInfo()[view.level]?.name ?? ''}`}
         meta={view.guided ? 'Guided practice' : `${view.mastered} of ${view.total} mastered`}
         progress={view.total ? view.mastered / view.total : 0}
         progressLabel="Level progress"
@@ -153,8 +154,8 @@ function StillToMaster({ view }: { view: RoundView }) {
       <ul>
         {view.missing.map((m) => (
           <li key={`${m.verb.id}:${m.slot}`}>
-            <span lang="rw">{m.verb.infinitive}</span> ({m.verb.en}) · {SLOT_NAMES[m.slot]}:{' '}
-            {m.streak} of {VERB_CONFIG.masterStreak}
+            <span lang={language.tag}>{m.verb.infinitive}</span> ({m.verb.en}) ·{' '}
+            {SLOT_NAMES[m.slot]}: {m.streak} of {VERB_CONFIG.masterStreak}
           </li>
         ))}
       </ul>
@@ -206,7 +207,7 @@ interface LevelIntroProps {
 
 /** A level's opening screen: what's new, then worked examples built one piece at a time. */
 function LevelIntro({ level, verbs, forms, audioFor, onStart }: LevelIntroProps) {
-  const info = LEVEL_INFO[level];
+  const info = levelInfo()[level];
   const examples = workedExamples(level, verbs, forms);
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState(1);
@@ -529,7 +530,7 @@ function Feedback({ view, feedback, verbs, audio, onNext }: FeedbackProps) {
         {unlocked ? (
           <p className="body-bold verb-unlocked">
             Level {unlocked - 1} done! You&apos;ve unlocked level {unlocked}:{' '}
-            {LEVEL_INFO[unlocked]?.name.toLowerCase()}.
+            {levelInfo()[unlocked]?.name.toLowerCase()}.
             {unlocked < 6 ? ' Learn and Review can now show these forms too.' : ''}
           </p>
         ) : null}

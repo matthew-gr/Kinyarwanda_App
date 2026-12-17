@@ -27,8 +27,9 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
 
   // Home in Swahili: only the modules its course has.
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('Three ways to practise')).toBeVisible();
-  await expect(page.getByText('Verb Builder')).toHaveCount(0);
+  await expect(page.getByText('Four ways to practise')).toBeVisible();
+  await expect(page.getByText('Verb Builder').first()).toBeVisible();
+  await expect(page.getByText('Noun Classes')).toHaveCount(0);
   await expect(page.getByText('Already know some Swahili?')).toHaveCount(0);
   await expect(page.getByText('0 of 100 learned')).toBeVisible();
 
@@ -38,8 +39,13 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
   expect(await cardWord(page)).toBe('jambo');
   await learnUntilGraduation(page);
 
-  // A Kinyarwanda-only screen goes to Home.
+  // The Verb Builder teaches Swahili pieces.
   await page.goto('/verbs');
+  await expect(page.getByRole('heading', { name: 'Build your first verbs' })).toBeVisible();
+  await expect(page.getByText(/ninacheza, I play/)).toBeVisible();
+
+  // A Kinyarwanda-only screen goes to Home.
+  await page.goto('/drills/classes');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText('1 of 100 learned')).toBeVisible();
 

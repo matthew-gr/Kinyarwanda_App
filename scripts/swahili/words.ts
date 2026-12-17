@@ -35,7 +35,7 @@ export interface SwahiliPhrase {
   breakdown: [string, string][] | null;
 }
 
-const noun = (
+export const noun = (
   base: string,
   plural: string | null,
   cls: string,
@@ -57,7 +57,7 @@ const noun = (
   example: { sw, en: exEn },
 });
 
-const verb = (
+export const verb = (
   base: string,
   en: string,
   tag: TopicKey,
@@ -76,7 +76,7 @@ const verb = (
   example: { sw, en: exEn },
 });
 
-const other = (
+export const other = (
   base: string,
   en: string,
   tag: TopicKey,

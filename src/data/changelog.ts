@@ -14,7 +14,7 @@ export const CHANGELOG: readonly Release[] = [
     version: '0.73.0',
     date: '2026-12-16',
     changes: [
-      'Swahili, for testing: with debug mode on, Profile has a Language choice to learn Swahili instead of Kinyarwanda. The Swahili course starts with 200 words and 63 phrases, a first draft that a Swahili speaker hasn’t checked yet, with Learn, Review, Quick Recall, Topics, My words and Search. Each language keeps its own progress, and switching back finds yours where you left it.',
+      'Swahili, for testing: with debug mode on, Profile has a Language choice to learn Swahili instead of Kinyarwanda. The Swahili course has the 2,000 most common words and 63 phrases, a first draft that a Swahili speaker hasn’t checked yet, with Learn, Review, Quick Recall, the Verb Builder, Topics, My words and Search. Each language keeps its own progress, and switching back finds yours where you left it.',
     ],
   },
   {

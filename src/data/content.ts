@@ -9,7 +9,6 @@ import { db, type KinyaDb } from './db';
 import { progressChanged } from './signals';
 import { onlyCourseLanguage, supabase } from './supabase';
 import bundledRw from './seed/content.json';
-import bundledSw from './seed/sw/content.json';
 import bundledNumberSeed from './seed/numbers.json';
 import { courseLanguage } from './language';
 
@@ -19,7 +18,10 @@ const CHECK_EVERY_MS = 5 * 60_000;
 const DECKS: Deck[] = ['words', 'phrases'];
 
 /** Each course language ships its own snapshot (decision 293). Only Kinyarwanda has numbers. */
-const bundled = (courseLanguage === 'sw' ? bundledSw : bundledRw) as {
+// Swahili's snapshot is its own file, fetched only on a Swahili device (decision 293).
+const bundled = (
+  courseLanguage === 'sw' ? (await import('./seed/sw/content.json')).default : bundledRw
+) as {
   items: unknown[];
   item_forms: unknown[];
 };

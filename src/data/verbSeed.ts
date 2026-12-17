@@ -1,8 +1,20 @@
-// The Verb Builder's verbs and stored forms, as drafted by scripts/draft-verbs.ts. AI drafts:
-// every form carries a confidence until a native speaker checks it.
+// The Verb Builder's verbs and stored forms, as drafted by scripts/draft-verbs.ts, or for the
+// Swahili course by scripts/swahili/draft-verbs.ts (decision 293). AI drafts: every form carries
+// a confidence until a native speaker checks it.
 
-import type { Verb, VerbForm } from '../engine/verbs';
+import { setVerbGrammar, SW_GRAMMAR, type Verb, type VerbForm } from '../engine/verbs';
+import { courseLanguage } from './language';
 import seed from './seed/verbs.json';
 
-export const bundledVerbs = seed.verbs as Verb[];
-export const bundledVerbForms = seed.verb_forms as VerbForm[];
+// Swahili's table is its own file, fetched only on a Swahili device.
+const chosen = (
+  courseLanguage === 'sw' ? (await import('./seed/sw/verbs.json')).default : seed
+) as {
+  verbs: unknown[];
+  verb_forms: unknown[];
+};
+export const bundledVerbs = chosen.verbs as Verb[];
+export const bundledVerbForms = chosen.verb_forms as VerbForm[];
+
+// The tiles teach the course language's pieces.
+if (courseLanguage === 'sw') setVerbGrammar(SW_GRAMMAR);

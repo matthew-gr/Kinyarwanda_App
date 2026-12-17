@@ -10,9 +10,9 @@ const items = swahili.items as Item[];
 const forms = swahili.item_forms as ItemForm[];
 
 describe('Swahili course snapshot', () => {
-  it('has Common 100 and Common 200, and everyday phrases', () => {
+  it('has the 2,000 most common words, and everyday phrases', () => {
     const words = items.filter((i) => i.kind === 'word');
-    expect(words).toHaveLength(200);
+    expect(words).toHaveLength(2000);
     expect(items.filter((i) => i.kind === 'phrase').length).toBeGreaterThanOrEqual(50);
     expect(words.map((w) => w.rank)).toEqual(words.map((_, i) => i + 1));
     for (const i of items) expect(i.tier).toBe(bandFor(i.rank).number);

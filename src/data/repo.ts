@@ -19,6 +19,7 @@ import {
 } from './db';
 import { numbersLearned, recallStatus, type NumbersLearned, type RecallStatus } from './drills';
 import { myWordCards } from './myWords';
+import { isKinyarwanda } from './language';
 
 /** The kind of course item a deck teaches. My words are words, but not the course's. */
 export const kindFor = (deck: Deck): Item['kind'] => (deck === 'phrases' ? 'phrase' : 'word');
@@ -45,6 +46,15 @@ export async function getProfile(d: KinyaDb = db): Promise<Profile> {
     await d.profile.add(profile);
     return profile;
   });
+}
+
+/**
+ * The Verb Builder level of the course language: the account's for Kinyarwanda, and for another
+ * course the level kept with its Verb Builder progress on this device (decision 293).
+ */
+export async function courseVerbLevel(profile: Profile, d: KinyaDb = db): Promise<number> {
+  if (isKinyarwanda) return profile.verb_level;
+  return (await d.verb_state.get('main'))?.state.level ?? 1;
 }
 
 /** Saves a new Verb Builder level on this device and marks it for the next sync. */
@@ -198,7 +208,7 @@ export async function loadHomeStats(now: number, d: KinyaDb = db): Promise<HomeS
     phrases: count('phrase'),
     learnedToday: reviews.filter((r) => Date.parse(r.created_at) >= startOfDay.getTime()).length,
     dailyGoal: profile.daily_goal,
-    verbLevel: profile.verb_level,
+    verbLevel: await courseVerbLevel(profile, d),
     numbers,
     recall,
     topic: wordState?.state.topic ? topicLabel(wordState.state.topic) : null,
