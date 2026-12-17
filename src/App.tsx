@@ -37,6 +37,7 @@ import { Stories, StoryReader } from './routes/Stories';
 import { DebugDot } from './routes/DebugMode';
 import { PractiseTracker } from './routes/PractiseTracker';
 import { AudioEditor } from './routes/AudioEditor';
+import { StudyTimes } from './routes/StudyTimes';
 import { Changelog } from './routes/Changelog';
 import { Walk } from './routes/Walk';
 import { Placement } from './routes/Placement';
@@ -109,6 +110,7 @@ export function App() {
             <Route path="words" element={<MyWords />} />
             <Route path="placement" element={<Placement />} />
             <Route path="changelog" element={<Changelog />} />
+            <Route path="study" element={<StudyTimes />} />
             <Route path="drills/speaking" element={<SpeedSpeaking />} />
             <Route path="drills/numbers" element={<NumberListening />} />
             <Route path="drills/recall" element={<QuickRecall />} />

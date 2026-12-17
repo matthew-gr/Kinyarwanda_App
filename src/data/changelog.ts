@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.74.0',
+    date: '2026-12-17',
+    changes: [
+      'Study times: plan the days and hours you study, and add them to your calendar. Each planned hour turns yellow when you practise and green after 10 minutes of learning, red if you miss it; History’s timeline shows them.',
+      'A study streak counts the hours you keep. Hour freezes save it from a missed hour: one to start, one for every three green hours, two at most. Take a day off a week, chosen in advance.',
+    ],
+  },
+  {
     version: '0.73.0',
     date: '2026-12-17',
     changes: [

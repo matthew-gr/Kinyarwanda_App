@@ -519,6 +519,58 @@ body {
   border-radius: 2px;
 }
 
+.timeline-stretch {
+  background: #1f6feb;
+  z-index: 1;
+}
+
+/* Planned study hours behind the stretches (decision 295): pale, with a mark. */
+.timeline-hour {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  padding-bottom: 2px;
+  color: var(--text-secondary);
+  border-left: 1px solid var(--surface);
+}
+
+.timeline-hour-planned {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.timeline-hour-now {
+  background: rgba(127, 127, 127, 0.35);
+}
+
+.timeline-hour-yellow {
+  background: rgba(230, 180, 0, 0.35);
+}
+
+.timeline-hour-green {
+  background: rgba(46, 160, 67, 0.35);
+}
+
+.timeline-hour-red {
+  background: rgba(218, 54, 51, 0.3);
+}
+
+.timeline-hour-frozen {
+  background: rgba(110, 180, 240, 0.35);
+}
+
+.timeline-hour-off {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(127, 127, 127, 0.12) 0 4px,
+    transparent 4px 8px
+  );
+}
+
 .timeline-bar:hover {
   filter: brightness(0.9);
 }
@@ -2943,4 +2995,92 @@ textarea.field-input {
 .elision-rules ul {
   margin: var(--space-5) 0;
   padding-left: 1.2em;
+}
+
+/* Study times (decision 295). */
+.study-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  text-align: left;
+  width: 100%;
+}
+
+.study-card-now {
+  outline: 2px solid rgba(46, 160, 67, 0.6);
+}
+
+.study-hours,
+.study-windows,
+.study-rules {
+  list-style: none;
+  margin: var(--space-10) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.study-rules {
+  list-style: disc;
+  padding-left: 1.2em;
+}
+
+.study-hour,
+.study-windows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-5) var(--space-10);
+  border-radius: 6px;
+}
+
+.study-hour-planned {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.study-hour-now {
+  background: rgba(127, 127, 127, 0.35);
+}
+
+.study-hour-yellow {
+  background: rgba(230, 180, 0, 0.35);
+}
+
+.study-hour-green {
+  background: rgba(46, 160, 67, 0.35);
+}
+
+.study-hour-red {
+  background: rgba(218, 54, 51, 0.3);
+}
+
+.study-hour-frozen {
+  background: rgba(110, 180, 240, 0.35);
+}
+
+.study-hour-off {
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.study-add {
+  border: 0;
+  padding: 0;
+  margin: var(--space-16) 0 var(--space-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.study-times-row {
+  display: flex;
+  gap: var(--space-10);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.study-times-row .field {
+  flex: 1;
+  min-width: 120px;
 }

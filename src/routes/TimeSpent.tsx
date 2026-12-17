@@ -14,6 +14,7 @@ import {
   type WeekStart,
 } from '../engine/activity';
 import { getWeekStart, onWeekStart, setWeekStart } from '../data/weekStart';
+import { COLOUR_MARK, COLOUR_TEXT, hourText, useHoursOn } from './studyParts';
 
 const PERIODS: { period: Period; label: string; count: number }[] = [
   { period: 'day', label: 'Daily', count: 14 },
@@ -164,9 +165,9 @@ const CLOCK = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-d
 const HOURS = [0, 6, 12, 18, 24];
 
 /**
- * When the learner learned on one day (decision 276): a green bar for each stretch without a
+ * When the learner learned on one day (decision 276): a blue bar for each stretch without a
  * pause of over a minute, on a line from midnight to midnight. Kept on this device for two
- * weeks.
+ * weeks. Behind them, the planned study hours in pale colours (decision 295).
  */
 function DayTimeline({ now }: { now: number }) {
   const today = dayOf(now);
@@ -176,6 +177,7 @@ function DayTimeline({ now }: { now: number }) {
   const day = dayOf(d.getTime());
   const list = stretchesOn(loadStretches(), day).filter(([s, e]) => e - s >= 1000);
   const total = list.reduce((a, [s, e]) => a + e - s, 0);
+  const planned = useHoursOn(day);
   const tip = ([s, e]: readonly [number, number]) =>
     `${CLOCK.format(s)}–${CLOCK.format(e)}: ${timeInWords(e - s)}`;
   return (
@@ -192,10 +194,23 @@ function DayTimeline({ now }: { now: number }) {
         {HOURS.slice(1, -1).map((h) => (
           <span key={h} className="timeline-tick" style={{ left: `${(h / 24) * 100}%` }} />
         ))}
+        {planned.map((h) => (
+          <span
+            key={`h${h.start}`}
+            className={`timeline-hour timeline-hour-${h.colour}`}
+            title={`${hourText(h)}: ${COLOUR_TEXT[h.colour]}`}
+            style={{
+              left: `${dayFraction(h.start, day) * 100}%`,
+              width: `${(dayFraction(h.end, day) - dayFraction(h.start, day)) * 100}%`,
+            }}
+          >
+            {COLOUR_MARK[h.colour]}
+          </span>
+        ))}
         {list.map((x) => (
           <span
             key={x[0]}
-            className="timeline-bar daybars-green"
+            className="timeline-bar timeline-stretch"
             data-tip={tip(x)}
             title={tip(x)}
             style={{
@@ -215,6 +230,15 @@ function DayTimeline({ now }: { now: number }) {
           <li key={x[0]}>{tip(x)}</li>
         ))}
       </ul>
+      {planned.length ? (
+        <ul className="sr-only" aria-label="Planned study hours">
+          {planned.map((h) => (
+            <li key={h.start}>
+              {hourText(h)}: {COLOUR_TEXT[h.colour]}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div className="timeline-nav">
         <button
           type="button"
@@ -234,8 +258,11 @@ function DayTimeline({ now }: { now: number }) {
         </button>
       </div>
       <p className="caption timeline-note">
-        Each green bar is a stretch of learning without a pause of over a minute. Kept on this
-        device for two weeks.
+        Each blue bar is a stretch of learning without a pause of over a minute. Kept on this device
+        for two weeks.
+        {planned.length
+          ? ' Planned study hours behind them: green ✓ for 10 minutes or more, yellow · for practice, red ✗ for missed, ❄ saved by a freeze, grey while it runs.'
+          : ''}
       </p>
     </figure>
   );

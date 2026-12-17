@@ -24,6 +24,7 @@ import { repeatsText, type RepeatDrill } from '../data/repeats';
 import { nextRoundSize, roundTime } from '../engine/rounds';
 import { waitInWords } from './cardText';
 import { ModuleCarousel, type ModuleCard } from './ModuleCarousel';
+import { StudyCard } from './StudyTimes';
 import { useProgressVersion } from './useProgressVersion';
 
 /**
@@ -378,6 +379,7 @@ export function Home() {
           label="Today's goal"
         />
       </HeroBanner>
+      {stats && learned > 0 ? <StudyCard /> : null}
       {stats && learned === 0 ? (
         <section className="panel welcome body-small" aria-label="Welcome">
           <p className="body-bold">Welcome! Start with Learn.</p>
