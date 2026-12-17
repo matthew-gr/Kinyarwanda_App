@@ -607,3 +607,10 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Give the user the option to set a goel when he wants to study: by letting him select the time frames when he wants to study. For example: from Monday to Thursday, from 9:00 AM to 1:00 PM and from 2:00 PM to 4:00 PM. Propose how to motivate him to acctually study at these times.
 >
 > Let the green dot turn yellow 10 seconds before it turns red.
+
+### 2026-12-17 13:19 UTC · General · 0.74.0+b8bf7cd
+<!-- feedback:b6414c00-d937-472f-a412-4a9ee18fa6f0 -->
+
+> Make it harder to get streak freezes on hours by taking also into account if the user achieved his daily learning goal (for example: 6 hours).
+>
+> Also show the hour streak on the history page instead of the home page.
