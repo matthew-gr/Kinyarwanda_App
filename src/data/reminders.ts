@@ -142,7 +142,7 @@ function remember(due: string | null): void {
  */
 export async function uploadNextDue(userIdNow: string, d: KinyaDb = db): Promise<void> {
   // The account has one reminder time, so for now it follows the Kinyarwanda course only: two
-  // courses on one device would otherwise overwrite each other's time (decision 293).
+  // courses on one device would otherwise overwrite each other's time (decision 296).
   if (!supabase || !isKinyarwanda) return;
   const due = await nextDue(d);
   let last: string | null = null;

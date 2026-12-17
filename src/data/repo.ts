@@ -50,7 +50,7 @@ export async function getProfile(d: KinyaDb = db): Promise<Profile> {
 
 /**
  * The Verb Builder level of the course language: the account's for Kinyarwanda, and for another
- * course the level kept with its Verb Builder progress on this device (decision 293).
+ * course the level kept with its Verb Builder progress on this device (decision 296).
  */
 export async function courseVerbLevel(profile: Profile, d: KinyaDb = db): Promise<number> {
   if (isKinyarwanda) return profile.verb_level;

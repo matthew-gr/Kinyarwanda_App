@@ -44,7 +44,7 @@ const MAX_LOOK_ALIKES = 4;
 /** True when the word has a family, a hint or a bridge to show. */
 export const hasWordNotes = (item: Item) =>
   item.source !== 'learner' &&
-  // Families, hints and bridges are written for Kinyarwanda words (decision 293).
+  // Families, hints and bridges are written for Kinyarwanda words (decision 296).
   hasFeature('wordNotes') &&
   (familyOf(item.base) !== null || item.base in HINTS || item.base in BRIDGES);
 

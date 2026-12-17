@@ -1,5 +1,5 @@
 // Builds src/data/seed/sw/verbs.json: the Swahili Verb Builder's 19 verbs and every stored word,
-// levels 1 to 6 (decision 293). Swahili builds a verb like Kinyarwanda, from the same slots:
+// levels 1 to 6 (decision 296). Swahili builds a verb like Kinyarwanda, from the same slots:
 // who + when + whom + action + family + ending (ni + na + ku + penda is ninakupenda, I love you).
 //
 // AI DRAFT, by Claude: not yet checked by a Swahili speaker. Every form carries a confidence so
@@ -669,7 +669,7 @@ writeFileSync(
   JSON.stringify(
     {
       _note:
-        'Swahili Verb Builder (decision 293). AI DRAFT, not yet checked by a Swahili speaker. Built by scripts/swahili/draft-verbs.ts; edit it there, not here.',
+        'Swahili Verb Builder (decision 296). AI DRAFT, not yet checked by a Swahili speaker. Built by scripts/swahili/draft-verbs.ts; edit it there, not here.',
       verbs,
       verb_forms: forms,
     },

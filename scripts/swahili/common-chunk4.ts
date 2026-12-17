@@ -1,4 +1,4 @@
-// Swahili course words, ranks 1101 to 1400 (decision 293). AI DRAFT, by Claude, following the
+// Swahili course words, ranks 1101 to 1400 (decision 296). AI DRAFT, by Claude, following the
 // Kinyarwanda course's meanings: not yet checked by a Swahili speaker.
 
 import { noun, other, verb, type SwahiliWord } from './words.ts';

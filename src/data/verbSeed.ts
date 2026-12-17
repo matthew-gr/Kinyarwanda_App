@@ -1,5 +1,5 @@
 // The Verb Builder's verbs and stored forms, as drafted by scripts/draft-verbs.ts, or for the
-// Swahili course by scripts/swahili/draft-verbs.ts (decision 293). AI drafts: every form carries
+// Swahili course by scripts/swahili/draft-verbs.ts (decision 296). AI drafts: every form carries
 // a confidence until a native speaker checks it.
 
 import { setVerbGrammar, SW_GRAMMAR, type Verb, type VerbForm } from '../engine/verbs';

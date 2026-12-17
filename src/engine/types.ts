@@ -14,7 +14,7 @@ export type ContentSource =
 
 /**
  * A course line and its English. `rw` holds the course language's text: Kinyarwanda, or Swahili
- * in the Swahili course (decision 293), so rows keep one shape.
+ * in the Swahili course (decision 296), so rows keep one shape.
  */
 export interface Gloss {
   rw: string;
@@ -56,7 +56,7 @@ export interface Item {
   emoji?: string | null;
   /** On the learner's own words only: a URL for the picture on this device. */
   picture?: string | null;
-  /** The course language (decision 293); missing on Kinyarwanda rows from before it. */
+  /** The course language (decision 296); missing on Kinyarwanda rows from before it. */
   language?: string;
 }
 
@@ -83,7 +83,7 @@ export interface ItemForm {
   status: ContentStatus;
   updated_at: string;
   retired: boolean;
-  /** The course language (decision 293); missing on Kinyarwanda rows from before it. */
+  /** The course language (decision 296); missing on Kinyarwanda rows from before it. */
   language?: string;
 }
 

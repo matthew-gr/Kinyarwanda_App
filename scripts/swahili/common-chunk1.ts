@@ -1,4 +1,4 @@
-// Swahili course words, ranks 201 to 500 (decision 293). AI DRAFT, by Claude, following the
+// Swahili course words, ranks 201 to 500 (decision 296). AI DRAFT, by Claude, following the
 // Kinyarwanda course's meanings: not yet checked by a Swahili speaker.
 //
 // Adjectives are given in the form used with class 9/10 nouns (nzuri, ndogo, nyeupe), the form

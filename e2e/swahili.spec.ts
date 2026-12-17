@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { cardWord, learnUntilGraduation } from './helpers.ts';
 
-// Decision 293: Swahili beside Kinyarwanda, each with its own course and progress.
+// Decision 296: Swahili beside Kinyarwanda, each with its own course and progress.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-example', '0'));
 });

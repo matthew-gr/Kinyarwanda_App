@@ -1,4 +1,4 @@
-// Shared by the Swahili draft scripts (decision 293): stable IDs and syllable guides.
+// Shared by the Swahili draft scripts (decision 296): stable IDs and syllable guides.
 
 import { createHash } from 'node:crypto';
 

@@ -1,4 +1,4 @@
-// The Swahili course's first words and phrases (decision 293), in recommended order: Common 100
+// The Swahili course's first words and phrases (decision 296), in recommended order: Common 100
 // and Common 200, then everyday phrases. They follow the Kinyarwanda course's first bands meaning
 // for meaning where Swahili has the same everyday word, so the two courses grow alike.
 //

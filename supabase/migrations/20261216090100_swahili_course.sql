@@ -1,6 +1,6 @@
 -- AI-drafted course content, from src/data/seed/sw/content.json (scripts/content-sql.ts).
 -- Existing rows are kept, so admin edits are never overwritten.
--- The Swahili course (decision 293): every row says language sw, so only Swahili devices see it.
+-- The Swahili course (decision 296): every row says language sw, so only Swahili devices see it.
 -- AI DRAFT, not yet checked by a Swahili speaker.
 
 create temp table draft_items on commit drop as

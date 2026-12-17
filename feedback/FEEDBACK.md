@@ -592,3 +592,25 @@ message. Every message is also kept in the `feedback` table in Supabase.
 <!-- feedback:e0265df3-6997-424a-bbeb-946369da2dd9 -->
 
 > In these exercises, repeat what I get wrong to make sure that I master everything: speed speaking, number listening, quick recall, sound pairs, noun classes, word families, connections, elision, word building. They should also track and show how many items are due for review.
+
+### 2026-12-17 10:28 UTC · General · 0.72.0+4720474
+<!-- feedback:217af456-e37d-4161-a680-0a686566108a -->
+
+> Explain when which vowels disappear and when not, for example:
+> \- na, nka, wa, ya, cya etc.: na + igitondo → n'igitondo
+> \- mu and ku: mu + igitondo → mu gitondo
+> \- Class 5 nouns: mu + ishuri → mu ishuri
+> \- Ndashaka amazi.
+> \- mu iki, ku iki
+> \- Ndabona ari byiza.
+>
+> Give the user the option to set a goel when he wants to study: by letting him select the time frames when he wants to study. For example: from Monday to Thursday, from 9:00 AM to 1:00 PM and from 2:00 PM to 4:00 PM. Propose how to motivate him to acctually study at these times.
+>
+> Let the green dot turn yellow 10 seconds before it turns red.
+
+### 2026-12-17 13:19 UTC · General · 0.74.0+b8bf7cd
+<!-- feedback:b6414c00-d937-472f-a412-4a9ee18fa6f0 -->
+
+> Make it harder to get streak freezes on hours by taking also into account if the user achieved his daily learning goal (for example: 6 hours).
+>
+> Also show the hour streak on the history page instead of the home page.

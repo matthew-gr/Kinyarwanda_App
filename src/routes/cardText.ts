@@ -121,7 +121,7 @@ export function waitInWords(ms: number): string {
 
 /** The shape of a card's form, or null when it can't be split (or is the learner's own word). */
 export function shapeOf(item: Item, form: ItemForm): WordShape | null {
-  // Words are split by Kinyarwanda's prefixes; other courses don't split yet (decision 293).
+  // Words are split by Kinyarwanda's prefixes; other courses don't split yet (decision 296).
   if (item.source === 'learner' || !isKinyarwanda) return null;
   return wordShape({
     text: form.text,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildElisionSession, join, OF, type ElisionNoun } from './elision';
+import { afterLocative, buildElisionSession, join, OF, RULES, type ElisionNoun } from './elision';
 import { createSeededRng } from './random';
 
 const NOUNS: ElisionNoun[] = [
@@ -35,7 +35,8 @@ describe('elision (decision 221)', () => {
     for (let seed = 1; seed < 20; seed++) {
       const s = buildElisionSession(NOUNS, OWNERS, PEOPLE, createSeededRng(seed));
       expect(s).toHaveLength(10);
-      expect(new Set(s.map((q) => q.kind))).toEqual(new Set(['of', 'and']));
+      // With "like", "in", verbs and set phrases too since decision 294.
+      expect(s.map((q) => q.kind)).toEqual(expect.arrayContaining(['of', 'and']));
       for (const q of s) {
         expect(q.options).toContain(q.answer);
         expect(new Set(q.options).size).toBe(q.options.length);
@@ -44,5 +45,49 @@ describe('elision (decision 221)', () => {
       const house = s.find((q) => q.kind === 'of' && q.answer.startsWith('inzu '));
       if (house) expect(['inzu y’umwana', 'inzu ya mama']).toContain(house.answer);
     }
+  });
+});
+
+describe('when a vowel disappears (decision 294)', () => {
+  const nouns: ElisionNoun[] = [
+    ...NOUNS,
+    { text: 'ishuri', en: 'school', nounClass: '5' },
+    { text: 'igitondo', en: 'morning', nounClass: '7' },
+    { text: 'ameza', en: 'table', nounClass: '6' },
+  ];
+
+  it('drops a noun’s first vowel after mu and ku, but not a class 5 noun’s', () => {
+    expect(afterLocative({ text: 'igitondo', en: '', nounClass: '7' })).toBe('gitondo');
+    expect(afterLocative({ text: 'inzu', en: '', nounClass: '9' })).toBe('nzu');
+    expect(afterLocative({ text: 'ishuri', en: '', nounClass: '5' })).toBe('ishuri');
+    expect(join('nka', 'umwana')).toBe('nk’umwana');
+  });
+
+  it('asks every kind, each with one right answer that follows its rule', () => {
+    const kinds = new Set<string>();
+    for (let seed = 1; seed < 30; seed++) {
+      const s = buildElisionSession(nouns, OWNERS, PEOPLE, createSeededRng(seed));
+      expect(s).toHaveLength(10);
+      for (const q of s) {
+        kinds.add(q.kind);
+        expect(q.options).toContain(q.answer);
+        expect(new Set(q.options).size).toBe(q.options.length);
+        expect(q.options.length).toBeGreaterThanOrEqual(3);
+        if (q.kind === 'in') {
+          expect(q.answer).toMatch(/^(mu|ku) /);
+          if (q.answer.endsWith('shuri')) expect(q.answer).toMatch(/ ishuri$/);
+          expect(q.answer).not.toMatch(/ (igitondo|ameza)$/);
+        }
+        if (q.kind === 'verb') expect(q.answer).toMatch(/^Nda\w+a [aeiou]/);
+      }
+    }
+    expect(kinds).toEqual(new Set(['of', 'and', 'like', 'in', 'verb', 'keep']));
+  });
+
+  it('has a rule, with examples, for every kind', () => {
+    expect(new Set(RULES.map((r) => r.kind))).toEqual(
+      new Set(['of', 'and', 'like', 'in', 'verb', 'keep']),
+    );
+    for (const r of RULES) expect(r.examples.length).toBeGreaterThan(0);
   });
 });

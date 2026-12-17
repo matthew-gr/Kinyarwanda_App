@@ -1,4 +1,4 @@
--- Decision 293: a second course language, Swahili, beside Kinyarwanda.
+-- Decision 296: a second course language, Swahili, beside Kinyarwanda.
 --
 -- Every row of the course, and of each learner's progress in it, now says which language it is
 -- in. Existing rows are all Kinyarwanda ('rw'). The app says which course it runs in with a
@@ -29,7 +29,7 @@ as $$
 $$;
 
 comment on function public.course_language() is
-  'The course language of the request: sw when the x-course-language header says so, else rw (decision 293).';
+  'The course language of the request: sw when the x-course-language header says so, else rw (decision 296).';
 
 grant execute on function public.course_language() to anon, authenticated;
 

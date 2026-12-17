@@ -71,7 +71,7 @@ export const LEVEL_INFO: Record<number, LevelInfo> = {
 };
 
 /**
- * The Swahili course's opening screens (decision 293): the same six levels, with Swahili's
+ * The Swahili course's opening screens (decision 296): the same six levels, with Swahili's
  * pieces. AI DRAFT, for a Swahili speaker to check.
  */
 export const SW_LEVEL_INFO: Record<number, LevelInfo> = {
@@ -220,7 +220,7 @@ export function workedExamples(
       ['gukina', { who: '1sg', when: 'done', whom: null }],
     ],
   };
-  // Swahili's (decision 293): kucheza (to play), kucheka (to laugh at), kupenda for each other.
+  // Swahili's (decision 296): kucheza (to play), kucheka (to laugh at), kupenda for each other.
   const SW_EXAMPLES: Record<number, [string, Partial<VerbForm>][]> = {
     1: [
       ['kucheza', { who: '3pl', when: 'now', whom: null }],

@@ -17,8 +17,8 @@ const PULL_BATCH = 1000;
 const CHECK_EVERY_MS = 5 * 60_000;
 const DECKS: Deck[] = ['words', 'phrases'];
 
-/** Each course language ships its own snapshot (decision 293). Only Kinyarwanda has numbers. */
-// Swahili's snapshot is its own file, fetched only on a Swahili device (decision 293).
+/** Each course language ships its own snapshot (decision 296). Only Kinyarwanda has numbers. */
+// Swahili's snapshot is its own file, fetched only on a Swahili device (decision 296).
 const bundled = (
   courseLanguage === 'sw' ? (await import('./seed/sw/content.json')).default : bundledRw
 ) as {

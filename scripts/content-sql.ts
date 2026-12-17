@@ -1,5 +1,5 @@
 // Writes a migration that loads src/data/seed/content.json into the Supabase content tables, or
-// with sw, the Swahili course's src/data/seed/sw/content.json (decision 293). Rows that already
+// with sw, the Swahili course's src/data/seed/sw/content.json (decision 296). Rows that already
 // exist are left alone, so edits made in the admin screens are never undone.
 //
 //   node scripts/content-sql.ts <migration file name> [sw]
@@ -22,7 +22,7 @@ const sql = `-- AI-drafted course content, from ${seed} (scripts/content-sql.ts)
 -- Existing rows are kept, so admin edits are never overwritten.${
   swahili
     ? `
--- The Swahili course (decision 293): every row says language sw, so only Swahili devices see it.
+-- The Swahili course (decision 296): every row says language sw, so only Swahili devices see it.
 -- AI DRAFT, not yet checked by a Swahili speaker.`
     : ''
 }

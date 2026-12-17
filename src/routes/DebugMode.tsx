@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { isCounting } from '../data/activity';
+import { countingState } from '../data/activity';
 import { setDebugMode } from '../data/debugMode';
 import { useDebugMode } from './useDebugMode';
 
 /**
- * In debug mode, a dot in the top corner: green while time learning is being counted, red while
- * it isn't (decisions 190, 191 and 202).
+ * In debug mode, a dot in the top corner: green while time learning is being counted, yellow in
+ * its last 10 seconds without a tap, red while it isn't (decisions 190, 191, 202 and 293).
  */
 export function DebugDot() {
   const debug = useDebugMode();
-  const [counting, setCounting] = useState(false);
+  const [state, setState] = useState<'on' | 'soon' | 'off'>('off');
   useEffect(() => {
     if (!debug) return;
-    const check = () => setCounting(isCounting(Date.now()));
+    const check = () => setState(countingState(Date.now()));
     check();
     const t = setInterval(check, 1000);
     // A tap counts at once, so the dot turns green without waiting for the next check.
@@ -27,14 +27,14 @@ export function DebugDot() {
     };
   }, [debug]);
   if (!debug) return null;
-  const label = counting ? 'Time is being counted' : 'Time is not being counted';
+  const label =
+    state === 'on'
+      ? 'Time is being counted'
+      : state === 'soon'
+        ? 'Time is being counted, stopping soon'
+        : 'Time is not being counted';
   return (
-    <span
-      className={`debug-dot ${counting ? 'debug-dot-on' : 'debug-dot-off'}`}
-      role="img"
-      aria-label={label}
-      title={label}
-    />
+    <span className={`debug-dot debug-dot-${state}`} role="img" aria-label={label} title={label} />
   );
 }
 
@@ -70,8 +70,8 @@ function DebugLabel({ debug }: { debug: boolean }) {
       <span>
         <span className="body-bold">Debug mode</span>
         <span className="body-small debug-switch-help">
-          A dot in the corner shows whether time learning is being counted (green) or not (red).
-          Verb Builder shows what is still to master.
+          A dot in the corner shows whether time learning is being counted (green), about to stop
+          without a tap (yellow), or not (red). Verb Builder shows what is still to master.
         </span>
       </span>
     </label>

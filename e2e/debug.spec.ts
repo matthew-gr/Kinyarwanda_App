@@ -11,8 +11,13 @@ test('Debug mode: a dot shows whether time is counted, and Verb Builder lists wh
   // The switch is a tap, so time is being counted at once.
   await page.getByLabel(/Debug mode/).check();
   await expect(page.getByRole('img', { name: 'Time is being counted' })).toBeVisible();
+  // Ten seconds before it stops, the dot turns yellow (decision 293).
+  await page.clock.fastForward('00:52');
+  await expect(
+    page.getByRole('img', { name: 'Time is being counted, stopping soon' }),
+  ).toBeVisible();
   // More than a minute without a tap: the gap won't count.
-  await page.clock.fastForward('01:05');
+  await page.clock.fastForward('00:13');
   await expect(page.getByRole('img', { name: 'Time is not being counted' })).toBeVisible();
 
   // In a wide window it sits at the top right of the app's column, not of the window

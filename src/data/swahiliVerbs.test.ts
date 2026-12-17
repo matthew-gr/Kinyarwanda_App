@@ -1,4 +1,4 @@
-// The Swahili Verb Builder's drafted verbs (decision 293), built by scripts/swahili/draft-verbs.ts.
+// The Swahili Verb Builder's drafted verbs (decision 296), built by scripts/swahili/draft-verbs.ts.
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkVerbs } from '../engine/verbCheck';

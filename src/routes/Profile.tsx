@@ -366,7 +366,7 @@ function Identity() {
 }
 
 /**
- * Which language the learner studies (decision 293). Each has its own course and progress on
+ * Which language the learner studies (decision 296). Each has its own course and progress on
  * this device and on the account; switching reloads the app in the other one.
  */
 function LanguagePanel() {

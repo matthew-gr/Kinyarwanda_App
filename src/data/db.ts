@@ -328,5 +328,5 @@ export class KinyaDb extends Dexie {
   }
 }
 
-/** The course language's database: Kinyarwanda's is the original one (decision 293). */
+/** The course language's database: Kinyarwanda's is the original one (decision 296). */
 export const db = new KinyaDb(language.dbName);

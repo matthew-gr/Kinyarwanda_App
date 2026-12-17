@@ -1,4 +1,4 @@
-// Which language the learner is studying (decision 293): Kinyarwanda, or Swahili. It is chosen on
+// Which language the learner is studying (decision 296): Kinyarwanda, or Swahili. It is chosen on
 // Profile and kept on this device. Each language has its own course and its own progress, kept in
 // its own IndexedDB database, so switching never mixes two courses; the server keeps them apart
 // by a `language` column it fills in from a request header (see supabase.ts).
@@ -92,7 +92,7 @@ export type Feature =
   | 'placement'
   | 'wordNotes';
 
-/** Swahili builds verbs like Kinyarwanda, from its own pieces (decision 293). */
+/** Swahili builds verbs like Kinyarwanda, from its own pieces (decision 296). */
 const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs']);
 
 export function hasFeature(feature: Feature, lang: CourseLanguage = courseLanguage): boolean {

@@ -37,6 +37,7 @@ import { Stories, StoryReader } from './routes/Stories';
 import { DebugDot } from './routes/DebugMode';
 import { PractiseTracker } from './routes/PractiseTracker';
 import { AudioEditor } from './routes/AudioEditor';
+import { StudyTimes } from './routes/StudyTimes';
 import { Changelog } from './routes/Changelog';
 import { Walk } from './routes/Walk';
 import { Placement } from './routes/Placement';
@@ -48,7 +49,7 @@ import { OfflineBanner } from './routes/OfflineBanner';
 import { AccessGate } from './routes/Welcome';
 import { hasFeature, type Feature } from './data/language';
 
-/** A screen the course language doesn't have yet goes to Home (decision 293). */
+/** A screen the course language doesn't have yet goes to Home (decision 296). */
 function Only({ feature, children }: { feature: Feature; children: ReactNode }) {
   return hasFeature(feature) ? children : <Navigate to="/" replace />;
 }
@@ -129,6 +130,7 @@ export function App() {
               }
             />
             <Route path="changelog" element={<Changelog />} />
+            <Route path="study" element={<StudyTimes />} />
             <Route
               path="drills/speaking"
               element={

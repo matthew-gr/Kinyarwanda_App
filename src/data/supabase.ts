@@ -10,7 +10,7 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 /**
  * The course language goes to the database with every request, as `x-course-language`, so its
  * rows (the course, answers, scores, own words) are the only ones read, and new rows are marked
- * with it (decision 293, migration `20261216090000_course_language`). Kinyarwanda sends nothing:
+ * with it (decision 296, migration `20261216090000_course_language`). Kinyarwanda sends nothing:
  * the server takes no header to mean Kinyarwanda, as it did for every build before this one.
  * Only the database API gets it: the server functions' CORS rules would refuse an unknown header.
  */

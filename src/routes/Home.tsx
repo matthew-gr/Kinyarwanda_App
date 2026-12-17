@@ -25,6 +25,7 @@ import { nextRoundSize, roundTime } from '../engine/rounds';
 import { waitInWords } from './cardText';
 import { ModuleCarousel, type ModuleCard } from './ModuleCarousel';
 import { hasFeature, isKinyarwanda, languageName, moduleAvailable } from '../data/language';
+import { StudyCard } from './StudyTimes';
 import { useProgressVersion } from './useProgressVersion';
 
 /**
@@ -130,7 +131,7 @@ function storiesMeta(s: StoriesInfo | null): string {
 
 /** The modules not built yet, from the product spec. */
 
-/** "Fifteen ways to practise", or as many as the course language has (decision 293). */
+/** "Fifteen ways to practise", or as many as the course language has (decision 296). */
 function modulesSubtitle(n: number): string {
   const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
   if (n === 15) return 'Fifteen ways to practise';
@@ -316,7 +317,7 @@ export function Home() {
       onClick: () => navigate('/walk'),
     },
   ];
-  // A course without some modules yet (decision 293) shows only the ones it has.
+  // A course without some modules yet (decision 296) shows only the ones it has.
   const cards = allCards.filter((c) => moduleAvailable(c.title));
 
   // Modules still to open say what they wait for; one opened since the first visit is new
@@ -390,6 +391,7 @@ export function Home() {
           label="Today's goal"
         />
       </HeroBanner>
+      {stats && learned > 0 ? <StudyCard /> : null}
       {stats && learned === 0 ? (
         <section className="panel welcome body-small" aria-label="Welcome">
           <p className="body-bold">Welcome! Start with Learn.</p>

@@ -49,7 +49,7 @@ const key = (who: string, when: string, whom: string | null, family?: string | n
 
 /**
  * Checks a language's verbs. Kinyarwanda's past forms take each verb's own past ending;
- * Swahili's keep a (pastEnding false: nilicheza, nimecheza; decision 293).
+ * Swahili's keep a (pastEnding false: nilicheza, nimecheza; decision 296).
  */
 export function checkVerbs(
   verbs: readonly Verb[],

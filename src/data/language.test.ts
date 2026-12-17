@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { courseLanguage, hasFeature, LANGUAGES, moduleAvailable, perLanguageKey } from './language';
 import { withCourseLanguage } from './supabase';
 
-describe('course language (decision 293)', () => {
+describe('course language (decision 296)', () => {
   it('is Kinyarwanda when nothing is saved, in the database the app always used', () => {
     expect(courseLanguage).toBe('rw');
     expect(LANGUAGES.rw.dbName).toBe('kinyarwanda');

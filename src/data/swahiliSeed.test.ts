@@ -1,4 +1,4 @@
-// The Swahili course's bundled snapshot (decision 293), built by scripts/swahili/draft-swahili.ts.
+// The Swahili course's bundled snapshot (decision 296), built by scripts/swahili/draft-swahili.ts.
 
 import { describe, expect, it } from 'vitest';
 import type { Item, ItemForm } from '../engine/types';

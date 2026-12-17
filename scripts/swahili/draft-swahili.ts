@@ -1,4 +1,4 @@
-// Builds src/data/seed/sw/content.json, the Swahili course's bundled snapshot (decision 293),
+// Builds src/data/seed/sw/content.json, the Swahili course's bundled snapshot (decision 296),
 // from scripts/swahili/words.ts. IDs come from the Swahili text, so running it again keeps every
 // row's ID: a learner's progress on a word survives a rebuild.
 //
@@ -152,7 +152,7 @@ writeFileSync(
   JSON.stringify(
     {
       _note:
-        'Swahili course (decision 293). AI DRAFT, not yet checked by a Swahili speaker. Built by scripts/swahili/draft-swahili.ts; edit words.ts there, not this file. The `rw` fields of examples and breakdowns hold the Swahili.',
+        'Swahili course (decision 296). AI DRAFT, not yet checked by a Swahili speaker. Built by scripts/swahili/draft-swahili.ts; edit words.ts there, not this file. The `rw` fields of examples and breakdowns hold the Swahili.',
       items,
       item_forms: forms,
     },

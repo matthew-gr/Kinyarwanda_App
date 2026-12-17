@@ -156,7 +156,7 @@ export const FAMILY_PIECES: Record<FamilyKey | 'none', { piece: string; label: s
 };
 
 /**
- * The pieces a course language's tiles teach (decision 293). The slots, their keys and the
+ * The pieces a course language's tiles teach (decision 296). The slots, their keys and the
  * grading are the same in every language, since Kinyarwanda and Swahili build a verb the same
  * way: who, when, whom, the action, its family, the ending. Only the pieces on the tiles, and the
  * level the ending is first asked, differ.
@@ -184,7 +184,7 @@ export const RW_GRAMMAR: VerbGrammar = {
 };
 
 /**
- * Swahili's pieces (decision 293): ni + na + chez + a is ninacheza, I play. AI DRAFT, for a
+ * Swahili's pieces (decision 296): ni + na + chez + a is ninacheza, I play. AI DRAFT, for a
  * Swahili speaker to check with the verbs' stored forms.
  */
 export const SW_GRAMMAR: VerbGrammar = {

@@ -1,4 +1,4 @@
-// More Swahili course words, to reach 2,000 (decision 293). AI DRAFT, by Claude: not yet checked
+// More Swahili course words, to reach 2,000 (decision 296). AI DRAFT, by Claude: not yet checked
 // by a Swahili speaker.
 
 import { noun, other, verb, type SwahiliWord } from './words.ts';

@@ -51,7 +51,12 @@ test('Elision asks how of and and are written before a vowel', async ({ page }) 
     bases,
   );
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Of and and, before a vowel' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'When a vowel disappears' })).toBeVisible();
+  // The rules, folded (decision 294).
+  await page.getByText('The rules: when a vowel disappears').click();
+  await expect(page.getByRole('heading', { name: /after mu and ku the noun loses/ })).toBeVisible();
+  await expect(page.getByText('mu + ishuri → mu ishuri')).toBeVisible();
+  const kinds = new Set<string>();
   await page.getByRole('button', { name: 'Start' }).click();
 
   const options = page.getByRole('group', { name: 'Choices' }).getByRole('button');
@@ -62,7 +67,10 @@ test('Elision asks how of and and are written before a vowel', async ({ page }) 
     await options.first().click();
     await expect(page.getByRole('status')).toHaveText(/^(Right\.|It’s .+\.)$/);
     // The rule, in a line.
-    await expect(page.locator('.stem-panel')).toContainText(/drops its a|keeps its a/);
+    await expect(page.locator('.stem-panel')).toContainText(
+      /drops its a|keeps its a|drops its first vowel|keeps its i|stays after|nothing drops/,
+    );
+    kinds.add((await page.locator('.kn-session').textContent()) ?? '');
     if (process.env.SHOTS && i <= 2)
       await page.screenshot({ path: `${process.env.SHOTS}/elision-${i}.png` });
     const next = page.getByRole('button', { name: /^(Next|See how it went)$/ });
@@ -76,4 +84,7 @@ test('Elision asks how of and and are written before a vowel', async ({ page }) 
   }
   await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
   await expect(page.getByText(/^\d+ of \d+ right\.$/)).toBeVisible();
+  // The new rules are asked too: mu and ku, nka, and verbs.
+  const seen = [...kinds].join(' ');
+  for (const k of ['In, on', 'Like', 'Verb']) expect(seen).toContain(k);
 });

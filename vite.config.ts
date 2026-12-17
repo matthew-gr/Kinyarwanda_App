@@ -13,7 +13,7 @@ const APP_VERSION = commit ? `${pkg.version}+${commit}` : pkg.version;
 
 export default defineConfig({
   // Each course language's snapshot is loaded with a top-level await, so only the chosen one is
-  // downloaded (decision 293). Top-level await needs Safari 15, Chrome 89 or Firefox 89.
+  // downloaded (decision 296). Top-level await needs Safari 15, Chrome 89 or Firefox 89.
   build: { target: 'es2022' },
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [

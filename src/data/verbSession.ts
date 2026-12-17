@@ -87,7 +87,7 @@ export class VerbSession {
       d.item_forms.filter((f) => !!f.audio_path).toArray(),
     ]);
     // The account's verb level is Kinyarwanda's; another course keeps its level on this device
-    // (decision 293).
+    // (decision 296).
     const level = isKinyarwanda ? profile.verb_level : (row?.state.level ?? 1);
     const stored: VerbProgress = row ?? createVerbProgress(level);
     const progress = followProfileLevel(stored, level);

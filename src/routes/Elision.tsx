@@ -1,5 +1,6 @@
-// Elision (decision 221): "of" and "and" before a vowel. Ten questions about the learner's own
-// nouns: pick how it is written; after each, the rule in a line.
+// Elision (decisions 221 and 294): when a vowel disappears and when it doesn't. Ten questions
+// about the learner's own nouns: pick how it is written; after each, the rule in a line. The
+// start screen explains the rules.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -10,6 +11,8 @@ import { loadElisionNouns, OWNERS, PEOPLE } from '../data/elision';
 import {
   buildElisionSession,
   MIN_NOUNS,
+  RULES,
+  type ElisionKind,
   type ElisionNoun,
   type ElisionQuestion,
 } from '../engine/elision';
@@ -69,13 +72,13 @@ export function Elision() {
           </button>
         </section>
       ) : phase.type === 'start' ? (
-        <DrillStart title="Of and and, before a vowel" onStart={start}>
+        <DrillStart title="When a vowel disappears" onStart={start}>
           <RepeatsDue drill="elision" />
           <p className="body">
-            “Of” is a short word that agrees with the thing owned: ya for inzu, cya for igitabo.
-            Before a word starting with a vowel it drops its a: inzu y’umwana, the child’s house,
-            but inzu ya mama. “And” does the same: amazi n’amata. Pick how each is written.
+            When two vowels meet, one often disappears: n’igitondo, mu gitondo. But not always: mu
+            ishuri, Ndashaka amazi. Pick how each is written.
           </p>
+          <Rules />
         </DrillStart>
       ) : phase.type === 'question' ? (
         <Question
@@ -124,6 +127,38 @@ export function Elision() {
   );
 }
 
+const KIND_NAMES: Record<ElisionKind, string> = {
+  of: 'Of',
+  and: 'And',
+  like: 'Like',
+  in: 'In, on',
+  keep: 'Not a noun',
+  verb: 'Verb',
+};
+
+/** The rules, with examples (learner feedback of 17 December, decision 294). */
+export function Rules() {
+  return (
+    <details className="elision-rules">
+      <summary className="body-bold">The rules: when a vowel disappears</summary>
+      {RULES.map((r) => (
+        <section key={r.kind} aria-label={r.title}>
+          <h3 className="body-bold">{r.title}</h3>
+          <p className="body-small">{r.text}</p>
+          <ul className="body-small">
+            {r.examples.map((e) => (
+              <li key={e} lang="rw">
+                {e}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p className="body-small meta-label">AI draft, not yet checked by a native speaker.</p>
+    </details>
+  );
+}
+
 function Question({
   number,
   total,
@@ -143,7 +178,7 @@ function Question({
     <>
       <SessionHeader
         level={again ? `Again · ${number} of ${total}` : `${number} of ${total}`}
-        meta={q.kind === 'of' ? 'Of' : 'And'}
+        meta={KIND_NAMES[q.kind]}
         progress={(number - 1) / total}
         progressLabel="Questions"
       />

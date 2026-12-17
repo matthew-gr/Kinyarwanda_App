@@ -11,10 +11,26 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: '0.73.0',
-    date: '2026-12-16',
+    version: '0.75.0',
+    date: '2026-12-17',
     changes: [
       'Swahili, for testing: with debug mode on, Profile has a Language choice to learn Swahili instead of Kinyarwanda. The Swahili course has the 2,000 most common words and 63 phrases, a first draft that a Swahili speaker hasn’t checked yet, with Learn, Review, Quick Recall, the Verb Builder, Topics, My words and Search. Each language keeps its own progress, and switching back finds yours where you left it.',
+    ],
+  },
+  {
+    version: '0.74.0',
+    date: '2026-12-17',
+    changes: [
+      'Study times: plan the days and hours you study, and add them to your calendar. Each planned hour turns yellow when you practise and green after 10 minutes of learning, red if you miss it; History’s timeline shows them.',
+      'A study streak counts the hours you keep. Hour freezes save it from a missed hour: one to start, one for every three green hours, two at most. Take a day off a week, chosen in advance.',
+    ],
+  },
+  {
+    version: '0.73.0',
+    date: '2026-12-17',
+    changes: [
+      'Elision explains when a vowel disappears and when it doesn’t (n’igitondo, mu gitondo, but mu ishuri, mu iki and Ndashaka amazi), and asks about each rule: nka, mu and ku, and verbs, as well as “of” and na.',
+      'Debug mode: the dot turns yellow 10 seconds before time stops being counted.',
     ],
   },
   {
