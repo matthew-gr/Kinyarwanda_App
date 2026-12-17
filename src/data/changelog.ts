@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.73.0',
+    date: '2026-12-17',
+    changes: [
+      'Elision explains when a vowel disappears and when it doesn’t (n’igitondo, mu gitondo, but mu ishuri, mu iki and Ndashaka amazi), and asks about each rule: nka, mu and ku, and verbs, as well as “of” and na.',
+      'Debug mode: the dot turns yellow 10 seconds before time stops being counted.',
+    ],
+  },
+  {
     version: '0.72.0',
     date: '2026-12-11',
     changes: [

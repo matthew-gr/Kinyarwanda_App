@@ -105,6 +105,19 @@ export function isCounting(now: number): boolean {
   return tracker.last !== null && now - tracker.last <= IDLE_MS;
 }
 
+/** The dot turns yellow this long before time stops being counted (learner feedback). */
+export const WARN_MS = 10_000;
+
+/**
+ * Debug mode's dot (decision 293): counting, counting but stopping within WARN_MS unless the
+ * learner taps, or not counting.
+ */
+export function countingState(now: number): 'on' | 'soon' | 'off' {
+  if (!isCounting(now)) return 'off';
+  if (playing.size > 0 || tracker.last === null) return 'on';
+  return now - tracker.last > IDLE_MS - WARN_MS ? 'soon' : 'on';
+}
+
 /** While audio plays, time counts as if the learner were tapping this often. */
 const LISTEN_TICK_MS = 5_000;
 const playing = new Set<HTMLMediaElement>();

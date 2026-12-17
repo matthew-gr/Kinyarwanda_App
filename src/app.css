@@ -1799,6 +1799,7 @@ textarea.field-input {
 .debug-dot {
   --debug-on: #2d6a4f;
   --debug-off: #c0392b;
+  --debug-soon: #e0b000;
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 6px);
   /* At the top right of the app's 430 px column, not of a wide window, where it was out of
@@ -1819,6 +1820,10 @@ textarea.field-input {
 
 .debug-dot-off {
   background: var(--debug-off);
+}
+
+.debug-dot-soon {
+  background: var(--debug-soon);
 }
 
 .debug-switch {
@@ -2918,4 +2923,24 @@ textarea.field-input {
 }
 .story-replay-once.is-used .story-replay-badge {
   background: #d64545;
+}
+
+/* Elision's rules (decision 294): folded on the start screen. */
+.elision-rules {
+  text-align: left;
+  margin: var(--space-10) 0;
+}
+
+.elision-rules summary {
+  cursor: pointer;
+  padding: var(--space-6) 0;
+}
+
+.elision-rules h3 {
+  margin: var(--space-10) 0 var(--space-5);
+}
+
+.elision-rules ul {
+  margin: var(--space-5) 0;
+  padding-left: 1.2em;
 }

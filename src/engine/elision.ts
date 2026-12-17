@@ -7,6 +7,14 @@
 //     igitabo, class 7) and drops its -a before a vowel: inzu y’umwana, igitabo cy’umwarimu,
 //     but inzu ya mama and igitabo cya Yesu;
 //   - "and": na drops its -a the same way: amazi n’amata, but amazi na mama.
+// And, from learner feedback of 17 December (decision 294; AI DRAFT, not yet checked by a
+// native speaker), when a vowel disappears and when it doesn't:
+//   - "like": nka drops its -a too: nk’umwana;
+//   - "in", "on": after mu and ku a noun loses its first vowel: mu gitondo, mu nzu, ku meza;
+//     a class 5 noun keeps it, as its i is the class's own: mu ishuri;
+//   - words that aren't nouns keep their vowel after mu and ku: mu iki, ku iki;
+//   - a verb keeps its -a in writing, though fast speech runs it into the next word:
+//     Ndashaka amazi, Ndabona ari byiza.
 
 import { pickOne, shuffle, type Rng } from './random';
 
@@ -53,8 +61,11 @@ export interface Owner {
   en: string;
 }
 
+/** What a question practises: the rules in RULES, by their key. */
+export type ElisionKind = 'of' | 'and' | 'like' | 'in' | 'keep' | 'verb';
+
 export type ElisionQuestion = {
-  kind: 'of' | 'and';
+  kind: ElisionKind;
   /** What to say, in English: "the child’s house", "water and milk". */
   en: string;
   answer: string;
@@ -62,6 +73,85 @@ export type ElisionQuestion = {
   /** Why, in a line: "ya (inzu, class 9) + umwana: before a vowel, ya drops its a." */
   why: string;
 };
+
+/** The rules, for the start screen's explanation (decision 294), each with examples. */
+export const RULES: readonly {
+  kind: ElisionKind;
+  title: string;
+  text: string;
+  examples: string[];
+}[] = [
+  {
+    kind: 'of',
+    title: 'Of: ya, cya, rya, wa… drop their a',
+    text: 'The “of” word agrees with the thing owned. Before a word starting with a vowel it drops its a, and an apostrophe takes its place; before a consonant it stays.',
+    examples: ['inzu y’umwana', 'igitabo cy’umwarimu', 'inzu ya mama'],
+  },
+  {
+    kind: 'and',
+    title: 'And, with: na drops its a',
+    text: 'na does the same before a vowel.',
+    examples: ['na + igitondo → n’igitondo', 'amazi n’amata', 'amazi na mama'],
+  },
+  {
+    kind: 'like',
+    title: 'Like: nka drops its a',
+    text: 'nka (like, as) does the same before a vowel.',
+    examples: ['nk’umwana', 'nka mama'],
+  },
+  {
+    kind: 'in',
+    title: 'In, on, at: after mu and ku the noun loses its first vowel',
+    text: 'mu (in) and ku (on, at) keep their u; the noun after them drops its first vowel, with no apostrophe. A class 5 noun keeps it, because its i is the class prefix itself.',
+    examples: [
+      'mu + igitondo → mu gitondo',
+      'mu + inzu → mu nzu',
+      'ku + ameza → ku meza',
+      'mu + ishuri → mu ishuri',
+    ],
+  },
+  {
+    kind: 'keep',
+    title: 'Not a noun: the vowel stays after mu and ku',
+    text: 'Only nouns lose their first vowel. Words like iki (what) keep it.',
+    examples: ['mu iki? (in what?)', 'ku iki? (on what?)'],
+  },
+  {
+    kind: 'verb',
+    title: 'Verbs keep their a in writing',
+    text: 'Only the short words above drop a vowel in writing. A verb is written whole, even though in fast speech its a runs into the next word (you hear “ndashakamazi”).',
+    examples: ['Ndashaka amazi.', 'Ndabona ari byiza.'],
+  },
+];
+
+/** Verbs for "verb" questions: written whole before a noun (decision 294). */
+const VERBS = [
+  { text: 'Ndashaka', en: 'I want' },
+  { text: 'Ndabona', en: 'I see' },
+  { text: 'Ndakunda', en: 'I like' },
+];
+
+/** Set phrases for the rules that don't take the learner's nouns (decision 294). */
+const KEEP: readonly { en: string; answer: string; wrong: string[]; why: string }[] = [
+  {
+    en: 'in what?',
+    answer: 'mu iki?',
+    wrong: ['m’iki?', 'mw’iki?'],
+    why: 'iki (what) isn’t a noun, so it keeps its i after mu: mu iki. mu never takes an apostrophe.',
+  },
+  {
+    en: 'on what?',
+    answer: 'ku iki?',
+    wrong: ['k’iki?', 'kw’iki?'],
+    why: 'iki (what) isn’t a noun, so it keeps its i after ku: ku iki. ku never takes an apostrophe.',
+  },
+  {
+    en: 'I see that it’s good',
+    answer: 'Ndabona ari byiza',
+    wrong: ['Ndabon’ari byiza', 'Ndabona ri byiza'],
+    why: 'Ndabona is a verb: it keeps its a in writing, though fast speech runs it into ari.',
+  },
+];
 
 export const SESSION_QUESTIONS = 10;
 /** Learned nouns with a class the exercise needs before it opens. */
@@ -111,9 +201,100 @@ function andQuestion(a: ElisionNoun, b: { text: string; en: string }, rng: Rng):
   return { kind: 'and', en: `${firstSense(a.en)} and ${firstSense(b.en)}`, answer, options, why };
 }
 
+/** Starts with a vowel: the nouns "like" and "in" ask about mostly do. */
+const vowelFirst = (n: { text: string }) => isVowel(n.text[0]);
+
+function likeQuestion(b: { text: string; en: string }, rng: Rng): ElisionQuestion {
+  const answer = join('nka', b.text);
+  const wrong = isVowel(b.text[0])
+    ? [`nka ${b.text}`, `n’${b.text}`]
+    : [`nk’${b.text}`, `na ${b.text}`];
+  const why = isVowel(b.text[0])
+    ? `Before a vowel, nka drops its a: nka + ${b.text} → nk’${b.text}.`
+    : `${b.text} starts with a consonant, so nka keeps its a.`;
+  return {
+    kind: 'like',
+    en: `like ${/^(the|a|an|mum|dad)\b/i.test(firstSense(b.en)) ? '' : 'the '}${firstSense(b.en)}`,
+    answer,
+    options: shuffle([answer, ...wrong], rng),
+    why,
+  };
+}
+
+/** The noun after mu or ku: its first vowel dropped, unless it's class 5 (mu ishuri). */
+export const afterLocative = (n: ElisionNoun) =>
+  n.nounClass === '5' || !isVowel(n.text[0]) ? n.text : n.text.slice(1);
+
+function inQuestion(n: ElisionNoun, rng: Rng): ElisionQuestion {
+  const loc = rng.next() < 0.6 ? { w: 'mu', en: 'in' } : { w: 'ku', en: 'on' };
+  const kept = afterLocative(n);
+  const answer = `${loc.w} ${kept}`;
+  const wrong = new Set(
+    kept === n.text
+      ? [`${loc.w} ${n.text.slice(1)}`, `${loc.w[0]}’${n.text}`]
+      : [`${loc.w} ${n.text}`, `${loc.w[0]}’${n.text}`],
+  );
+  wrong.delete(answer);
+  const why =
+    n.nounClass === '5'
+      ? `${n.text} is class 5: its i is the class prefix itself, so it stays after ${loc.w}: ${answer}.`
+      : kept === n.text
+        ? `${n.text} starts with a consonant, so nothing drops: ${answer}.`
+        : `After ${loc.w}, a noun drops its first vowel: ${loc.w} + ${n.text} → ${answer}.`;
+  return {
+    kind: 'in',
+    en: `${loc.en} ${/^(the|a|an) /i.test(firstSense(n.en)) ? '' : 'the '}${firstSense(n.en)}`,
+    answer,
+    options: shuffle([answer, ...wrong], rng),
+    why,
+  };
+}
+
+function verbQuestion(n: ElisionNoun, rng: Rng): ElisionQuestion {
+  const v = pickOne(VERBS, rng);
+  const answer = `${v.text} ${n.text}`;
+  const wrong = new Set([
+    `${v.text.slice(0, -1)}’${n.text}`,
+    isVowel(n.text[0]) ? `${v.text} ${n.text.slice(1)}` : `${v.text}${n.text}`,
+  ]);
+  return {
+    kind: 'verb',
+    en: `${v.en} ${firstSense(n.en)}`,
+    answer,
+    options: shuffle([answer, ...wrong], rng),
+    why: `${v.text} is a verb: it keeps its a in writing, and the noun keeps its vowel, though fast speech runs them together.`,
+  };
+}
+
+function keepQuestion(rng: Rng): ElisionQuestion {
+  const k = pickOne(KEEP, rng);
+  return {
+    kind: 'keep',
+    en: k.en,
+    answer: k.answer,
+    options: shuffle([k.answer, ...k.wrong], rng),
+    why: k.why,
+  };
+}
+
+/** The kinds of a session's questions, in turn (decision 294). */
+const ORDER: readonly ElisionKind[] = [
+  'of',
+  'in',
+  'and',
+  'of',
+  'like',
+  'in',
+  'verb',
+  'of',
+  'and',
+  'keep',
+];
+
 /**
- * A session: mostly "of" questions about the learner's nouns, owned by the people in `owners`,
- * and some "and" questions joining two of the nouns, or a noun and a person.
+ * A session: "of" questions about the learner's nouns, owned by the people in `owners`; "and"
+ * joining two of the nouns, or a noun and a person; and, from decision 294, "like", "in" (mu,
+ * ku), a verb before a noun, and the set phrases that keep their vowel.
  */
 export function buildElisionSession(
   nouns: readonly ElisionNoun[],
@@ -124,19 +305,32 @@ export function buildElisionSession(
 ): ElisionQuestion[] {
   const out: ElisionQuestion[] = [];
   const pool = shuffle(nouns, rng);
-  for (let i = 0; out.length < count && i < pool.length * 2; i++) {
+  const vowelPool = pool.filter(vowelFirst);
+  for (let i = 0; out.length < count && i < pool.length * 2 + count; i++) {
     const noun = pool[i % pool.length]!;
-    if (out.length % 3 === 2) {
+    const kind = ORDER[out.length % ORDER.length]!;
+    // "like", "in" and "verb" are about a vowel meeting a vowel: mostly nouns that start with one.
+    const vowelNoun = vowelPool.length ? vowelPool[i % vowelPool.length]! : noun;
+    let q: ElisionQuestion | null = null;
+    if (kind === 'and') {
       const others = [...nouns.filter((n) => n.text !== noun.text), ...people];
-      if (others.length) out.push(andQuestion(noun, pickOne(others, rng), rng));
-      continue;
+      if (others.length) q = andQuestion(noun, pickOne(others, rng), rng);
+    } else if (kind === 'like') {
+      q = likeQuestion(rng.next() < 0.8 ? vowelNoun : pickOne([...people, noun], rng), rng);
+    } else if (kind === 'in') {
+      q = inQuestion(vowelNoun, rng);
+    } else if (kind === 'verb') {
+      q = verbQuestion(vowelNoun, rng);
+    } else if (kind === 'keep') {
+      q = keepQuestion(rng);
+    } else {
+      const owner = pickOne(
+        owners.filter((o) => o.text !== noun.text),
+        rng,
+      );
+      q = ofQuestion(noun, owner, rng);
     }
-    const owner = pickOne(
-      owners.filter((o) => o.text !== noun.text),
-      rng,
-    );
-    const q = ofQuestion(noun, owner, rng);
-    if (q) out.push(q);
+    if (q && !out.some((o) => o.answer === q.answer)) out.push(q);
   }
   return out;
 }
