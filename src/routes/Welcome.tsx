@@ -11,7 +11,7 @@ import {
 } from '../data/invites';
 import { supabase } from '../data/supabase';
 import { EmailSignIn } from './EmailSignIn';
-import { languageName } from '../data/language';
+import { DRAFT_LANGUAGES, languageName, otherLanguages, setCourseLanguage } from '../data/language';
 
 export function AccessGate({ children }: { children: ReactNode }) {
   // A build without accounts has nothing to check, so it opens.
@@ -104,6 +104,32 @@ function WayIn() {
       <button type="button" className="btn btn-missed" onClick={() => setJoining((j) => !j)}>
         {joining ? 'I already have an account' : 'I have an invitation'}
       </button>
+      <LanguageChoice />
+    </>
+  );
+}
+
+/** Learn another language instead (decision 297); Profile has the same choice after sign-in. */
+function LanguageChoice() {
+  return (
+    <>
+      {otherLanguages().map((l) => (
+        <section key={l.code} className="panel welcome-language" aria-label={`Learn ${l.name}`}>
+          <p className="body">Want to learn {l.name} instead?</p>
+          <button
+            type="button"
+            className="btn btn-missed"
+            onClick={() => setCourseLanguage(l.code)}
+          >
+            Switch to {l.name}
+          </button>
+          {DRAFT_LANGUAGES.has(l.code) ? (
+            <p className="body-small">
+              The {l.name} course is new: a first draft that a {l.name} speaker hasn’t checked yet.
+            </p>
+          ) : null}
+        </section>
+      ))}
     </>
   );
 }

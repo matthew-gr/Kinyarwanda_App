@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.76.0',
+    date: '2026-12-18',
+    changes: [
+      'Swahili for everyone: Profile has a Language choice to learn Swahili instead of Kinyarwanda, and the sign-in screen offers it too. The Swahili course is still a first draft that a Swahili speaker hasn’t checked yet. Each language keeps its own words, reviews and streak.',
+    ],
+  },
+  {
     version: '0.75.0',
     date: '2026-12-17',
     changes: [
