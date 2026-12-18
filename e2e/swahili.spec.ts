@@ -6,17 +6,16 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-example', '0'));
 });
 
-test('the language choice waits for debug mode until Swahili is checked', async ({ page }) => {
+test('everyone sees the language choice on Profile, with Swahili marked as a draft', async ({
+  page,
+}) => {
   await page.goto('/profile');
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Switch to Swahili' })).toHaveCount(0);
-  await page.locator('#debug-mode').check();
   await expect(page.getByRole('button', { name: 'Switch to Swahili' })).toBeVisible();
+  await expect(page.getByText(/Swahili course is new/)).toBeVisible();
 });
 
 test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', async ({ page }) => {
   test.setTimeout(90_000);
-  await page.addInitScript(() => localStorage.setItem('kinyarwanda.debug', '1'));
   await page.goto('/');
   await expect(page.getByText('Start Learning today')).toBeVisible();
   await expect(page.getByText('Fifteen ways to practise')).toBeVisible();

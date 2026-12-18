@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { courseLanguage, hasFeature, LANGUAGES, moduleAvailable, perLanguageKey } from './language';
+import {
+  courseLanguage,
+  DRAFT_LANGUAGES,
+  hasFeature,
+  LANGUAGES,
+  moduleAvailable,
+  otherLanguages,
+  perLanguageKey,
+} from './language';
 import { withCourseLanguage } from './supabase';
 
 describe('course language (decision 296)', () => {
@@ -23,6 +31,15 @@ describe('course language (decision 296)', () => {
       expect(moduleAvailable(title, 'sw')).toBe(false);
     expect(hasFeature('placement', 'sw')).toBe(false);
     expect(hasFeature('placement', 'rw')).toBe(true);
+  });
+});
+
+describe('the language choice (decision 297)', () => {
+  it('offers the other language, and marks Swahili as an unchecked draft', () => {
+    expect(otherLanguages('rw').map((l) => l.code)).toEqual(['sw']);
+    expect(otherLanguages('sw').map((l) => l.code)).toEqual(['rw']);
+    expect(DRAFT_LANGUAGES.has('sw')).toBe(true);
+    expect(DRAFT_LANGUAGES.has('rw')).toBe(false);
   });
 });
 

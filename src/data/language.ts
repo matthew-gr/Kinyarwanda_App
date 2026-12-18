@@ -1,5 +1,5 @@
-// Which language the learner is studying (decision 296): Kinyarwanda, or Swahili. It is chosen on
-// Profile and kept on this device. Each language has its own course and its own progress, kept in
+// Which language the learner is studying (decisions 296 and 297): Kinyarwanda, or Swahili. It is
+// chosen on Profile or the sign-in screen and kept on this device. Each language has its own course and its own progress, kept in
 // its own IndexedDB database, so switching never mixes two courses; the server keeps them apart
 // by a `language` column it fills in from a request header (see supabase.ts).
 //
@@ -100,11 +100,14 @@ export function hasFeature(feature: Feature, lang: CourseLanguage = courseLangua
 }
 
 /**
- * Whether every learner sees the language choice on Profile. Off until a Swahili speaker has
- * checked the Swahili course: until then it shows with debug mode on (Profile, Settings), and
- * always on a device already in Swahili, so it can switch back.
+ * Languages whose course a native speaker hasn't checked yet. The language choice says so
+ * wherever it offers one (Profile, and the sign-in screen).
  */
-export const LANGUAGE_CHOICE_FOR_EVERYONE = false;
+export const DRAFT_LANGUAGES: ReadonlySet<CourseLanguage> = new Set<CourseLanguage>(['sw']);
+
+/** The other languages a learner can switch to from this one. */
+export const otherLanguages = (lang: CourseLanguage = courseLanguage): LanguageInfo[] =>
+  LANGUAGE_CODES.filter((code) => code !== lang).map((code) => LANGUAGES[code]);
 
 /** Home's module titles that need a feature; the rest work in every language. */
 const MODULE_FEATURES: Readonly<Record<string, Feature>> = {
