@@ -1,4 +1,4 @@
-// When each module was last opened, and which exercises are open now, for Home's suggestion of
+// When each module was last practised, and which exercises are open now, for Home's suggestion of
 // what to do next (decision 227). Kept on this device.
 
 import { numbersLearned, drillsOpen, recallOpen } from './drills';
@@ -70,12 +70,23 @@ export function markSeenOpen(titles: readonly string[]): void {
   }
 }
 
-/** Notes that the module whose screen this is was opened now. */
-export function markPractised(path: string, now = Date.now()): void {
-  const title = BY_PATH.find(([re]) => re.test(path))?.[1];
-  if (!title) return;
-  // Opened, it is no longer new (decision 240).
+/** Learning time on a module's screen that counts as practising it (decision 303). */
+export const PRACTISED_MS = 60_000;
+
+const titleOf = (path: string) => BY_PATH.find(([re]) => re.test(path))?.[1];
+
+/** Notes that a module's screen was opened: it is no longer new (decision 240). False if none. */
+export function markOpened(path: string): boolean {
+  const title = titleOf(path);
+  if (!title) return false;
   if (seenOpen().length > 0) markSeenOpen([title]);
+  return true;
+}
+
+/** Notes that the module whose screen this is was practised now. */
+export function markPractised(path: string, now = Date.now()): void {
+  const title = titleOf(path);
+  if (!title) return;
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...lastPractised(), [title]: now }));
   } catch {

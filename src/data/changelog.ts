@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.82.0',
+    date: '2026-12-21',
+    changes: [
+      'Recordings made from now on keep their first and last vowels (the fix of 0.80.0 is now on the server).',
+      'Adjusting a story’s splits: “Find pauses” no longer puts two splits on pauses a breath apart.',
+      'Home’s suggestion moves on once you’ve practised a minute in that exercise, not when you just open it and go back.',
+      'Stories: the underlined actions are proper buttons.',
+      'A story’s new words leave out forms of words you know (akamuvura for kuvura, isukuye for gusukura, cya when you know ya), and a form of a course word you haven’t learned goes to Learn as that word.',
+    ],
+  },
+  {
     version: '0.81.0',
     date: '2026-12-21',
     changes: [

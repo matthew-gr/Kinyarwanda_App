@@ -2,7 +2,9 @@
 // progress and feedback (saved here first, uploaded on the next sync), and adding a word from
 // a story to the Learn deck.
 
+import { OF } from '../engine/elision';
 import { bringForward, type Deck } from '../engine/learn';
+import { courseFormOf } from '../engine/storyWords';
 import { createAppRng } from '../engine/random';
 import {
   buildStoryPrompt,
@@ -446,13 +448,16 @@ export interface StoryNewWord {
 /**
  * The story's words the learner hasn't learned (decision 187), in the order the glossary gives
  * them: course words not yet in Review, and words outside the course that look like nothing the
- * learner knows. A word that is only a form of a known word (barakina, for gukina) is left out.
+ * learner knows. A word that is only a form of a known word (barakina, for gukina; akamuvura,
+ * for kuvura; isukuye, for gusukura) is left out, and a form of a course word not learned yet
+ * goes to Learn as that word (decision 303).
  */
 export async function storyNewWords(
   glossary: StoryRow['glossary'],
   d: KinyaDb = db,
 ): Promise<StoryNewWord[]> {
-  const [forms, reviewIds, known, words, phrases, mine] = await Promise.all([
+  const [items, forms, reviewIds, known, words, phrases, mine] = await Promise.all([
+    d.items.filter((i) => i.kind === 'word' && !i.retired).toArray(),
     d.item_forms.filter((f) => !f.retired).toArray(),
     d.review_items.toCollection().primaryKeys(),
     knownWords(d),
@@ -461,6 +466,10 @@ export async function storyNewWords(
     listMyWords(d),
   ]);
   const learned = new Set(reviewIds);
+  const entries = items.map((i) => ({ id: i.id, base: i.base, wordType: i.word_type }));
+  // The "of" words (ya, cya, rya…) are one word in many forms: knowing one, the others are known.
+  const links = new Set(Object.values(OF));
+  const knowsLink = items.some((i) => links.has(i.base.toLowerCase()) && learned.has(i.id));
   const itemOf = new Map<string, string>();
   for (const f of forms) {
     const key = f.text.toLowerCase();
@@ -480,7 +489,9 @@ export async function storyNewWords(
     const word = g.word.toLowerCase().trim();
     if (!word || seen.has(word)) continue;
     seen.add(word);
-    const itemId = itemOf.get(word) ?? null;
+    if (knowsLink && links.has(word)) continue;
+    // A stored form, or a form of a course word by its prefixes and ending (decision 303).
+    const itemId = itemOf.get(word) ?? courseFormOf(word, entries);
     if (itemId && learned.has(itemId)) continue;
     if (!itemId && estimateCoverage([word], shapes) === 100) continue;
     out.push({

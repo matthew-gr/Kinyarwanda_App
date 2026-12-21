@@ -124,6 +124,13 @@ body {
   color: var(--ink);
 }
 
+/* A small button, for a row of them beside text (decision 303). */
+.btn-small {
+  min-height: 40px;
+  padding: 0 var(--space-10);
+  font-size: 15px;
+}
+
 /* Learn */
 .screen-learn {
   display: flex;

@@ -49,5 +49,10 @@ describe('where a story splits into sentences', () => {
     // Fewer: the pause goes to the split it fits; the other stays.
     expect(snapToPauses([0.3, 0.6], [5.8], 10)).toEqual([0.3, 0.58]);
     expect(snapToPauses([0.3, 0.6], [], 10)).toEqual([0.3, 0.6]);
+    // Never two splits on pauses close together (decision 303): the second stays.
+    expect(snapToPauses([0.3, 0.6], [3.1, 3.4], 10)).toEqual([0.31, 0.6]);
+    // Of many pauses near each other, each split takes one far enough from the last.
+    const near = snapToPauses([0.5, 0.75, 0.9], [8.6, 8.7, 8.8, 8.9, 9.0], 10);
+    for (let i = 1; i < near.length; i++) expect(near[i]! - near[i - 1]!).toBeGreaterThan(0.05);
   });
 });

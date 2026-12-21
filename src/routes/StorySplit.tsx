@@ -139,7 +139,7 @@ export function StorySplit({
                 <li key={i}>
                   <button
                     type="button"
-                    className="report-link body-small"
+                    className="btn btn-missed btn-small"
                     aria-label={`Play sentence ${i + 1}`}
                     onClick={() => playPart(clip, a * length, b * length)}
                   >
@@ -155,7 +155,7 @@ export function StorySplit({
                     <span className="split-nudge">
                       <button
                         type="button"
-                        className="report-link body-small"
+                        className="btn btn-missed btn-small"
                         aria-label={`Move the split after sentence ${i + 1} 0.1 s earlier`}
                         onClick={() => move(i, splits[i]! - 0.1 / length)}
                       >
@@ -163,7 +163,7 @@ export function StorySplit({
                       </button>
                       <button
                         type="button"
-                        className="report-link body-small"
+                        className="btn btn-missed btn-small"
                         aria-label={`Move the split after sentence ${i + 1} 0.1 s later`}
                         onClick={() => move(i, splits[i]! + 0.1 / length)}
                       >

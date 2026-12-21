@@ -310,7 +310,7 @@ function TranslatePanel({ model }: { model: string }) {
         {text.length} of {MAX_TRANSLATE_CHARS} characters
         {tooLong ? ': shorten it to translate it.' : '.'}
       </p>
-      <label className="report-link body-small translate-file">
+      <label className="btn btn-missed translate-file">
         Open a .txt file
         <input
           type="file"
@@ -936,7 +936,7 @@ export function StoryReader() {
         ) : (
           <button
             type="button"
-            className="report-link body-small"
+            className="btn btn-missed"
             onClick={() => {
               stopRef.current?.();
               setPlaying(null);
@@ -957,7 +957,7 @@ export function StoryReader() {
           </p>
           <button
             type="button"
-            className="report-link body-small"
+            className="btn btn-missed"
             onClick={() => {
               const shown = dict.map((l) => ({
                 rw: l.rw.done ? l.rw : { ...l.rw, done: true, revealed: true },
@@ -979,7 +979,7 @@ export function StoryReader() {
           {!typing && !finished && !(dict && misses > 0) ? (
             <button
               type="button"
-              className="report-link body-small"
+              className="btn btn-missed"
               onClick={() => {
                 const fresh = freshDictation(story);
                 setDict(fresh);
@@ -1546,7 +1546,7 @@ function PindoChoice({ onChoose }: { onChoose: (c: PindoCall | null) => void }) 
         <button type="button" className="btn btn-missed" onClick={() => onChoose('paid')}>
           Paid call ({dollars(PINDO_REQUEST_USD)})
         </button>
-        <button type="button" className="report-link body-small" onClick={() => onChoose(null)}>
+        <button type="button" className="btn btn-missed" onClick={() => onChoose(null)}>
           Cancel
         </button>
       </div>

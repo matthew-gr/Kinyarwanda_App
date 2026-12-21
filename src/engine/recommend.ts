@@ -14,7 +14,7 @@ export interface RecommendInput {
   storiesDue: number;
   /** The other exercises that are open now, by their Home title. */
   openDrills: readonly string[];
-  /** When each module was last opened, epoch milliseconds, by its Home title. */
+  /** When each module was last practised, epoch milliseconds, by its Home title (decision 303). */
   lastPractised: Readonly<Record<string, number>>;
 }
 

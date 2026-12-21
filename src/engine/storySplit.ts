@@ -63,58 +63,57 @@ export function findPauses(samples: Float32Array, rate: number): number[] {
 }
 
 /**
- * The splits moved onto pauses, in order, so the total distance moved is least. With as many
- * pauses as splits or more, each split gets one; with fewer, each pause takes the split it
- * fits best and the others stay where they were.
+ * A sentence keeps at least this share of the length its splits gave it: "Find pauses" put two
+ * splits on pauses a breath apart (learner feedback of 21 December, decision 303).
+ */
+const MIN_SHARE = 0.4;
+
+/**
+ * The splits moved onto pauses, in order, so the total distance moved is least. Each split takes
+ * a pause, or, where no pause fits, stays where it was (as costly as moving the whole recording).
+ * No sentence gets shorter than MIN_SHARE of what the splits gave it, so two splits never land
+ * on pauses close together.
  */
 export function snapToPauses(
   splits: readonly number[],
   pauses: readonly number[],
   length: number,
 ): number[] {
-  const p = pauses.map((x) => x / length);
   const k = splits.length;
-  const m = p.length;
-  if (k === 0 || m === 0) return [...splits];
-  // best[i][j]: least cost for the first i splits and first j pauses, matched in order, where
-  // a split left unmatched (only when pauses run short) costs nothing but counts against using
-  // pauses: every pause short is a split left where it was.
+  if (k === 0 || pauses.length === 0) return [...splits];
+  const p = pauses.map((x) => x / length);
+  // Each split's choices: where it is (cost 1), or a pause (the distance moved).
+  const options = splits.map((x) => [
+    { at: x, cost: 1 },
+    ...p.map((at) => ({ at, cost: Math.abs(x - at) })),
+  ]);
+  const edges = [0, ...splits, 1];
+  const room = (i: number) => MIN_SHARE * (edges[i + 1]! - edges[i]!);
   const INF = Number.POSITIVE_INFINITY;
-  const best = Array.from({ length: k + 1 }, () => new Array<number>(m + 1).fill(INF));
-  const how = Array.from(
-    { length: k + 1 },
-    () => new Array<'match' | 'skipSplit' | 'skipPause'>(m + 1),
-  );
-  best[0]![0] = 0;
-  for (let i = 0; i <= k; i++)
-    for (let j = 0; j <= m; j++) {
-      const here = best[i]![j]!;
-      if (here === INF) continue;
-      if (i < k && j < m && here + Math.abs(splits[i]! - p[j]!) < best[i + 1]![j + 1]!) {
-        best[i + 1]![j + 1] = here + Math.abs(splits[i]! - p[j]!);
-        how[i + 1]![j + 1] = 'match';
-      }
-      // A pause left over is free when there are more pauses than splits.
-      if (j < m && m - j > k - i && here < best[i]![j + 1]!) {
-        best[i]![j + 1] = here;
-        how[i]![j + 1] = 'skipPause';
-      }
-      // A split left unmatched only when the pauses can't cover the rest.
-      if (i < k && k - i > m - j && here + 1 < best[i + 1]![j]!) {
-        best[i + 1]![j] = here + 1;
-        how[i + 1]![j] = 'skipSplit';
-      }
-    }
-  const out = [...splits];
-  for (let i = k, j = m; i > 0 || j > 0;) {
-    const step = how[i]![j];
-    if (step === 'match') out[--i] = p[--j]!;
-    else if (step === 'skipPause') j--;
-    else i--;
-  }
-  // Keep them in order, apart: a kept split can sit past a moved one.
+  // best[i][c]: least cost for splits 0..i with split i at its option c.
+  const best = options.map((o) => new Array<number>(o.length).fill(INF));
+  const from = options.map((o) => new Array<number>(o.length).fill(-1));
+  options[0]!.forEach((o, c) => {
+    if (o.at >= room(0)) best[0]![c] = o.cost;
+  });
   for (let i = 1; i < k; i++)
-    if (out[i]! <= out[i - 1]!)
-      out[i] = splits[i]! > out[i - 1]! ? splits[i]! : out[i - 1]! + 0.001;
+    options[i]!.forEach((o, c) => {
+      options[i - 1]!.forEach((prev, b) => {
+        const before = best[i - 1]![b]!;
+        if (before === INF || o.at - prev.at < room(i)) return;
+        if (before + o.cost < best[i]![c]!) {
+          best[i]![c] = before + o.cost;
+          from[i]![c] = b;
+        }
+      });
+    });
+  let end = -1;
+  options[k - 1]!.forEach((o, c) => {
+    if (1 - o.at >= room(k) && best[k - 1]![c]! < (end < 0 ? INF : best[k - 1]![end]!)) end = c;
+  });
+  // Nothing fits the rule (the splits themselves are too close): leave them.
+  if (end < 0) return [...splits];
+  const out = new Array<number>(k);
+  for (let i = k - 1, c = end; i >= 0; c = from[i]![c]!, i--) out[i] = options[i]![c]!.at;
   return out;
 }
