@@ -34,6 +34,29 @@ describe('fitting cuts to the expected word lengths', () => {
     expect(fit.doubtful).toEqual([]);
   });
 
+  it('keeps a fading last vowel and a soft first one, short of the neighbour', () => {
+    // Three words, each with a soft 100 ms start and a 120 ms fading end, 250 ms apart. The soft
+    // parts fall under the quiet threshold, so the cuts are placed without them (decision 301).
+    const ms = (n: number) => Math.round((RATE * n) / 1000);
+    const samples = new Int16Array(ms(2400));
+    const word = (at: number) => {
+      for (let j = 0; j < ms(100); j++) samples[ms(at) + j] = Math.round(300 * Math.sin(j / 4));
+      for (let j = 0; j < ms(300); j++)
+        samples[ms(at + 100) + j] = Math.round(8000 * Math.sin(j / 4));
+      for (let j = 0; j < ms(120); j++)
+        samples[ms(at + 400) + j] = Math.round(300 * Math.sin(j / 4));
+    };
+    for (const at of [100, 870, 1640]) word(at);
+    const fit = fitCuts({ rate: RATE, samples }, [4, 4, 4], 0);
+    if ('reason' in fit) throw new Error(fit.reason);
+    // The middle word runs 870 ms to 1390 ms with its soft parts.
+    expect(fit.spans[1]![0]).toBeCloseTo(0.87, 1);
+    expect(fit.spans[1]![1]).toBeGreaterThanOrEqual(1.38);
+    // Never past the middle of the pause beside it.
+    expect(fit.spans[0]![1]).toBeLessThanOrEqual(fit.spans[1]![0]);
+    expect(fit.spans[1]![1]).toBeLessThanOrEqual(fit.spans[2]![0]);
+  });
+
   it('flags a clip far from its expected length', () => {
     const fit = fitCuts(recording([300, 100, 300, 100, 1500]), [4, 4, 4], 0);
     if ('reason' in fit) throw new Error(fit.reason);

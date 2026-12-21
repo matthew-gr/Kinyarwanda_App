@@ -118,8 +118,30 @@ export async function loadWordNotes(item: Item, d: KinyaDb = db): Promise<WordNo
 const MAX_FOUND = 5;
 
 /**
+ * English words a search treats as the same (learner feedback of 21 December: "to get sick" did
+ * not find kurwara, "to fall ill"). Each query is also tried with one swapped for another.
+ */
+const SAME_WORDS: readonly (readonly string[])[] = [
+  ['sick', 'ill'],
+  ['sickness', 'illness'],
+];
+
+/** The query, and the query with each of its words swapped for one treated as the same. */
+export function meaningVariants(q: string): string[] {
+  const out = new Set([q]);
+  for (const group of SAME_WORDS)
+    for (const w of group) {
+      const re = new RegExp(`\\b${w}\\b`, 'g');
+      if (!re.test(q)) continue;
+      for (const other of group) if (other !== w) out.add(q.replace(re, other));
+    }
+  return [...out];
+}
+
+/**
  * Course words whose English holds `query` as a word or the start of one (decision 223: find the
- * word you took this one for, by its meaning). Learned words first.
+ * word you took this one for, by its meaning), sick and ill alike (decision 301). Learned words
+ * first.
  */
 export async function findByMeaning(
   query: string,
@@ -130,8 +152,9 @@ export async function findByMeaning(
   if (q.length < 2) return [];
   const [items, reviews] = await Promise.all([d.items.toArray(), d.review_items.toArray()]);
   const learned = new Set(reviews.map((r) => r.item_id));
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(`(^|[^a-z])${escaped}`, 'i');
+  const res = meaningVariants(q).map(
+    (v) => new RegExp(`(^|[^a-z])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
+  );
   return (
     items
       // By its meaning or by the word itself (learner feedback of 10 December).
@@ -140,7 +163,7 @@ export async function findByMeaning(
           i.kind === 'word' &&
           !i.retired &&
           i.id !== exceptId &&
-          (re.test(i.en) || (q.length >= 3 && i.base.toLowerCase().includes(q))),
+          (res.some((re) => re.test(i.en)) || (q.length >= 3 && i.base.toLowerCase().includes(q))),
       )
       .sort((a, b) => Number(learned.has(b.id)) - Number(learned.has(a.id)) || a.rank - b.rank)
       .slice(0, MAX_FOUND)

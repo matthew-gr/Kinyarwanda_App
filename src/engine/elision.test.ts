@@ -9,6 +9,7 @@ const NOUNS: ElisionNoun[] = [
   { text: 'ibitabo', en: 'books', nounClass: '8' },
   { text: 'urugo', en: 'home, household', nounClass: '11' },
   { text: 'amata', en: 'milk', nounClass: '6' },
+  { text: 'isakoshi', en: 'bag', nounClass: '9', unsureAfterLocative: true },
 ];
 const OWNERS = [
   { text: 'umwana', en: 'the child’s' },
@@ -79,14 +80,20 @@ describe('when a vowel disappears (decision 294)', () => {
           expect(q.answer).not.toMatch(/ (igitondo|ameza)$/);
         }
         if (q.kind === 'verb') expect(q.answer).toMatch(/^Nda\w+a [aeiou]/);
+        // Kept out until a speaker checks it (decision 301).
+        if (q.kind === 'in') expect(q.answer).not.toMatch(/sakoshi$/);
+        if (q.kind === 'ni') {
+          expect(q.answer).toMatch(/^Ni [aeiou]/);
+          expect(q.options.some((o) => o.startsWith('N’'))).toBe(true);
+        }
       }
     }
-    expect(kinds).toEqual(new Set(['of', 'and', 'like', 'in', 'verb', 'keep']));
+    expect(kinds).toEqual(new Set(['of', 'and', 'like', 'in', 'ni', 'verb', 'keep']));
   });
 
   it('has a rule, with examples, for every kind', () => {
     expect(new Set(RULES.map((r) => r.kind))).toEqual(
-      new Set(['of', 'and', 'like', 'in', 'verb', 'keep']),
+      new Set(['of', 'and', 'like', 'in', 'ni', 'verb', 'keep']),
     );
     for (const r of RULES) expect(r.examples.length).toBeGreaterThan(0);
   });

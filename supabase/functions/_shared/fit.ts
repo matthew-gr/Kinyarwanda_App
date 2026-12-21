@@ -15,6 +15,12 @@ const LENGTH_WEIGHT = 8;
 const LETTER_PAD = 2;
 /** A clip outside these times its expected length is reported as doubtful. */
 const DOUBT_RATIO = 1.8;
+/**
+ * A clip's ends grow into the pause beside it while the sound is above this share of the
+ * loudest frame. The quiet threshold, up to 30% of it, is right for finding pauses but cut off
+ * a fading last vowel or a soft first one (learner feedback of 21 December, decision 301).
+ */
+const EDGE_SHARE = 0.01;
 
 export interface Fit {
   /** Each clip's first and last frame (10 ms), before padding. */
@@ -24,12 +30,23 @@ export interface Fit {
   ratios: number[];
   /** Indexes of clips whose length is far from expected; they are best voiced again alone. */
   doubtful: number[];
-  /** Where each clip, padded, starts and ends in the take, in seconds (decision 247). */
+  /**
+   * Where each clip starts and ends in the take, in seconds (decision 247): grown to where its
+   * sound dies away and padded, never past the middle of the pause beside it (decision 301).
+   */
   spans: [number, number][];
 }
 
-/** Loudness per 10 ms frame, and which frames are quiet (breaths and clicks count as quiet). */
-export function quietFrames(pcm: Pcm): { level: number[]; quiet: boolean[]; frame: number } {
+/**
+ * Loudness per 10 ms frame, and which frames are quiet (breaths and clicks count as quiet), with
+ * `silent`, the level under which a frame holds no speech at all, for finding a clip's true ends.
+ */
+export function quietFrames(pcm: Pcm): {
+  level: number[];
+  quiet: boolean[];
+  frame: number;
+  silent: number;
+} {
   const frame = Math.max(1, Math.round((pcm.rate * FRAME_MS) / 1000));
   const frames = Math.floor(pcm.samples.length / frame);
   const level: number[] = [];
@@ -50,7 +67,7 @@ export function quietFrames(pcm: Pcm): { level: number[]; quiet: boolean[]; fram
     while (f < frames && !quiet[f]) peak = Math.max(peak, level[f++]!);
     if (f - start < 4 || peak < strong) quiet.fill(true, start, f);
   }
-  return { level, quiet, frame };
+  return { level, quiet, frame, silent: Math.max(floor * 2, loud * EDGE_SHARE) };
 }
 
 export function fitCuts(
@@ -64,7 +81,7 @@ export function fitCuts(
   const PAD_LETTERS = tune.letterPad ?? LETTER_PAD;
   const MIN_GAP = tune.minGap ?? MIN_GAP_FRAMES;
   const n = letters.length;
-  const { quiet, frame } = quietFrames(pcm);
+  const { quiet, frame, level, silent } = quietFrames(pcm);
   const frames = quiet.length;
   let first = 0;
   while (first < frames && quiet[first]) first++;
@@ -133,17 +150,29 @@ export function fitCuts(
     start = gaps[j]!.end;
   }
   bounds.push([start, last + 1]);
+  // Each end grows outward while there is still sound, up to the middle of the pause beside it.
+  // Padding then stays within the same limits, so a clip never takes in its neighbour.
+  const limits = bounds.map(([a, b], k): [number, number] => [
+    k === 0 ? 0 : Math.ceil((bounds[k - 1]![1] + a) / 2),
+    k === bounds.length - 1 ? frames : Math.floor((b + bounds[k + 1]![0]) / 2),
+  ]);
+  const edges = bounds.map(([a, b], k): [number, number] => {
+    const [lo, hi] = limits[k]!;
+    while (a > lo && level[a - 1]! > silent) a--;
+    while (b < hi && level[b]! > silent) b++;
+    return [Math.max(lo, a - pad), Math.min(hi, b + pad)];
+  });
   const ratios = bounds.map(([a, b], k) => (b - a) / (weights[k]! * pace));
   const doubtful = ratios
     .map((r, k) => (r > DOUBT_RATIO || r < 1 / DOUBT_RATIO ? k : -1))
     .filter((k) => k >= 0);
-  const spans = bounds.map(([a, b]): [number, number] => [
-    (Math.max(0, a - pad) * frame) / pcm.rate,
-    (Math.min(frames, b + pad) * frame) / pcm.rate,
+  const spans = edges.map(([a, b]): [number, number] => [
+    (a * frame) / pcm.rate,
+    (b * frame) / pcm.rate,
   ]);
-  const clips = bounds.map(([a, b]) => ({
+  const clips = edges.map(([a, b]) => ({
     rate: pcm.rate,
-    samples: pcm.samples.slice(Math.max(0, a - pad) * frame, Math.min(frames, b + pad) * frame),
+    samples: pcm.samples.slice(a * frame, b * frame),
   }));
   return { bounds, clips, ratios, doubtful, spans };
 }

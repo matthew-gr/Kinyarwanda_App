@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.80.0',
+    date: '2026-12-21',
+    changes: [
+      'Recordings: words made from now on keep a fading last vowel or a soft first one; the cutter stopped where the sound got quiet instead of where it ended.',
+      'When a vowel disappears: a new rule, ni keeps its i in writing (Ni iki? Ni amafaranga.), though fast speech says n’amafaranga.',
+      'When a vowel disappears: class 9 nouns with an ama- plural, like isakoshi, are left out of the mu and ku questions until a Kinyarwanda speaker checks them.',
+      '“Mixed it up with another word?” finds kurwara by “to get sick”, and treats sick and ill as the same word.',
+    ],
+  },
+  {
     version: '0.79.0',
     date: '2026-12-21',
     changes: [

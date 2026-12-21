@@ -61,7 +61,15 @@ export async function loadElisionNouns(d: KinyaDb = db): Promise<ElisionNoun[]> 
       number: f.number,
     });
     if (shape?.nounClass && shape.nounClass in OF)
-      out.push({ text: f.text, en: f.en, nounClass: shape.nounClass });
+      out.push({
+        text: f.text,
+        en: f.en,
+        nounClass: shape.nounClass,
+        // Class 9 with an ama- plural (isakoshi): mu sakoshi or mu isakoshi, to be checked.
+        ...(shape.nounClass === '9' && item.noun_class === '9/6'
+          ? { unsureAfterLocative: true }
+          : {}),
+      });
   }
   return out;
 }

@@ -132,6 +132,7 @@ const KIND_NAMES: Record<ElisionKind, string> = {
   and: 'And',
   like: 'Like',
   in: 'In, on',
+  ni: 'Is',
   keep: 'Not a noun',
   verb: 'Verb',
 };

@@ -53,6 +53,11 @@ export interface ElisionNoun {
   en: string;
   /** Its class, from its prefix (morphology.ts), such as "9". */
   nounClass: string;
+  /**
+   * Kept out of the mu and ku questions until a speaker checks them: a class 9 noun whose plural
+   * is ama- (isakoshi, amasakoshi; class 9/6) may not drop its vowel there (decision 301).
+   */
+  unsureAfterLocative?: boolean;
 }
 
 export interface Owner {
@@ -62,7 +67,7 @@ export interface Owner {
 }
 
 /** What a question practises: the rules in RULES, by their key. */
-export type ElisionKind = 'of' | 'and' | 'like' | 'in' | 'keep' | 'verb';
+export type ElisionKind = 'of' | 'and' | 'like' | 'in' | 'ni' | 'keep' | 'verb';
 
 export type ElisionQuestion = {
   kind: ElisionKind;
@@ -111,6 +116,12 @@ export const RULES: readonly {
     ],
   },
   {
+    kind: 'ni',
+    title: 'Is: ni keeps its i in writing',
+    text: 'ni (is, it is) is written whole before a vowel, though fast speech runs it into the next word (you hear “n’amafaranga”).',
+    examples: ['Ni iki? (What is it?)', 'Ni amafaranga.', 'Ni umwana.'],
+  },
+  {
     kind: 'keep',
     title: 'Not a noun: the vowel stays after mu and ku',
     text: 'Only nouns lose their first vowel. Words like iki (what) keep it.',
@@ -144,6 +155,12 @@ const KEEP: readonly { en: string; answer: string; wrong: string[]; why: string 
     answer: 'ku iki?',
     wrong: ['k’iki?', 'kw’iki?'],
     why: 'iki (what) isn’t a noun, so it keeps its i after ku: ku iki. ku never takes an apostrophe.',
+  },
+  {
+    en: 'What is it?',
+    answer: 'Ni iki?',
+    wrong: ['N’iki?', 'Ni ki?'],
+    why: 'ni keeps its i in writing, and iki keeps its i too: Ni iki? Fast speech runs them together.',
   },
   {
     en: 'I see that it’s good',
@@ -266,6 +283,21 @@ function verbQuestion(n: ElisionNoun, rng: Rng): ElisionQuestion {
   };
 }
 
+function niQuestion(n: ElisionNoun, rng: Rng): ElisionQuestion {
+  const answer = `Ni ${n.text}`;
+  const wrong = new Set([
+    `N’${n.text}`,
+    isVowel(n.text[0]) ? `Ni ${n.text.slice(1)}` : `Ni${n.text}`,
+  ]);
+  return {
+    kind: 'ni',
+    en: `It is ${/^(the|a|an) /i.test(firstSense(n.en)) ? '' : 'the '}${firstSense(n.en)}`,
+    answer,
+    options: shuffle([answer, ...wrong], rng),
+    why: `ni keeps its i in writing, and ${n.text} keeps its first vowel: ${answer}. In fast speech you hear n’${n.text}.`,
+  };
+}
+
 function keepQuestion(rng: Rng): ElisionQuestion {
   const k = pickOne(KEEP, rng);
   return {
@@ -282,7 +314,7 @@ const ORDER: readonly ElisionKind[] = [
   'of',
   'in',
   'and',
-  'of',
+  'ni',
   'like',
   'in',
   'verb',
@@ -294,7 +326,7 @@ const ORDER: readonly ElisionKind[] = [
 /**
  * A session: "of" questions about the learner's nouns, owned by the people in `owners`; "and"
  * joining two of the nouns, or a noun and a person; and, from decision 294, "like", "in" (mu,
- * ku), a verb before a noun, and the set phrases that keep their vowel.
+ * ku), a verb before a noun, and the set phrases that keep their vowel; from decision 301, "ni".
  */
 export function buildElisionSession(
   nouns: readonly ElisionNoun[],
@@ -306,6 +338,7 @@ export function buildElisionSession(
   const out: ElisionQuestion[] = [];
   const pool = shuffle(nouns, rng);
   const vowelPool = pool.filter(vowelFirst);
+  const inPool = vowelPool.filter((n) => !n.unsureAfterLocative);
   for (let i = 0; out.length < count && i < pool.length * 2 + count; i++) {
     const noun = pool[i % pool.length]!;
     const kind = ORDER[out.length % ORDER.length]!;
@@ -318,7 +351,10 @@ export function buildElisionSession(
     } else if (kind === 'like') {
       q = likeQuestion(rng.next() < 0.8 ? vowelNoun : pickOne([...people, noun], rng), rng);
     } else if (kind === 'in') {
-      q = inQuestion(vowelNoun, rng);
+      const n = inPool.length ? inPool[i % inPool.length]! : noun;
+      if (!n.unsureAfterLocative) q = inQuestion(n, rng);
+    } else if (kind === 'ni') {
+      q = niQuestion(vowelNoun, rng);
     } else if (kind === 'verb') {
       q = verbQuestion(vowelNoun, rng);
     } else if (kind === 'keep') {
