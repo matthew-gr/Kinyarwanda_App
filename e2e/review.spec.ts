@@ -321,6 +321,8 @@ async function giveAudio(page: Page): Promise<void> {
 }
 
 test('A card with a recording marked right is typed from it, three tries', async ({ page }) => {
+  // Turned on in Profile (decision 304).
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-heard', '1'));
   await page.route(/\/rest\/v1\/(items|item_forms)\?/, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
   );
@@ -392,8 +394,8 @@ test('A recording confirmed as right turns the play button green', async ({ page
   // Kept on this device.
   await page.reload();
   await expect(page.getByText('✓ Recording confirmed')).toBeVisible();
-  // Typed from the recording now (decision 302): the front hides the word.
-  await expect(page.locator('.kn-flash-front')).toContainText('Type what you hear');
+  // Typing from the recording is off unless turned on in Profile (decision 304).
+  await expect(page.locator('.kn-flash-front')).not.toContainText('Type what you hear');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sounds right' })).toBeVisible();
 

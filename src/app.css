@@ -2395,9 +2395,15 @@ textarea.field-input {
   cursor: ew-resize;
 }
 
-.audio-range {
-  display: grid;
-  gap: 2px;
+.audio-nudge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.audio-nudge span {
+  min-width: 9em;
 }
 
 .audio-editor .btn {

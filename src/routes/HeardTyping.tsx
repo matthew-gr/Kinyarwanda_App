@@ -1,14 +1,16 @@
 // Typing a card's word from its recording, as a story line is typed (decision 302; learner
 // feedback of 21 December): on a Learn or Review card whose recording the learner marked right,
 // the front hides the word and the learner types what they hear. Right words and letters stay;
-// one play a try; after three tries, or once all is right, the card turns itself.
+// one play a try; after three tries the card turns itself. Typed right, it waits for the learner
+// to turn it: hearing a word isn't knowing its meaning (decision 304).
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cx } from '../components/cx';
 import { Icon } from '../components/Icon';
 import { canPlay, freshPart, played, type DictationPart } from '../engine/dictation';
 import { playAudio } from './cardText';
 import { DictationField, DictationResult } from './StoryDictation';
+import { getTypeHeard, onTypeHeard, setTypeHeard } from '../data/typeExample';
 
 export function HeardTyping({
   text,
@@ -20,7 +22,7 @@ export function HeardTyping({
   audio: string;
   /** The card is turned: typing is over, and what was typed shows. */
   flipped: boolean;
-  /** Every word right, or three tries used: the card turns. */
+  /** Three tries used without it all right: the card turns. */
   onDone: () => void;
 }) {
   // The card's first play is the first try's (decision 270).
@@ -69,9 +71,20 @@ export function HeardTyping({
         label="Type what you hear"
         onChange={(next) => {
           setPart(next);
-          if (next.done) onDone();
+          if (next.done && next.revealed) onDone();
         }}
       />
     </div>
+  );
+}
+
+/** The Profile switch for typing cards from their recording (decision 304). */
+export function TypeHeardSwitch() {
+  const on = useSyncExternalStore(onTypeHeard, getTypeHeard, getTypeHeard);
+  return (
+    <label className="story-english-toggle body">
+      <input type="checkbox" checked={on} onChange={(e) => setTypeHeard(e.target.checked)} />
+      Type cards from their recording, when you marked it right
+    </label>
   );
 }

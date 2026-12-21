@@ -50,3 +50,33 @@ export function sameSentence(typed: string, shown: string): boolean {
       .trim();
   return norm(typed) === norm(shown) && norm(shown) !== '';
 }
+
+// Typing a card from its recording (decision 302): off unless turned on in Profile (learner
+// feedback of 21 December, decision 304). Kept on this device.
+const HEARD_KEY = 'kinyarwanda.type-heard';
+const heardListeners = new Set<() => void>();
+let heardOn = (() => {
+  try {
+    return localStorage.getItem(HEARD_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+
+export const getTypeHeard = () => heardOn;
+
+export function setTypeHeard(next: boolean): void {
+  if (next === heardOn) return;
+  heardOn = next;
+  try {
+    localStorage.setItem(HEARD_KEY, next ? '1' : '0');
+  } catch {
+    // Storage can be blocked; the choice holds until the app is closed.
+  }
+  for (const fn of heardListeners) fn();
+}
+
+export function onTypeHeard(fn: () => void): () => void {
+  heardListeners.add(fn);
+  return () => heardListeners.delete(fn);
+}

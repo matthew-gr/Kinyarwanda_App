@@ -128,7 +128,9 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
   await expect(
     editor.getByText('Keeps 2.00 s of 3.00 s, with 1.00 s cut out of the middle.'),
   ).toBeVisible();
-  await editor.getByLabel(/^Piece out to/).fill('2.5');
+  // Moved 0.05 s at a time (decision 304): from 2.00 s to 2.50 s.
+  const later = editor.getByRole('button', { name: 'Piece out to: 0.05 s later' });
+  for (let i = 0; i < 10; i++) await later.click();
   await expect(
     editor.getByText('Keeps 1.50 s of 3.00 s, with 1.50 s cut out of the middle.'),
   ).toBeVisible();

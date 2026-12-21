@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.83.0',
+    date: '2026-12-21',
+    changes: [
+      'Typing cards from their recording is now a setting in Profile, off unless you turn it on.',
+      'A card typed right no longer turns itself: turn it when you know the meaning too. It still turns after three tries.',
+      'Fix recordings: the start and end move with buttons, 0.05 s earlier or later, in place of the two sliders.',
+    ],
+  },
+  {
     version: '0.82.0',
     date: '2026-12-21',
     changes: [

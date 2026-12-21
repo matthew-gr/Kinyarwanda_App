@@ -307,6 +307,30 @@ function ClipEditor({
     else if (gap && which === 'gapStart') setGap({ ...gap, start: Math.min(t, gap.end - 0.02) });
     else if (gap) setGap({ ...gap, end: Math.max(t, gap.start + 0.02) });
   };
+  /** A mark's time, with buttons moving it 0.05 s earlier or later (decision 304). */
+  const nudge = (label: string, which: Mark, at: number) => (
+    <div className="audio-nudge body-small">
+      <span>
+        {label} {secs(at)}
+      </span>
+      <button
+        type="button"
+        className="btn btn-missed btn-small"
+        aria-label={`${label}: 0.05 s earlier`}
+        onClick={() => moveTo(which, Math.max(0, Math.round((at - 0.05) * 100) / 100))}
+      >
+        ◀ 0.05 s
+      </button>
+      <button
+        type="button"
+        className="btn btn-missed btn-small"
+        aria-label={`${label}: 0.05 s later`}
+        onClick={() => moveTo(which, Math.min(length, Math.round((at + 0.05) * 100) / 100))}
+      >
+        0.05 s ▶
+      </button>
+    </div>
+  );
   /** The mark nearest a tap: the cut's ends, and the piece's while there is one. */
   const nearest = (t: number): Mark => {
     const marks: [Mark, number][] = [
@@ -513,52 +537,13 @@ function ClipEditor({
               dragging.current = null;
             }}
           />
-          <label className="audio-range body-small">
-            Start {secs(start)}
-            <input
-              type="range"
-              min={0}
-              max={length}
-              step={0.01}
-              value={start}
-              onChange={(e) => moveTo('start', Number(e.target.value))}
-            />
-          </label>
-          <label className="audio-range body-small">
-            End {secs(end)}
-            <input
-              type="range"
-              min={0}
-              max={length}
-              step={0.01}
-              value={end}
-              onChange={(e) => moveTo('end', Number(e.target.value))}
-            />
-          </label>
+          {/* Moved by 0.05 s at a time; the waveform takes taps and drags (decision 304). */}
+          {nudge('Start', 'start', start)}
+          {nudge('End', 'end', end)}
           {gap ? (
             <>
-              <label className="audio-range body-small">
-                Piece out from {secs(gap.start)}
-                <input
-                  type="range"
-                  min={0}
-                  max={length}
-                  step={0.01}
-                  value={gap.start}
-                  onChange={(e) => moveTo('gapStart', Number(e.target.value))}
-                />
-              </label>
-              <label className="audio-range body-small">
-                Piece out to {secs(gap.end)}
-                <input
-                  type="range"
-                  min={0}
-                  max={length}
-                  step={0.01}
-                  value={gap.end}
-                  onChange={(e) => moveTo('gapEnd', Number(e.target.value))}
-                />
-              </label>
+              {nudge('Piece out from', 'gapStart', gap.start)}
+              {nudge('Piece out to', 'gapEnd', gap.end)}
             </>
           ) : null}
           <p className="body-small">

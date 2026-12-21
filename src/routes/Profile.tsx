@@ -26,6 +26,7 @@ import { PhonePanel } from './PhonePanel';
 import { HintLanguageChecks, SchedulerSelect, SpeedSelect, ThemeSelect } from './SpeedButton';
 import { DebugSwitch } from './DebugMode';
 import { TypeExampleSwitch } from './TypeExample';
+import { TypeHeardSwitch } from './HeardTyping';
 import { downloadProgress, readProgressFile, restoreProgress } from '../data/backup';
 import { waitInWords } from './cardText';
 import { lastPlacement } from '../data/placement';
@@ -181,6 +182,7 @@ function Progress() {
         </p>
         <HintLanguageChecks />
         <TypeExampleSwitch />
+        <TypeHeardSwitch />
         <BackupButton />
         <DebugSwitch />
       </section>
