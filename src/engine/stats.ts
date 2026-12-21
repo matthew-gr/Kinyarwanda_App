@@ -102,6 +102,11 @@ export interface Streak {
    */
   frozenDays: string[];
   /**
+   * Every day a streak freeze covered, oldest first, kept even after the streak later broke:
+   * those days freeze the study plan's hours too (decision 300).
+   */
+  freezesUsedOn: string[];
+  /**
    * The latest frozen day, while there has been no practice since it (today included), so
    * the learner has not been back since the freeze saved their streak. Otherwise null.
    */
@@ -162,6 +167,7 @@ export function dayStreak(
   let run = 0;
   let best = 0;
   let frozenDays: string[] = [];
+  const usedOn: string[] = [];
   let bank = 0;
   let chain = 0;
   let lastEarnedAt: number | null = null;
@@ -173,6 +179,7 @@ export function dayStreak(
       } else if (run > 0 && bank > 0) {
         bank--;
         frozenDays.push(day);
+        usedOn.push(day);
       } else {
         run = 0;
         frozenDays = [];
@@ -201,6 +208,7 @@ export function dayStreak(
     best: Math.max(best, current),
     practicedToday,
     frozenDays: current > 0 ? frozenDays : [],
+    freezesUsedOn: usedOn,
     freshFreeze: lastFrozen !== undefined && !practicedSince ? lastFrozen : null,
     freezes: bank,
     perfectInARow: chain,

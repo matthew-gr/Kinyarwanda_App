@@ -4,7 +4,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { loadActivity, loadStretches } from '../data/activity';
 import {
-  dayFraction,
   dayOf,
   stretchesOn,
   totals,
@@ -14,7 +13,9 @@ import {
   type WeekStart,
 } from '../engine/activity';
 import { getWeekStart, onWeekStart, setWeekStart } from '../data/weekStart';
-import { COLOUR_MARK, COLOUR_TEXT, hourText, useHoursOn } from './studyParts';
+import { COLOUR_MARK, COLOUR_TEXT, hourText, useStudyStatus } from './studyParts';
+import { hoursOn } from '../data/studyPlan';
+import { timelineRange } from '../engine/studyPlan';
 
 const PERIODS: { period: Period; label: string; count: number }[] = [
   { period: 'day', label: 'Daily', count: 14 },
@@ -162,12 +163,12 @@ export function TimeSpent({ version }: { version: number }) {
 }
 
 const CLOCK = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
-const HOURS = [0, 6, 12, 18, 24];
 
 /**
  * When the learner learned on one day (decision 276): a blue bar for each stretch without a
  * pause of over a minute, on a line from midnight to midnight. Kept on this device for two
- * weeks. Behind them, the planned study hours in pale colours (decision 295).
+ * weeks. Behind them, the planned study hours in pale colours (decision 295). The line runs over
+ * the week's study times only, once there is a plan (decision 300).
  */
 function DayTimeline({ now }: { now: number }) {
   const today = dayOf(now);
@@ -177,7 +178,16 @@ function DayTimeline({ now }: { now: number }) {
   const day = dayOf(d.getTime());
   const list = stretchesOn(loadStretches(), day).filter(([s, e]) => e - s >= 1000);
   const total = list.reduce((a, [s, e]) => a + e - s, 0);
-  const planned = useHoursOn(day);
+  const status = useStudyStatus();
+  const planned = status ? hoursOn(status, day) : [];
+  // Zoomed to the week's study times, widened for learning outside them (decision 300).
+  const range = timelineRange(status?.plan ?? null, list, day);
+  const midnight = new Date(dateOf(day).setHours(0, 0, 0, 0)).getTime();
+  const at = (t: number) =>
+    Math.min(
+      1,
+      Math.max(0, (t - midnight - range.from * 3_600_000) / ((range.to - range.from) * 3_600_000)),
+    ) * 100;
   const tip = ([s, e]: readonly [number, number]) =>
     `${CLOCK.format(s)}–${CLOCK.format(e)}: ${timeInWords(e - s)}`;
   return (
@@ -191,8 +201,12 @@ function DayTimeline({ now }: { now: number }) {
         </span>
       </figcaption>
       <div className="timeline-track" aria-hidden="true">
-        {HOURS.slice(1, -1).map((h) => (
-          <span key={h} className="timeline-tick" style={{ left: `${(h / 24) * 100}%` }} />
+        {range.labels.slice(1, -1).map((h) => (
+          <span
+            key={h}
+            className="timeline-tick"
+            style={{ left: `${((h - range.from) / (range.to - range.from)) * 100}%` }}
+          />
         ))}
         {planned.map((h) => (
           <span
@@ -200,8 +214,8 @@ function DayTimeline({ now }: { now: number }) {
             className={`timeline-hour timeline-hour-${h.colour}`}
             title={`${hourText(h)}: ${COLOUR_TEXT[h.colour]}`}
             style={{
-              left: `${dayFraction(h.start, day) * 100}%`,
-              width: `${(dayFraction(h.end, day) - dayFraction(h.start, day)) * 100}%`,
+              left: `${at(h.start)}%`,
+              width: `${at(h.end) - at(h.start)}%`,
             }}
           >
             {COLOUR_MARK[h.colour]}
@@ -215,15 +229,17 @@ function DayTimeline({ now }: { now: number }) {
             data-tip={tip(x)}
             title={tip(x)}
             style={{
-              left: `${dayFraction(x[0], day) * 100}%`,
-              width: `${(dayFraction(x[1], day) - dayFraction(x[0], day)) * 100}%`,
+              left: `${at(x[0])}%`,
+              width: `${at(x[1]) - at(x[0])}%`,
             }}
           />
         ))}
       </div>
-      <div className="daybars-axis caption" aria-hidden="true">
-        {HOURS.map((h) => (
-          <span key={h}>{String(h).padStart(2, '0')}:00</span>
+      <div className="daybars-axis timeline-axis caption" aria-hidden="true">
+        {range.labels.map((h) => (
+          <span key={h} style={{ left: `${((h - range.from) / (range.to - range.from)) * 100}%` }}>
+            {String(h).padStart(2, '0')}:00
+          </span>
         ))}
       </div>
       <ul className="sr-only">

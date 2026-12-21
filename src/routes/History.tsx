@@ -3,6 +3,7 @@ import { SectionHeader } from '../components/SectionHeader';
 import { StatRow } from '../components/StatRow';
 import { loadProgressStats, type ProgressStats } from '../data/progressStats';
 import { DayBars } from './DayBars';
+import { HeldReviews } from './ReleaseHeld';
 import { StudyStreakPanel } from './StudyStreak';
 import { TimeSpent } from './TimeSpent';
 import { useProgressVersion } from './useProgressVersion';
@@ -29,6 +30,7 @@ export function History() {
       <SectionHeader as="h1" size="large" title="History" subtitle="Your last two weeks" />
       <StudyStreakPanel />
       <TimeSpent version={version} />
+      <HeldReviews />
       {stats === null ? null : stats.totalAnswers === 0 ? (
         <section className="panel">
           <p className="body">

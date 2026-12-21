@@ -9,9 +9,10 @@
 //   - green: they learned for at least 10 minutes in it (half the block, if it's shorter than
 //     20 minutes);
 //   - grey while it runs without either, red once it has ended without either;
-//   - frozen: red, but an hour freeze saved the streak; off: a day off, declared in advance.
+//   - frozen: red, but an hour freeze saved the streak; off: a day the day streak's freeze
+//     covered, which freezes all its hours (decision 300).
 // Yellow and green hours add one to the study streak, red ones end it unless an hour freeze
-// saves it. A day off freezes all its hours.
+// saves it. A day the day streak's weekly freeze covers freezes all its hours (decision 300).
 //
 // Hour freezes (decision 298; learner feedback of 17 and 21 December): one to start with, and
 // the first green hour after the streak ends earns one at once. Otherwise they are won on days
@@ -34,8 +35,11 @@ export interface StudyPlan {
   windows: StudyWindow[];
   /** When the plan was last changed: blocks before it don't count unless already settled. */
   since: number;
-  /** Days off, "2026-12-17", each declared in advance. */
-  daysOff: string[];
+  /**
+   * Days the day streak's freeze covered ("2026-12-17"), which freeze all their hours too
+   * (decision 300). Worked out from the day streak when the status loads, not kept.
+   */
+  frozenDays: string[];
 }
 
 export interface Block {
@@ -283,36 +287,15 @@ export function studyStreak(days: readonly StudyDay[], cap: number): StudyStreak
   return { current, best, freezes, cap, colours, dice, sureNext: sure };
 }
 
-/** The Monday of a day's week, for the one day off a week. */
+/** The Monday of a day's week. */
 export const weekStartOf = (day: string) => addDays(day, -((weekdayOf(day) + 6) % 7));
-
-/**
- * Whether `day` can be taken off at `now`: one a week, declared in advance: today only before
- * its first planned block starts, and at most 4 weeks ahead.
- */
-export function canTakeOff(plan: StudyPlan, day: string, now: number): boolean {
-  const today = dayOf(now);
-  if (day < today || day > addDays(today, 28) || plan.daysOff.includes(day)) return false;
-  const blocks = blocksOn(plan, day);
-  if (blocks.length === 0) return false;
-  if (day === today && blocks[0]!.start <= now) return false;
-  const week = weekStartOf(day);
-  return !plan.daysOff.some((d) => weekStartOf(d) === week);
-}
-
-/** Whether a day off can still be taken back: it hasn't begun yet. */
-export function canTakeBack(plan: StudyPlan, day: string, now: number): boolean {
-  if (!plan.daysOff.includes(day)) return false;
-  const blocks = blocksOn(plan, day);
-  return blocks.length === 0 || blocks[0]!.start > now;
-}
 
 /** The next planned block starting after `now`, within two weeks, or null. */
 export function nextBlock(plan: StudyPlan, now: number): Block | null {
   const today = dayOf(now);
   for (let i = 0; i < 15; i++) {
     const day = addDays(today, i);
-    if (plan.daysOff.includes(day)) continue;
+    if (plan.frozenDays.includes(day)) continue;
     const b = blocksOn(plan, day).find((x) => x.start > now);
     if (b) return b;
   }
@@ -322,7 +305,7 @@ export function nextBlock(plan: StudyPlan, now: number): Block | null {
 /** The block `now` falls in, or null. */
 export function blockAt(plan: StudyPlan, now: number): Block | null {
   const today = dayOf(now);
-  if (plan.daysOff.includes(today)) return null;
+  if (plan.frozenDays.includes(today)) return null;
   return blocksOn(plan, today).find((b) => b.start <= now && now < b.end) ?? null;
 }
 
@@ -367,4 +350,38 @@ export function calendarFile(plan: Pick<StudyPlan, 'windows'>, now: number): str
   });
   lines.push('END:VCALENDAR');
   return lines.join('\r\n') + '\r\n';
+}
+
+/** The steps between the timeline's hour labels, so that at most six gaps show. */
+const STEPS = [1, 2, 3, 4, 6];
+
+/**
+ * The part of a day History's timeline shows (decision 300): from the week's earliest planned
+ * start to its latest planned end, in whole hours, widened by whole hours on a day with learning
+ * outside it. Without a plan, the whole day. Labels every one to six hours, and at both ends.
+ */
+export function timelineRange(
+  plan: Pick<StudyPlan, 'windows'> | null,
+  stretches: readonly (readonly [number, number])[],
+  day: string,
+): { from: number; to: number; labels: number[] } {
+  const spans = (plan?.windows ?? [])
+    .filter(validWindow)
+    .map((w) => [minutesOf(w.from), minutesOf(w.to)] as const);
+  if (!spans.length) return { from: 0, to: 24, labels: [0, 6, 12, 18, 24] };
+  let from = Math.floor(Math.min(...spans.map((s) => s[0])) / 60);
+  let to = Math.ceil(Math.max(...spans.map((s) => s[1])) / 60);
+  const midnight = at(day, 0);
+  for (const [s, e] of stretches) {
+    from = Math.min(from, Math.max(0, Math.floor((s - midnight) / 3_600_000)));
+    to = Math.max(to, Math.min(24, Math.ceil((e - midnight) / 3_600_000)));
+  }
+  to = Math.max(to, from + 1);
+  const step = STEPS.find((n) => (to - from) / n <= 6) ?? 6;
+  const labels: number[] = [];
+  for (let h = from; h < to; h += step) labels.push(h);
+  // The end gets a label; one too close before it gives way.
+  if (labels.length > 1 && to - labels.at(-1)! < step / 2) labels.pop();
+  labels.push(to);
+  return { from, to, labels };
 }

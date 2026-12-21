@@ -1,4 +1,5 @@
 import { DAILY_BACKLOG } from '../engine/backlog';
+import { ReleaseHeldButton } from './ReleaseHeld';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
@@ -614,15 +615,18 @@ function ReviewCardArea({
   );
 }
 
-/** What a big overdue pile left for later days (decision 291). */
+/** What a big overdue pile left for later days (decision 291), and a way to take them now. */
 function BacklogNote({ view }: { view: ReviewView }) {
   const { held, days } = view.backlog;
   if (held === 0) return null;
   return (
-    <p className="body">
-      {held} overdue {held === 1 ? 'card waits' : 'cards wait'} for{' '}
-      {days === 1 ? 'tomorrow' : `the next ${days} days`}: a big pile is spread out, {DAILY_BACKLOG}{' '}
-      a day, so it doesn’t all come at once.
-    </p>
+    <>
+      <p className="body">
+        {held} overdue {held === 1 ? 'card waits' : 'cards wait'} for{' '}
+        {days === 1 ? 'tomorrow' : `the next ${days} days`}: a big pile is spread out,{' '}
+        {DAILY_BACKLOG} a day, so it doesn’t all come at once.
+      </p>
+      <ReleaseHeldButton held={held} />
+    </>
   );
 }

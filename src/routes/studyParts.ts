@@ -1,15 +1,13 @@
-// Study times (decision 295): what the Home card, the Study times screen and History's timeline
-// share.
+// Study times (decisions 295 and 300): what the Study times screen and History share.
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
-  hoursOn,
   loadStudyStatus,
   onStudyPlan,
   studyPlanVersion,
   type StudyStatus,
 } from '../data/studyPlan';
-import { dayOf, type Colour } from '../engine/studyPlan';
+import { addDays, dayOf, type Colour } from '../engine/studyPlan';
 import { useProgressVersion } from './useProgressVersion';
 
 export const CLOCK = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -25,7 +23,7 @@ export const COLOUR_TEXT: Record<Colour, string> = {
   green: '10 minutes or more',
   red: 'missed',
   frozen: 'missed, saved by a freeze',
-  off: 'day off',
+  off: 'day frozen by the weekly streak freeze',
 };
 
 /** The mark on a coloured hour, so it doesn't rest on colour alone. */
@@ -60,11 +58,6 @@ export function useStudyStatus(): StudyStatus | null | undefined {
 }
 
 /** The day's planned hours as coloured blocks, for the timeline on History. */
-export function useHoursOn(day: string) {
-  const status = useStudyStatus();
-  return status ? hoursOn(status, day) : [];
-}
-
 const hoursText = (n: number) => `${n} hour${n === 1 ? '' : 's'}`;
 
 /** "4 h 10 min", "6 h", "25 min". */
@@ -124,3 +117,28 @@ export const diceUnseen = (s: StudyStatus) => {
   const d = todaysDice(s);
   return !!d && d.dice.length > 0 && seen() !== d.day;
 };
+
+const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+const wholeMinutes = (ms: number) => Math.floor(ms / 60_000);
+
+/** The hour now and the minutes learned in it, or when the next study time is. */
+export function nowLine(s: StudyStatus): string {
+  const c = s.current;
+  if (c) {
+    const until = `Study time now, until ${CLOCK.format(c.end - 60_000)}`;
+    if (c.colour === 'green')
+      return `${until}: green ✓, ${wholeMinutes(c.learned)} minutes learned.`;
+    return `${until}: ${wholeMinutes(c.learned)} of ${wholeMinutes(c.need)} minutes${
+      c.colour === 'yellow' ? ' (practised: yellow so far)' : ''
+    }.`;
+  }
+  if (!s.next) return 'No study time in the next two weeks.';
+  const day = dayOf(s.next.start);
+  const when =
+    day === dayOf(Date.now())
+      ? 'today'
+      : day === addDays(dayOf(Date.now()), 1)
+        ? 'tomorrow'
+        : WEEKDAY.format(s.next.start);
+  return `Next study time: ${when} at ${CLOCK.format(s.next.start)}.`;
+}

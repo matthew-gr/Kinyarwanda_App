@@ -123,6 +123,8 @@ describe('dayStreak', () => {
       frozenDays: [],
       freshFreeze: null,
     });
+    // The streak's freezes, even ones whose streak later broke, freeze those days' study hours.
+    expect(dayStreak(days, now).freezesUsedOn).toEqual(['2026-03-04']);
   });
 
   it('gives a new freeze each week', () => {

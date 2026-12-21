@@ -352,6 +352,8 @@ test('A recording confirmed as right turns the play button green', async ({ page
   // Kept on this device.
   await page.reload();
   await expect(page.getByText('✓ Recording confirmed')).toBeVisible();
+  // The front's text is blurred: the recording is the cue now (decision 300).
+  await expect(page.locator('.kn-flash-front .kn-flash-blur')).toBeVisible();
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sounds right' })).toBeVisible();
 

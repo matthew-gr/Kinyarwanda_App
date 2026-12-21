@@ -1,18 +1,15 @@
 // Study times (decision 295; learner feedback of 17 December): plan when to study, hour by
 // hour; each planned hour turns yellow for practice and green for 10 minutes of learning, and
-// a study streak with hour freezes keeps the plan. Home shows the hour now and today's goal;
-// History shows the streak (decision 298).
+// a study streak with hour freezes keeps the plan. History shows the hour now, today's goal and
+// the streak (decisions 298 and 300).
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { cx } from '../components/cx';
-import { hoursOn, setDaysOff, setWindows, type StudyStatus } from '../data/studyPlan';
+import { hoursOn, setWindows } from '../data/studyPlan';
 import {
-  addDays,
   calendarFile,
-  canTakeBack,
-  canTakeOff,
   dayOf,
   DIE_ODDS,
   ON_TIME_MIN,
@@ -21,87 +18,17 @@ import {
   type StudyWindow,
 } from '../engine/studyPlan';
 import {
-  CLOCK,
   COLOUR_MARK,
-  diceUnseen,
   COLOUR_TEXT,
-  goalLine,
   hourText,
+  nowLine,
   streakLine,
   useStudyStatus,
 } from './studyParts';
-import { Dice } from './StudyStreak';
 
-const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
-const DATE = new Intl.DateTimeFormat(undefined, {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** Monday first. */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-
-const minutes = (ms: number) => Math.floor(ms / 60_000);
-
-function nowLine(s: StudyStatus): string {
-  const c = s.current;
-  if (c) {
-    const until = `Study time now, until ${CLOCK.format(c.end - 60_000)}`;
-    if (c.colour === 'green') return `${until}: green ✓, ${minutes(c.learned)} minutes learned.`;
-    return `${until}: ${minutes(c.learned)} of ${minutes(c.need)} minutes${
-      c.colour === 'yellow' ? ' (practised: yellow so far)' : ''
-    }.`;
-  }
-  if (s.plan.daysOff.includes(dayOf(Date.now()))) return 'Day off today.';
-  if (!s.next) return 'No study time in the next two weeks.';
-  const day = dayOf(s.next.start);
-  const when =
-    day === dayOf(Date.now())
-      ? 'today'
-      : day === addDays(dayOf(Date.now()), 1)
-        ? 'tomorrow'
-        : WEEKDAY.format(s.next.start);
-  return `Next study time: ${when} at ${CLOCK.format(s.next.start)}.`;
-}
-
-/**
- * On Home: the hour now (or the next) and today's goal, and the dice the first time a goal day
- * rolls them; a row to plan when there's none. The streak is on History (decision 298).
- */
-export function StudyCard() {
-  const navigate = useNavigate();
-  const status = useStudyStatus();
-  if (status === undefined) return null;
-  if (status === null)
-    return (
-      <button
-        type="button"
-        className="kn-reset-btn panel study-card study-card-empty body-small"
-        onClick={() => navigate('/study')}
-      >
-        <span className="body-bold">Plan your study times</span>
-        <span>Choose the days and hours you study; each hour you keep grows a streak.</span>
-      </button>
-    );
-  return (
-    <>
-      <button
-        type="button"
-        className={cx(
-          'kn-reset-btn panel study-card body-small',
-          status.current && 'study-card-now',
-        )}
-        aria-label={`Study times. ${nowLine(status)} ${goalLine(status) ?? ''}`}
-        onClick={() => navigate('/study')}
-      >
-        <span className="body-bold">{nowLine(status)}</span>
-        {goalLine(status) ? <span>{goalLine(status)}</span> : null}
-      </button>
-      {diceUnseen(status) ? <Dice status={status} fresh /> : null}
-    </>
-  );
-}
 
 export function StudyTimes() {
   const navigate = useNavigate();
@@ -116,13 +43,6 @@ export function StudyTimes() {
   const draft: StudyWindow = { days, from, to };
 
   const today = dayOf(now);
-  const offChoices = plan
-    ? Array.from({ length: 29 }, (_, i) => addDays(today, i)).filter((d) =>
-        canTakeOff(plan, d, now),
-      )
-    : [];
-  const [picked, setOffDay] = useState('');
-  const offDay = offChoices.includes(picked) ? picked : (offChoices[0] ?? '');
 
   const download = () => {
     if (!plan) return;
@@ -249,63 +169,6 @@ export function StudyTimes() {
           ) : null}
         </section>
 
-        {plan ? (
-          <section className="panel" aria-labelledby="study-off">
-            <h2 id="study-off" className="h2-bold">
-              Days off
-            </h2>
-            <p className="body-small">
-              One a week, chosen before the day’s first study hour starts. A day off freezes all its
-              hours: the streak neither grows nor ends.
-            </p>
-            {plan.daysOff.filter((d) => d >= today).length ? (
-              <ul className="study-windows body" aria-label="Your days off">
-                {plan.daysOff
-                  .filter((d) => d >= today)
-                  .map((d) => (
-                    <li key={d}>
-                      <span>{DATE.format(new Date(`${d}T12:00:00`))}</span>
-                      {canTakeBack(plan, d, now) ? (
-                        <button
-                          type="button"
-                          className="btn btn-missed"
-                          onClick={() => setDaysOff(plan.daysOff.filter((x) => x !== d))}
-                        >
-                          Take back
-                        </button>
-                      ) : null}
-                    </li>
-                  ))}
-              </ul>
-            ) : null}
-            {offChoices.length ? (
-              <div className="study-times-row">
-                <label className="field">
-                  <span className="body-small">Day</span>
-                  <select
-                    className="field-input field-select body"
-                    value={offDay}
-                    onChange={(e) => setOffDay(e.target.value)}
-                  >
-                    {offChoices.map((d) => (
-                      <option key={d} value={d}>
-                        {d === today ? 'Today' : DATE.format(new Date(`${d}T12:00:00`))}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  className="btn btn-missed"
-                  onClick={() => setDaysOff([...plan.daysOff, offDay])}
-                >
-                  Take the day off
-                </button>
-              </div>
-            ) : null}
-          </section>
-        ) : null}
-
         <section className="panel body-small" aria-labelledby="study-rules">
           <h2 id="study-rules" className="h2-bold">
             How it works
@@ -327,6 +190,10 @@ export function StudyTimes() {
               {Math.round(DIE_ODDS * 3)} time in 3, or 1 in {Math.round(1 / ON_TIME_ODDS)} if you
               started it within its first {ON_TIME_MIN} minutes ⏱. A day just short of the goal
               rolls nothing. If all a day’s dice miss, the next goal day’s first die is certain.
+            </li>
+            <li>
+              A day the day streak’s weekly freeze covers freezes its hours too: they neither add to
+              the study streak nor end it.
             </li>
             <li>
               You hold at most half the hours of your longest study day

@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // Study times (decision 295): plan hours, colour them, keep a streak with hour freezes.
-test('Study times: planned hours turn green, a missed one is frozen, and a day off', async ({
-  page,
-}) => {
+test('Study times: planned hours turn green, and a missed one is frozen', async ({ page }) => {
   // Thursday 17 December 2026, 9:20 local time.
   await page.clock.install({ time: new Date(2026, 11, 17, 9, 20) });
   await page.goto('/study');
@@ -36,13 +34,6 @@ test('Study times: planned hours turn green, a missed one is frozen, and a day o
   await expect(today).toContainText('missed, saved by a freeze');
   await expect(page.getByText(/Study streak: 1 hour · ❄ 0 of 2 hour freezes/)).toBeVisible();
 
-  // A day off, chosen in advance, and taken back.
-  await page.getByRole('button', { name: 'Take the day off' }).click();
-  const off = page.getByRole('list', { name: 'Your days off' });
-  await expect(off).toContainText('Friday');
-  await off.getByRole('button', { name: 'Take back' }).click();
-  await expect(off).toHaveCount(0);
-
   // A calendar file, so the learner's own calendar reminds them.
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Add to my calendar' }).click();
@@ -53,6 +44,8 @@ test('Study times: planned hours turn green, a missed one is frozen, and a day o
   await page.getByRole('button', { name: 'History' }).click();
   // The streak is on History (decision 298), with today's goal: 10 minutes of 3 hours planned.
   await expect(page.getByText(/^1 hour · ❄ 0 of 2 hour freezes/)).toBeVisible();
+  // The hour now moved from Home to History too (decision 300).
+  await expect(page.getByText(/^Study time now, until 12:59/)).toBeVisible();
   await expect(page.getByText(/^Today’s goal: 10 min of 3 h learned/)).toBeVisible();
   const hours = page.getByRole('list', { name: 'Planned study hours' });
   await expect(hours).toContainText('10 minutes or more');

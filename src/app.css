@@ -494,6 +494,26 @@ body {
   color: var(--text-secondary);
 }
 
+/* Labels placed by the hour: the line may cover part of a day (decision 300). */
+.timeline-axis {
+  position: relative;
+  height: 1.4em;
+}
+
+.timeline-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.timeline-axis span:first-child {
+  transform: none;
+}
+
+.timeline-axis span:last-child {
+  transform: translateX(-100%);
+}
+
 /* History: when the learner learned on a day (decision 276), midnight to midnight. */
 .timeline-track {
   position: relative;
@@ -2998,16 +3018,8 @@ textarea.field-input {
 }
 
 /* Study times (decision 295). */
-.study-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  text-align: left;
-  width: 100%;
-}
-
-.study-card-now {
-  outline: 2px solid rgba(46, 160, 67, 0.6);
+.study-now {
+  color: #2ea043;
 }
 
 .study-hours,
@@ -3144,4 +3156,10 @@ textarea.field-input {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+/* The front's text while its recording, marked right, is the cue (decision 300). */
+.kn-flash-blur {
+  filter: blur(9px);
+  user-select: none;
 }

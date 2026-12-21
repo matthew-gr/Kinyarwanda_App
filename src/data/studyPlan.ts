@@ -23,6 +23,7 @@ import {
 } from '../engine/studyPlan';
 import { loadStretches } from './activity';
 import { db, type KinyaDb } from './db';
+import { loadStreak } from './progressStats';
 
 const PLAN_KEY = 'kinyarwanda.studyPlan';
 const SETTLED_KEY = 'kinyarwanda.studyHours';
@@ -63,7 +64,7 @@ function write(key: string, value: unknown): void {
 export function loadPlan(): StudyPlan | null {
   const p = read<StudyPlan>(PLAN_KEY);
   return p && Array.isArray(p.windows) && p.windows.length > 0
-    ? { windows: p.windows, since: p.since ?? 0, daysOff: p.daysOff ?? [] }
+    ? { windows: p.windows, since: p.since ?? 0, frozenDays: [] }
     : null;
 }
 
@@ -82,13 +83,7 @@ function savePlan(p: StudyPlan | null): void {
 
 /** New windows: hours from now on count; those before stay as they were. */
 export function setWindows(windows: StudyWindow[], now = Date.now()): void {
-  const old = loadPlan();
-  savePlan({ windows, since: now, daysOff: old?.daysOff ?? [] });
-}
-
-export function setDaysOff(daysOff: string[]): void {
-  const old = loadPlan();
-  if (old) savePlan({ ...old, daysOff: [...new Set(daysOff)].sort() });
+  savePlan({ windows, since: now, frozenDays: [] });
 }
 
 export interface HourView extends Block {
@@ -109,8 +104,10 @@ export interface StudyStatus {
 }
 
 export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<StudyStatus | null> {
-  const plan = loadPlan();
-  if (!plan) return null;
+  const kept = loadPlan();
+  if (!kept) return null;
+  // A day the day streak's freeze covered freezes its hours too (decision 300).
+  const plan = { ...kept, frozenDays: (await loadStreak(now, d)).freezesUsedOn };
   const settled = read<Settled>(SETTLED_KEY) ?? {};
   const stretches = loadStretches();
   const from = new Date(plan.since).toISOString();
@@ -124,7 +121,7 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
   let changed = false;
   const today = dayOf(now);
   for (let day = dayOf(plan.since); day <= today; day = addDays(day, 1)) {
-    const off = plan.daysOff.includes(day);
+    const off = plan.frozenDays.includes(day);
     for (const b of blocksOn(plan, day)) {
       if (b.start < plan.since || hours.has(b.start)) continue;
       const colour = colourOf(b, answers, stretches, now, off);
@@ -137,6 +134,10 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
     }
   }
   if (changed) write(SETTLED_KEY, settled);
+  // A day is only known to be frozen once it has ended, after its hours were settled red.
+  for (const h of hours.values())
+    if (plan.frozenDays.includes(dayOf(h.start)))
+      hours.set(h.start, { ...h, colour: 'off', onTime: false });
 
   const list = [...hours.values()].sort((a, b) => a.start - b.start);
   // Each day's goal: its planned time, met by learning time anywhere in the day (decision 298).
@@ -174,7 +175,7 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
   );
   const shown = list.map((h, i) => ({ ...h, colour: streak.colours[i]! }));
   const todayGoal = goals.get(today) ?? {
-    planned: plan.daysOff.includes(today)
+    planned: plan.frozenDays.includes(today)
       ? 0
       : blocksOn(plan, today)
           .filter((b) => b.start >= plan.since)
@@ -206,7 +207,7 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
 /** The hours planned on a day, with their colours: known ones from the status, the rest ahead. */
 export function hoursOn(status: StudyStatus, day: string): HourView[] {
   const known = status.hours.filter((h) => dayOf(h.start) === day);
-  const off = status.plan.daysOff.includes(day);
+  const off = status.plan.frozenDays.includes(day);
   const ahead = blocksOn(status.plan, day)
     .filter((b) => !known.some((k) => k.start === b.start) && b.start >= Date.now())
     .map((b) => ({ ...b, colour: (off ? 'off' : 'planned') as Colour, onTime: false }));

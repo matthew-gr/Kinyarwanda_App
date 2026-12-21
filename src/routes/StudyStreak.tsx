@@ -1,15 +1,17 @@
-// The study streak on History (decision 298; learner feedback of 17 December: the hour streak
-// on History, not Home): the streak and hour freezes, today's goal, the hours started on time
-// this week, and the dice a goal day rolled.
+// The study streak on History (decisions 298 and 300; learner feedback of 17 and 21 December:
+// the hour streak and the hour now on History, not Home): the hour now, the streak and hour
+// freezes, today's goal, the hours started on time this week, and the dice a goal day rolled.
 
 import { useEffect } from 'react';
 import { Link } from 'react-router';
+import { cx } from '../components/cx';
 import type { StudyStatus } from '../data/studyPlan';
 import { dayOf, weekStartOf } from '../engine/studyPlan';
 import {
   DICE_SEEN_KEY,
   diceUnseen,
   goalLine,
+  nowLine,
   streakLine,
   todaysDice,
   useStudyStatus,
@@ -56,7 +58,21 @@ export function Dice({ status, fresh = false }: { status: StudyStatus; fresh?: b
 
 export function StudyStreakPanel() {
   const status = useStudyStatus();
-  if (!status) return null;
+  if (status === undefined) return null;
+  if (status === null)
+    return (
+      <section className="panel study-streak" aria-labelledby="study-streak">
+        <h2 id="study-streak" className="h3-bold">
+          Study times
+        </h2>
+        <p className="body-small">
+          Choose the days and hours you study: each hour you keep grows a streak.
+        </p>
+        <Link className="btn btn-missed" to="/study">
+          Plan your study times
+        </Link>
+      </section>
+    );
   const week = weekStartOf(dayOf(Date.now()));
   const thisWeek = status.hours.filter((h) => dayOf(h.start) >= week);
   const onTime = thisWeek.filter((h) => h.onTime).length;
@@ -67,6 +83,7 @@ export function StudyStreakPanel() {
       <h2 id="study-streak" className="h3-bold">
         Study streak
       </h2>
+      <p className={cx('body-bold', status.current && 'study-now')}>{nowLine(status)}</p>
       <p className="body-bold">{streakLine(status).replace(/^Study streak: /, '')}</p>
       {goal ? <p className="body-small">{goal}</p> : null}
       <Dice status={status} fresh={diceUnseen(status)} />

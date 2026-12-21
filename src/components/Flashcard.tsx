@@ -193,7 +193,8 @@ export function Flashcard({
             onClick={onFlip}
             tabIndex={isBack ? -1 : undefined}
           >
-            <span className="kn-flash-center">
+            {/* A recording marked right: listen first, the text shows once flipped (decision 300). */}
+            <span className={cx('kn-flash-center', speakChecked === 'ok' && 'kn-flash-blur')}>
               <span className={cx('kn-flash-word flash-word', fit(word, WORD_FIT))}>{word}</span>
               {phonetic ? <span className="kn-flash-phonetic phonetic">{phonetic}</span> : null}
             </span>

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   blocksOn,
   calendarFile,
-  canTakeOff,
   colourOf,
   freezeCap,
   rollFor,
   studyStreak,
+  timelineRange,
   type Colour,
   type StudyDay,
   type StudyPlan,
@@ -29,7 +29,7 @@ const clock = (b: { start: number; end: number }) => {
 const plan = (from: string, to: string, days = [1, 2, 3, 4]): StudyPlan => ({
   windows: [{ days, from, to }],
   since: 0,
-  daysOff: [],
+  frozenDays: [],
 });
 
 describe('study times: hour blocks (decision 295)', () => {
@@ -64,7 +64,7 @@ describe('study times: hour blocks (decision 295)', () => {
         { days: [4], from: '14:00', to: '16:00' },
       ],
       since: 0,
-      daysOff: [],
+      frozenDays: [],
     };
     expect(blocksOn(p, DAY).map(clock)).toEqual([
       '09:00-10:00',
@@ -116,7 +116,7 @@ describe('study times: the streak and hour freezes (decision 298)', () => {
       })),
     }));
 
-  it('yellow and green add one, a day off and a running hour add nothing', () => {
+  it('yellow and green add one, a frozen day and a running hour add nothing', () => {
     expect(studyStreak(days('ygyon'), 3).current).toBe(3);
   });
 
@@ -198,18 +198,7 @@ describe('study times: the streak and hour freezes (decision 298)', () => {
   });
 });
 
-describe('study times: days off and the calendar', () => {
-  it('one day off a week, declared before the day’s first hour starts', () => {
-    const p = plan('09:00', '13:00');
-    expect(canTakeOff(p, DAY, t('08:00'))).toBe(true);
-    expect(canTakeOff(p, DAY, t('09:00'))).toBe(false);
-    // Friday isn't planned.
-    expect(canTakeOff(p, '2026-12-18', t('08:00'))).toBe(false);
-    const taken = { ...p, daysOff: ['2026-12-16'] };
-    expect(canTakeOff(taken, DAY, t('08:00'))).toBe(false);
-    expect(canTakeOff(taken, '2026-12-21', t('08:00'))).toBe(true);
-  });
-
+describe('study times: the calendar', () => {
   it('makes a weekly event with a reminder for each window', () => {
     const ics = calendarFile(plan('09:00', '13:00'), t('15:00'));
     expect(ics).toContain('DTSTART:20261217T090000');
@@ -217,5 +206,39 @@ describe('study times: days off and the calendar', () => {
     expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH');
     expect(ics).toContain('TRIGGER:-PT5M');
     expect(ics.split('BEGIN:VEVENT')).toHaveLength(2);
+  });
+});
+
+describe('study times: the timeline’s range (decision 300)', () => {
+  const week = (): StudyPlan => ({
+    windows: [
+      { days: [1, 2], from: '09:30', to: '12:00' },
+      { days: [4], from: '14:00', to: '16:45' },
+    ],
+    since: 0,
+    frozenDays: [],
+  });
+
+  it('shows the whole day without a plan', () => {
+    expect(timelineRange(null, [], DAY)).toEqual({ from: 0, to: 24, labels: [0, 6, 12, 18, 24] });
+  });
+
+  it('runs from the week’s earliest start to its latest end, in whole hours', () => {
+    expect(timelineRange(week(), [], DAY)).toEqual({
+      from: 9,
+      to: 17,
+      labels: [9, 11, 13, 15, 17],
+    });
+  });
+
+  it('widens by whole hours for learning outside the study times', () => {
+    const r = timelineRange(week(), [[t('07:40'), t('07:55')]], DAY);
+    expect(r.from).toBe(7);
+    expect(r.to).toBe(17);
+    expect(r.labels).toEqual([7, 9, 11, 13, 15, 17]);
+    expect(timelineRange(week(), [[t('21:10'), t('21:20')]], DAY)).toMatchObject({
+      to: 22,
+      labels: [9, 12, 15, 18, 22],
+    });
   });
 });

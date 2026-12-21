@@ -25,7 +25,6 @@ import { nextRoundSize, roundTime } from '../engine/rounds';
 import { waitInWords } from './cardText';
 import { ModuleCarousel, type ModuleCard } from './ModuleCarousel';
 import { hasFeature, isKinyarwanda, languageName, moduleAvailable } from '../data/language';
-import { StudyCard } from './StudyTimes';
 import { useProgressVersion } from './useProgressVersion';
 
 /**
@@ -391,7 +390,6 @@ export function Home() {
           label="Today's goal"
         />
       </HeroBanner>
-      {stats && learned > 0 ? <StudyCard /> : null}
       {stats && learned === 0 ? (
         <section className="panel welcome body-small" aria-label="Welcome">
           <p className="body-bold">Welcome! Start with Learn.</p>

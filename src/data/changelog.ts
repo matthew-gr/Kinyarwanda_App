@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.79.0',
+    date: '2026-12-21',
+    changes: [
+      'Study times: no more days off. The day streak’s weekly freeze already covers a missed day, and it now freezes that day’s planned hours too.',
+      'The hour now and today’s goal moved from Home to History, next to the study streak and the dice.',
+      'History’s day line zooms to your study times, and widens by whole hours on a day you learned outside them.',
+      'Reviews held back by a big overdue pile: see how many on History and after a round, and take them all today with “review them now”.',
+      'A card whose recording you confirmed as right shows its text blurred until you flip it: listen first.',
+    ],
+  },
+  {
     version: '0.78.0',
     date: '2026-12-21',
     changes: [
