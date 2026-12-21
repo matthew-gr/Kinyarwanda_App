@@ -10,9 +10,16 @@
 //     20 minutes);
 //   - grey while it runs without either, red once it has ended without either;
 //   - frozen: red, but an hour freeze saved the streak; off: a day off, declared in advance.
-// Yellow and green hours add one to the study streak, red ones end it. Hour freezes: one to
-// start with, one more for every 3 green hours, at most 2 in hand; the first green hour after
-// the streak ends earns one at once. A day off freezes all its hours.
+// Yellow and green hours add one to the study streak, red ones end it unless an hour freeze
+// saves it. A day off freezes all its hours.
+//
+// Hour freezes (decision 298; learner feedback of 17 and 21 December): one to start with, and
+// the first green hour after the streak ends earns one at once. Otherwise they are won on days
+// the daily goal is reached: learning time that day, anywhere in it, at least the day's planned
+// time. Then each green hour rolls a die: a freeze 1 time in 3, or 1 in 2 if the learner started
+// in its first 5 minutes. 5 hours 54 minutes of a 6-hour day win nothing. A goal day whose dice
+// all miss makes the next goal day's first die certain. At most half the hours of the longest
+// planned day are kept (3 for 6 hours), at least 1.
 
 export interface StudyWindow {
   /** Days of the week, 0 for Sunday to 6 for Saturday, as Date.getDay(). */
@@ -44,9 +51,11 @@ const MINUTE = 60_000;
 export const FOLD_MIN = 15;
 /** Learning this long in a block makes it green. */
 export const GREEN_MIN = 10;
-/** Green hours per hour freeze, and the most freezes in hand. */
-export const GREENS_PER_FREEZE = 3;
-export const MAX_FREEZES = 2;
+/** A green hour's chance of a freeze on a goal day; started on time, the better one. */
+export const DIE_ODDS = 1 / 3;
+export const ON_TIME_ODDS = 1 / 2;
+/** Starting within this long of an hour's start is on time. */
+export const ON_TIME_MIN = 5;
 /** A new plan starts with this many freezes. */
 export const START_FREEZES = 1;
 
@@ -156,58 +165,122 @@ export function colourOf(
   return now >= b.end ? 'red' : 'now';
 }
 
+/** Whether the learner started an hour on time: an answer or learning in its first 5 minutes. */
+export function startedOnTime(
+  b: Block,
+  answers: readonly number[],
+  stretches: readonly (readonly [number, number])[],
+): boolean {
+  const by = b.start + ON_TIME_MIN * MINUTE;
+  return answers.some((t) => t >= b.start && t < by) || learnedIn(stretches, b.start, by) > 0;
+}
+
+/** The planned time of each day of the week, in ms, from Sunday. */
+export function plannedByWeekday(plan: Pick<StudyPlan, 'windows'>): number[] {
+  // Any week does: 4 to 10 January 2027 runs Monday to Sunday.
+  return Array.from({ length: 7 }, (_, wd) => {
+    const day = `2027-01-${String(3 + (wd === 0 ? 7 : wd)).padStart(2, '0')}`;
+    return blocksOn(plan, day).reduce((a, b) => a + b.end - b.start, 0);
+  });
+}
+
+/** The most hour freezes in hand: half the hours of the longest planned day, at least 1. */
+export function freezeCap(plan: Pick<StudyPlan, 'windows'>): number {
+  const longest = Math.max(...plannedByWeekday(plan));
+  return Math.max(1, Math.ceil(longest / (60 * MINUTE) / 2));
+}
+
+/** A die's roll, in [0, 1): fixed by the hour, so opening the app again can't roll again. */
+export function rollFor(start: number): number {
+  let h = 2166136261 ^ Math.floor(start / MINUTE);
+  for (let i = 0; i < 4; i++) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+  }
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+export interface StudyHour {
+  start: number;
+  colour: Colour;
+  onTime: boolean;
+}
+
+export interface StudyDay {
+  day: string;
+  hours: StudyHour[];
+  /** The goal was reached: learning time that day at least its planned time. */
+  goal: boolean;
+}
+
+export interface Die {
+  /** The green hour it was rolled for. */
+  start: number;
+  odds: number;
+  win: boolean;
+  /** Certain, after a goal day whose dice all missed. */
+  sure: boolean;
+}
+
 export interface StudyStreak {
   current: number;
   best: number;
   freezes: number;
-  /** Green hours towards the next freeze, 0 to GREENS_PER_FREEZE - 1. */
-  progress: number;
-  /** The colours, in order, with a red saved by a freeze turned "frozen". */
+  cap: number;
+  /** The colours, hour by hour in order, with a red saved by a freeze turned "frozen". */
   colours: Colour[];
+  /** Each goal day's dice, and the freezes they won after the cap. */
+  dice: { day: string; dice: Die[]; won: number }[];
+  /** The next goal day's first die is certain. */
+  sureNext: boolean;
 }
 
-/** Walks the blocks in time order and keeps the study streak (decision 295). */
-export function studyStreak(colours: readonly Colour[]): StudyStreak {
+/** Walks the days and their hours in time order and keeps the study streak (decision 298). */
+export function studyStreak(days: readonly StudyDay[], cap: number): StudyStreak {
   let current = 0;
   let best = 0;
-  let freezes = START_FREEZES;
-  let progress = 0;
+  let freezes = Math.min(cap, START_FREEZES);
   /** The streak ended: the next green hour earns a freeze at once. */
   let comeback = false;
-  const out: Colour[] = [];
-  for (const c of colours) {
-    let shown = c;
-    if (c === 'yellow' || c === 'green') {
-      current++;
-      if (c === 'green') {
-        if (comeback && freezes < MAX_FREEZES) {
-          freezes++;
-          progress = 0;
-        } else {
-          progress++;
-          if (progress >= GREENS_PER_FREEZE) {
-            // With freezes full, the count waits one short of the next.
-            if (freezes < MAX_FREEZES) {
-              freezes++;
-              progress = 0;
-            } else progress = GREENS_PER_FREEZE - 1;
-          }
+  let sure = false;
+  const colours: Colour[] = [];
+  const dice: StudyStreak['dice'] = [];
+  for (const d of days) {
+    for (const h of d.hours) {
+      let shown = h.colour;
+      if (h.colour === 'yellow' || h.colour === 'green') {
+        current++;
+        if (h.colour === 'green' && comeback) {
+          freezes = Math.min(cap, freezes + 1);
+          comeback = false;
         }
-        comeback = false;
+      } else if (h.colour === 'red') {
+        if (freezes > 0) {
+          freezes--;
+          shown = 'frozen';
+        } else {
+          if (current > 0) comeback = true;
+          current = 0;
+        }
       }
-    } else if (c === 'red') {
-      if (freezes > 0) {
-        freezes--;
-        shown = 'frozen';
-      } else {
-        if (current > 0) comeback = true;
-        current = 0;
-      }
+      best = Math.max(best, current);
+      colours.push(shown);
     }
-    best = Math.max(best, current);
-    out.push(shown);
+    if (!d.goal) continue;
+    const rolled: Die[] = d.hours
+      .filter((h) => h.colour === 'green')
+      .map((h, i) => {
+        const odds = h.onTime ? ON_TIME_ODDS : DIE_ODDS;
+        const certain = sure && i === 0;
+        return { start: h.start, odds, win: certain || rollFor(h.start) < odds, sure: certain };
+      });
+    const wins = rolled.filter((x) => x.win).length;
+    const before = freezes;
+    freezes = Math.min(cap, freezes + wins);
+    if (rolled.length) sure = wins === 0;
+    dice.push({ day: d.day, dice: rolled, won: freezes - before });
   }
-  return { current, best, freezes, progress, colours: out };
+  return { current, best, freezes, cap, colours, dice, sureNext: sure };
 }
 
 /** The Monday of a day's week, for the one day off a week. */

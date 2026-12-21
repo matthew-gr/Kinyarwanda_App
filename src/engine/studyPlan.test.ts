@@ -4,8 +4,11 @@ import {
   calendarFile,
   canTakeOff,
   colourOf,
+  freezeCap,
+  rollFor,
   studyStreak,
   type Colour,
+  type StudyDay,
   type StudyPlan,
 } from './studyPlan';
 
@@ -98,42 +101,100 @@ describe('study times: colours', () => {
   });
 });
 
-describe('study times: the streak and hour freezes', () => {
-  const run = (s: string) =>
-    studyStreak(
-      [...s].map((c) => ({ y: 'yellow', g: 'green', r: 'red', o: 'off', n: 'now' })[c] as Colour),
-    );
+describe('study times: the streak and hour freezes (decision 298)', () => {
+  const C = { y: 'yellow', g: 'green', r: 'red', o: 'off', n: 'now' } as const;
+  let clock = 0;
+  /** One day per string: its hours as letters, a capital G started on time; `+` met the goal. */
+  const days = (...ds: string[]): StudyDay[] =>
+    ds.map((d, i) => ({
+      day: `2026-12-${String(i + 1).padStart(2, '0')}`,
+      goal: d.endsWith('+'),
+      hours: [...d.replace('+', '')].map((c) => ({
+        start: (clock += 3_600_000),
+        colour: C[c.toLowerCase() as keyof typeof C] as Colour,
+        onTime: c === 'G',
+      })),
+    }));
 
   it('yellow and green add one, a day off and a running hour add nothing', () => {
-    expect(run('ygyon').current).toBe(3);
+    expect(studyStreak(days('ygyon'), 3).current).toBe(3);
   });
 
   it('starts with one freeze, which saves the first red hour', () => {
-    const s = run('yyry');
+    const s = studyStreak(days('yyry'), 3);
     expect(s.current).toBe(3);
     expect(s.freezes).toBe(0);
     expect(s.colours[2]).toBe('frozen');
   });
 
   it('a red hour with no freeze ends the streak, keeping the best', () => {
-    const s = run('yyyrry');
+    const s = studyStreak(days('yyyrry'), 3);
     expect(s.current).toBe(1);
     expect(s.best).toBe(3);
   });
 
-  it('earns a freeze for every 3 green hours, at most 2 in hand', () => {
-    expect(run('ggg').freezes).toBe(2);
-    const full = run('gggggggg');
-    expect(full.freezes).toBe(2);
-    // The count waits one short while full, so a freeze used is earned back by the next green.
-    expect(full.progress).toBe(2);
-    expect(run('ggggggggrg').freezes).toBe(2);
-  });
-
   it('the first green hour after the streak ends earns a freeze at once', () => {
-    const s = run('yrrg');
+    const s = studyStreak(days('yrrg'), 3);
     expect(s.current).toBe(1);
     expect(s.freezes).toBe(1);
+  });
+
+  it('green hours win nothing on a day short of the goal', () => {
+    const s = studyStreak(days('gggggg'), 3);
+    expect(s.dice).toEqual([]);
+    expect(s.freezes).toBe(1);
+  });
+
+  it('a goal day rolls a die per green hour, at better odds on time, up to the cap', () => {
+    const s = studyStreak(days('ggyGGg+'), 3);
+    const d = s.dice[0]!;
+    expect(d.dice.map((x) => x.odds)).toEqual([1 / 3, 1 / 3, 1 / 2, 1 / 2, 1 / 3]);
+    expect(s.freezes).toBe(Math.min(3, 1 + d.dice.filter((x) => x.win).length));
+    expect(s.freezes).toBeLessThanOrEqual(3);
+  });
+
+  it('about one freeze for every three green hours over many goal days', () => {
+    let wins = 0;
+    let rolls = 0;
+    for (let i = 0; i < 300; i++) {
+      for (const d of studyStreak(days('gggggg+'), 100).dice)
+        for (const x of d.dice) {
+          rolls++;
+          if (x.win && !x.sure) wins++;
+        }
+    }
+    expect(wins / rolls).toBeGreaterThan(0.28);
+    expect(wins / rolls).toBeLessThan(0.39);
+  });
+
+  it('after a goal day whose dice all miss, the next goal day’s first die is certain', () => {
+    // Find a day whose dice all miss, then check the next goal day.
+    for (let i = 0; i < 200; i++) {
+      const s = studyStreak(days('g+', 'g+'), 5);
+      if (!s.dice[0]!.dice[0]!.win) {
+        expect(s.dice[1]!.dice[0]).toMatchObject({ win: true, sure: true });
+        return;
+      }
+    }
+    throw new Error('no missed die found');
+  });
+
+  it('keeps at most half the hours of the longest planned day', () => {
+    expect(freezeCap(plan('09:00', '15:00'))).toBe(3);
+    expect(freezeCap(plan('09:00', '10:00'))).toBe(1);
+    expect(
+      freezeCap({
+        windows: [
+          { days: [1], from: '09:00', to: '11:00' },
+          { days: [6], from: '08:00', to: '18:00' },
+        ],
+      }),
+    ).toBe(5);
+  });
+
+  it('a die is fixed by its hour', () => {
+    expect(rollFor(1_000_000_000_000)).toBe(rollFor(1_000_000_000_000));
+    expect(rollFor(1_000_000_000_000)).not.toBe(rollFor(1_000_003_600_000));
   });
 });
 

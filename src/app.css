@@ -3084,3 +3084,64 @@ textarea.field-input {
   flex: 1;
   min-width: 120px;
 }
+
+/* The dice a goal day rolls (decision 298). */
+.study-dice {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: var(--space-10) 0;
+  padding: 0;
+}
+
+.study-die {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 18px;
+  color: var(--text-secondary);
+}
+
+.study-die-win {
+  background: rgba(110, 180, 240, 0.3);
+  color: inherit;
+}
+
+.study-die-time {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 11px;
+}
+
+.study-die-turn {
+  animation: study-die-turn 0.5s ease-out both;
+}
+
+@keyframes study-die-turn {
+  from {
+    transform: rotateY(90deg) scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-die-turn {
+    animation: none;
+  }
+}
+
+.study-streak {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}

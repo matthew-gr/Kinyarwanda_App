@@ -205,6 +205,7 @@ function DayTimeline({ now }: { now: number }) {
             }}
           >
             {COLOUR_MARK[h.colour]}
+            {h.onTime ? '⏱' : ''}
           </span>
         ))}
         {list.map((x) => (
@@ -235,6 +236,7 @@ function DayTimeline({ now }: { now: number }) {
           {planned.map((h) => (
             <li key={h.start}>
               {hourText(h)}: {COLOUR_TEXT[h.colour]}
+              {h.onTime ? ', started on time' : ''}
             </li>
           ))}
         </ul>
@@ -261,7 +263,7 @@ function DayTimeline({ now }: { now: number }) {
         Each blue bar is a stretch of learning without a pause of over a minute. Kept on this device
         for two weeks.
         {planned.length
-          ? ' Planned study hours behind them: green ✓ for 10 minutes or more, yellow · for practice, red ✗ for missed, ❄ saved by a freeze, grey while it runs.'
+          ? ' Planned study hours behind them: green ✓ for 10 minutes or more, yellow · for practice, red ✗ for missed, ❄ saved by a freeze, grey while it runs; ⏱ started on time.'
           : ''}
       </p>
     </figure>

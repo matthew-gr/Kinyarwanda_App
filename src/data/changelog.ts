@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.77.0',
+    date: '2026-12-21',
+    changes: [
+      'Study times: hour freezes are won on days you reach your goal, as much learning time as you planned, anywhere in the day. Each green hour then rolls a die: a freeze 1 time in 3, or 1 in 2 if you started it on time. You keep up to half the hours of your longest study day.',
+      'The study streak is on History now, with today’s goal, your dice and the hours you started on time this week.',
+    ],
+  },
+  {
     version: '0.76.0',
     date: '2026-12-18',
     changes: [

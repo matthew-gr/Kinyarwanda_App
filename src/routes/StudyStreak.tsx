@@ -1,0 +1,82 @@
+// The study streak on History (decision 298; learner feedback of 17 December: the hour streak
+// on History, not Home): the streak and hour freezes, today's goal, the hours started on time
+// this week, and the dice a goal day rolled.
+
+import { useEffect } from 'react';
+import { Link } from 'react-router';
+import type { StudyStatus } from '../data/studyPlan';
+import { dayOf, weekStartOf } from '../engine/studyPlan';
+import {
+  DICE_SEEN_KEY,
+  diceUnseen,
+  goalLine,
+  streakLine,
+  todaysDice,
+  useStudyStatus,
+} from './studyParts';
+
+/**
+ * The dice a goal day rolled, turning over one by one (❄ a freeze won, · none; ⏱ on time, at
+ * better odds). `fresh` plays the turn the first time they are shown on this device.
+ */
+export function Dice({ status, fresh = false }: { status: StudyStatus; fresh?: boolean }) {
+  const d = todaysDice(status);
+  const day = d?.day;
+  useEffect(() => {
+    if (!fresh || !day) return;
+    try {
+      localStorage.setItem(DICE_SEEN_KEY, day);
+    } catch {
+      // It may turn over once more.
+    }
+  }, [fresh, day]);
+  if (!d || d.dice.length === 0) return null;
+  return (
+    <ol className="study-dice" aria-label="Today’s dice">
+      {d.dice.map((x, i) => (
+        <li
+          key={x.start}
+          className={`study-die ${x.win ? 'study-die-win' : ''} ${fresh ? 'study-die-turn' : ''}`}
+          style={{ animationDelay: `${i * 0.35}s` }}
+          aria-label={`${x.win ? 'A freeze' : 'No freeze'}${x.sure ? ' (certain)' : ''}${
+            x.odds > 1 / 3 ? ', started on time' : ''
+          }`}
+        >
+          <span aria-hidden="true">{x.win ? '❄' : '·'}</span>
+          {x.odds > 1 / 3 ? (
+            <span className="study-die-time" aria-hidden="true">
+              ⏱
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function StudyStreakPanel() {
+  const status = useStudyStatus();
+  if (!status) return null;
+  const week = weekStartOf(dayOf(Date.now()));
+  const thisWeek = status.hours.filter((h) => dayOf(h.start) >= week);
+  const onTime = thisWeek.filter((h) => h.onTime).length;
+  const started = thisWeek.filter((h) => h.colour !== 'planned' && h.colour !== 'off').length;
+  const goal = goalLine(status);
+  return (
+    <section className="panel study-streak" aria-labelledby="study-streak">
+      <h2 id="study-streak" className="h3-bold">
+        Study streak
+      </h2>
+      <p className="body-bold">{streakLine(status).replace(/^Study streak: /, '')}</p>
+      {goal ? <p className="body-small">{goal}</p> : null}
+      <Dice status={status} fresh={diceUnseen(status)} />
+      <p className="body-small">
+        Started on time ⏱ this week: {onTime} of {started} planned{' '}
+        {started === 1 ? 'hour' : 'hours'}.
+      </p>
+      <Link className="body-small" to="/study">
+        Study times and how it works
+      </Link>
+    </section>
+  );
+}

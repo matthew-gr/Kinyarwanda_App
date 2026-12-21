@@ -51,9 +51,38 @@ test('Study times: planned hours turn green, a missed one is frozen, and a day o
   // History's timeline shows the planned hours behind the stretches.
   await page.getByRole('button', { name: 'Back to Home' }).click();
   await page.getByRole('button', { name: 'History' }).click();
+  // The streak is on History (decision 298), with today's goal: 10 minutes of 3 hours planned.
+  await expect(page.getByText(/^1 hour · ❄ 0 of 2 hour freezes/)).toBeVisible();
+  await expect(page.getByText(/^Today’s goal: 10 min of 3 h learned/)).toBeVisible();
   const hours = page.getByRole('list', { name: 'Planned study hours' });
   await expect(hours).toContainText('10 minutes or more');
   await expect(hours).toContainText('missed, saved by a freeze');
   await expect(page.locator('.timeline-hour-green')).toHaveCount(1);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/study-timeline.png` });
+});
+
+// Decision 298: reaching the day's goal rolls a die for each green hour.
+test('Study times: reaching the day’s goal rolls the green hours’ dice', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 17, 9, 50) });
+  await page.goto('/study');
+  // One block of a quarter of an hour: 15 minutes of learning reach the goal.
+  await page.getByLabel('From', { exact: true }).fill('10:00');
+  await page.getByLabel('To', { exact: true }).fill('10:15');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.clock.fastForward('10:30');
+  // Started on time, then a tap at least once a minute until past the goal.
+  for (let i = 0; i < 18; i++) {
+    await page.getByRole('heading', { name: 'How it works' }).click();
+    await page.clock.fastForward('00:55');
+  }
+  await page.getByRole('button', { name: 'Back to Home' }).click();
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(
+    page.getByText(/^Today’s goal reached: 1[5-9] min of 15 min\. 1 die rolled/),
+  ).toBeVisible();
+  const dice = page.getByRole('list', { name: 'Today’s dice' });
+  await expect(dice.getByRole('listitem')).toHaveCount(1);
+  await expect(dice.getByRole('listitem')).toHaveAccessibleName(/started on time/);
+  await expect(page.getByText(/^Started on time ⏱ this week: 1 of 1 planned hour/)).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/study-dice.png` });
 });

@@ -9,7 +9,7 @@ import {
   studyPlanVersion,
   type StudyStatus,
 } from '../data/studyPlan';
-import type { Colour } from '../engine/studyPlan';
+import { dayOf, type Colour } from '../engine/studyPlan';
 import { useProgressVersion } from './useProgressVersion';
 
 export const CLOCK = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -64,3 +64,63 @@ export function useHoursOn(day: string) {
   const status = useStudyStatus();
   return status ? hoursOn(status, day) : [];
 }
+
+const hoursText = (n: number) => `${n} hour${n === 1 ? '' : 's'}`;
+
+/** "4 h 10 min", "6 h", "25 min". */
+export function hm(ms: number): string {
+  const total = Math.floor(ms / 60_000);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** "Study streak: 12 hours · best 20 hours · ❄ 2 of 3 hour freezes". */
+export function streakLine(s: StudyStatus): string {
+  const { current, best, freezes, cap } = s.streak;
+  return [
+    `Study streak: ${hoursText(current)}`,
+    best > current ? `best ${hoursText(best)}` : null,
+    `❄ ${freezes} of ${cap} hour freezes`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Today's dice, once the goal is reached (decision 298). */
+export const todaysDice = (s: StudyStatus) =>
+  s.streak.dice.find((d) => d.day === dayOf(Date.now()));
+
+/** Today's goal: how far, and what reaching it gives. */
+export function goalLine(s: StudyStatus): string | null {
+  const t = s.today;
+  if (t.planned === 0) return null;
+  if (t.reached) {
+    const d = todaysDice(s);
+    const won = d ? d.dice.filter((x) => x.win).length : 0;
+    return `Today’s goal reached: ${hm(t.learned)} of ${hm(t.planned)}. ${
+      d && d.dice.length
+        ? `${d.dice.length} ${d.dice.length === 1 ? 'die' : 'dice'} rolled, ${won} hour ${won === 1 ? 'freeze' : 'freezes'} won${won > d.won ? ` (${d.won} kept: freezes full)` : ''}.`
+        : 'No green hours, so no dice today.'
+    }`;
+  }
+  return `Today’s goal: ${hm(t.learned)} of ${hm(t.planned)} learned. Reach it to roll a die for each green hour (${t.greens} so far)${
+    s.streak.sureNext ? '; your first die is certain' : ''
+  }.`;
+}
+
+export const DICE_SEEN_KEY = 'kinyarwanda.diceSeen';
+
+function seen(): string | null {
+  try {
+    return localStorage.getItem(DICE_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether today's dice haven't been shown on this device yet: Home turns them over once. */
+export const diceUnseen = (s: StudyStatus) => {
+  const d = todaysDice(s);
+  return !!d && d.dice.length > 0 && seen() !== d.day;
+};

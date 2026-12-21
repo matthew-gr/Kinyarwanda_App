@@ -1,6 +1,7 @@
 // Study times (decision 295; learner feedback of 17 December): plan when to study, hour by
 // hour; each planned hour turns yellow for practice and green for 10 minutes of learning, and
-// a study streak with hour freezes keeps the plan. Home shows the hour now and the streak.
+// a study streak with hour freezes keeps the plan. Home shows the hour now and today's goal;
+// History shows the streak (decision 298).
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -13,12 +14,23 @@ import {
   canTakeBack,
   canTakeOff,
   dayOf,
-  GREENS_PER_FREEZE,
-  MAX_FREEZES,
+  DIE_ODDS,
+  ON_TIME_MIN,
+  ON_TIME_ODDS,
   validWindow,
   type StudyWindow,
 } from '../engine/studyPlan';
-import { CLOCK, COLOUR_MARK, COLOUR_TEXT, hourText, useStudyStatus } from './studyParts';
+import {
+  CLOCK,
+  COLOUR_MARK,
+  diceUnseen,
+  COLOUR_TEXT,
+  goalLine,
+  hourText,
+  streakLine,
+  useStudyStatus,
+} from './studyParts';
+import { Dice } from './StudyStreak';
 
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
 const DATE = new Intl.DateTimeFormat(undefined, {
@@ -30,22 +42,7 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** Monday first. */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-const hours = (n: number) => `${n} hour${n === 1 ? '' : 's'}`;
 const minutes = (ms: number) => Math.floor(ms / 60_000);
-
-function streakLine(s: StudyStatus): string {
-  const { current, best, freezes, progress } = s.streak;
-  return [
-    `Study streak: ${hours(current)}`,
-    best > current ? `best ${hours(best)}` : null,
-    `❄ ${freezes} of ${MAX_FREEZES} hour freezes`,
-    freezes >= MAX_FREEZES
-      ? 'freezes full'
-      : `${progress} of ${GREENS_PER_FREEZE} green hours to the next`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
 
 function nowLine(s: StudyStatus): string {
   const c = s.current;
@@ -68,7 +65,10 @@ function nowLine(s: StudyStatus): string {
   return `Next study time: ${when} at ${CLOCK.format(s.next.start)}.`;
 }
 
-/** On Home: the hour now (or the next) and the study streak; a row to plan when there's none. */
+/**
+ * On Home: the hour now (or the next) and today's goal, and the dice the first time a goal day
+ * rolls them; a row to plan when there's none. The streak is on History (decision 298).
+ */
 export function StudyCard() {
   const navigate = useNavigate();
   const status = useStudyStatus();
@@ -85,15 +85,21 @@ export function StudyCard() {
       </button>
     );
   return (
-    <button
-      type="button"
-      className={cx('kn-reset-btn panel study-card body-small', status.current && 'study-card-now')}
-      aria-label={`Study times. ${nowLine(status)} ${streakLine(status)}`}
-      onClick={() => navigate('/study')}
-    >
-      <span className="body-bold">{nowLine(status)}</span>
-      <span>{streakLine(status)}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        className={cx(
+          'kn-reset-btn panel study-card body-small',
+          status.current && 'study-card-now',
+        )}
+        aria-label={`Study times. ${nowLine(status)} ${goalLine(status) ?? ''}`}
+        onClick={() => navigate('/study')}
+      >
+        <span className="body-bold">{nowLine(status)}</span>
+        {goalLine(status) ? <span>{goalLine(status)}</span> : null}
+      </button>
+      {diceUnseen(status) ? <Dice status={status} fresh /> : null}
+    </>
   );
 }
 
@@ -312,9 +318,19 @@ export function StudyTimes() {
             </li>
             <li>Yellow and green hours add one to your study streak; a red hour ends it.</li>
             <li>
-              Hour freezes save the streak from a red hour. You start with one, earn one for every{' '}
-              {GREENS_PER_FREEZE} green hours, and hold at most {MAX_FREEZES}. After the streak
-              ends, your first green hour earns one at once.
+              Hour freezes save the streak from a red hour. You start with one, and after the streak
+              ends your first green hour earns one at once.
+            </li>
+            <li>
+              The rest are won on days you reach your goal: as much learning time that day as you
+              planned, anywhere in the day. Then each green hour rolls a die: a freeze{' '}
+              {Math.round(DIE_ODDS * 3)} time in 3, or 1 in {Math.round(1 / ON_TIME_ODDS)} if you
+              started it within its first {ON_TIME_MIN} minutes ⏱. A day just short of the goal
+              rolls nothing. If all a day’s dice miss, the next goal day’s first die is certain.
+            </li>
+            <li>
+              You hold at most half the hours of your longest study day
+              {status ? ` (${status.streak.cap} now)` : ''}.
             </li>
             <li>
               Kept on this device: learning time on another device makes its hours yellow here, not
