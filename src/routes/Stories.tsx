@@ -379,7 +379,7 @@ function TypingFinish({ summary, onClose }: { summary: TypingSummary; onClose: (
         {summary.kind === 'first'
           ? `${pct}% right the first time (${summary.known} of ${summary.done}, Kinyarwanda and English).`
           : `${summary.known} of ${summary.done} practised right at once.`}
-        {summary.newShare ? ' 🏆 New record!' : ''}
+        {summary.newShare ? ' 🏆 New record: most right the first time!' : ''}
       </p>
       <p className={summary.allRight ? 'body' : 'body-small'}>
         {summary.allRight
@@ -409,7 +409,13 @@ function StoryFinished({ done }: { done: JustFinished }) {
         {Math.round(s.firstShare * 100)}% right the first time
         {s.runs > 1 ? `; all right after ${s.runs} runs` : ''}
         {s.ms !== null ? `, in ${minutesText(s.ms)}` : ''}.
-        {s.newShare || s.newTime ? ' 🏆 New record!' : ''}
+        {s.newShare && s.newTime
+          ? ' 🏆 New records: most right the first time, and fastest to all right!'
+          : s.newShare
+            ? ' 🏆 New record: most right the first time!'
+            : s.newTime
+              ? ' 🏆 New record: fastest to all right!'
+              : ''}
       </p>
       <p className="body-small">
         Your best: {Math.round(s.record.bestShare * 100)}% right the first time
@@ -488,12 +494,16 @@ function RecordLine({ story }: { story: StoryRow }) {
   );
 }
 
-/** "45 s", "3 min", "1 h 5 min". */
+/**
+ * "45 s", "3 min 12 s", "1 h 5 min": seconds under an hour, so a record a few seconds faster
+ * doesn't read the same as the one it beat (learner feedback of 21 December).
+ */
 function minutesText(ms: number): string {
   const s = Math.max(1, Math.round(ms / 1000));
   if (s < 60) return `${s} s`;
-  const m = Math.round(s / 60);
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return s % 60 ? `${m} min ${s % 60} s` : `${m} min`;
+  return `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
 /** Where the line-by-line English choice is kept. */
@@ -964,7 +974,9 @@ export function StoryReader() {
       {finished ? <TypingFinish summary={finished} onClose={() => setFinished(null)} /> : null}
       {dict || hasAudio(story) ? (
         <p className="story-typing-actions">
-          {!typing ? (
+          {/* Not right after a run, beside its practice: a slip there started the story over
+              (learner feedback of 21 December). It comes back once the lines are all right. */}
+          {!typing && !finished && !(dict && misses > 0) ? (
             <button
               type="button"
               className="report-link body-small"
@@ -982,7 +994,7 @@ export function StoryReader() {
           {dict && misses > 0 ? (
             <button
               type="button"
-              className="report-link body-small"
+              className="btn btn-primary"
               onClick={() => {
                 // The lines not right the first time, to type again until they are.
                 // Only what wasn't right: a line mostly right keeps its green words (decision 274).

@@ -45,6 +45,18 @@ describe('typing a story line (decision 261)', () => {
     expect(tryPart(freshPart(), line, '  ')).toEqual(freshPart());
   });
 
+  it('keeps right letters inside a word, not only at its start or end (learner feedback)', () => {
+    const line = 'Nsanzwe ari umwana.';
+    // "Sanz" misses the N: its four letters in a row are still right.
+    expect(tryPart(freshPart(), line, 'sanz ari umwana').letters![0]).toEqual([
+      0, 1, 1, 1, 1, 0, 0,
+    ]);
+    // "Sanswa": "san" together, and the lone w and a apart from it left out.
+    expect(tryPart(freshPart(), line, 'sanswa ari umwana').letters![0]).toEqual([
+      0, 1, 1, 1, 0, 0, 0,
+    ]);
+  });
+
   it('keeps the right letters of a word typed nearly right, each with its try (decision 264)', () => {
     const line = 'Umwana arakina mu rugo.';
     // A typo: "akina" for "arakina". Its shared letters are right on the first try.

@@ -118,7 +118,7 @@ test('A new story is typed line by line, first as heard, then in English (decisi
   // Its finish screen: the share right the first time, today's wall (decision 269).
   const finish = page.getByRole('region', { name: 'Story typed' });
   await expect(finish).toContainText(
-    '50% right the first time (2 of 4, Kinyarwanda and English). 🏆 New record!',
+    '50% right the first time (2 of 4, Kinyarwanda and English). 🏆 New record: most right the first time!',
   );
   await expect(finish).toContainText('Practise the lines not right, until every one is.');
   await finish.getByRole('button', { name: 'Close' }).click();

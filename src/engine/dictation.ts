@@ -98,6 +98,45 @@ export function matchedWords(target: readonly string[], open: readonly number[],
  * count, so a typo shows where it is: akina for arakina keeps a and kina.
  */
 function sharedLetters(a: string, b: string): number[] {
+  const out = new Set([...edgeLetters(a, b), ...inOrderRuns(a, b)]);
+  return [...out].sort((x, y) => x - y);
+}
+
+/**
+ * Letters of `a` that `b` has in the same order, in runs of two or more together in both, such
+ * as "sanz" in "nsanzwe" (learner feedback of 21 December: "Sanz" and "Sanswa" for "Nsanzwe"
+ * found nothing, as only a shared start or end counted). A lone letter in common is left out:
+ * it would mostly be chance.
+ */
+function inOrderRuns(a: string, b: string): number[] {
+  // The longest common subsequence, then its pairs walked back.
+  const L = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      L[i]![j] = a[i] === b[j] ? L[i + 1]![j + 1]! + 1 : Math.max(L[i + 1]![j]!, L[i]![j + 1]!);
+  const pairs: [number, number][] = [];
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) pairs.push([i++, j++]);
+    else if (L[i + 1]![j]! >= L[i]![j + 1]!) i++;
+    else j++;
+  }
+  const out: number[] = [];
+  let run: number[] = [];
+  const flush = () => {
+    if (run.length >= 2) out.push(...run);
+    run = [];
+  };
+  pairs.forEach(([i, j], k) => {
+    const prev = pairs[k - 1];
+    if (prev && (prev[0] !== i - 1 || prev[1] !== j - 1)) flush();
+    run.push(i);
+  });
+  flush();
+  return out;
+}
+
+/** The letters a typed word shares with the right one at its start and its end. */
+function edgeLetters(a: string, b: string): number[] {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let end = 0;

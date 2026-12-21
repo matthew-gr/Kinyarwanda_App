@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.78.0',
+    date: '2026-12-21',
+    changes: [
+      'Fix recordings: admins can save a cut again; it always failed with “permission denied”.',
+      'Story typing: right letters inside a word count too, not only at its start or end (“Sanz” for “Nsanzwe”).',
+      'Story typing: “Type it again” waits until the lines are all right, so a slip can’t start the story over, and “Practise the lines not right” is a proper button.',
+      'Stories: a new record says which one, most right the first time or fastest, and times show seconds.',
+    ],
+  },
+  {
     version: '0.77.0',
     date: '2026-12-21',
     changes: [
