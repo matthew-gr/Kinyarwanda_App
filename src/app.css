@@ -3158,8 +3158,15 @@ textarea.field-input {
   gap: var(--space-6);
 }
 
-/* The front's text while its recording, marked right, is the cue (decision 300). */
-.kn-flash-blur {
-  filter: blur(9px);
-  user-select: none;
+/* A card typed from its recording (decision 302): the front says so, the field sits below. */
+.kn-flash-heard {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  color: var(--text-secondary);
+}
+
+.heard-typing {
+  margin: var(--space-10) 0 0;
 }

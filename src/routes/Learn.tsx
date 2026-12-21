@@ -22,6 +22,8 @@ import type { AnswerResult, Deck } from '../engine/learn';
 import type { Item, ItemForm } from '../engine/types';
 import { placeLabel } from '../engine/vocabulary';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
+import { HeardTyping } from './HeardTyping';
+import { typesHeard } from './heardTyping';
 import { playBridgeAudio } from '../data/bridgeAudio';
 import { hasWordNotes } from '../data/stems';
 import { WordNotesPanel, WordParts } from './WordParts';
@@ -455,6 +457,7 @@ function CardArea({
   // After a miss, the example is typed before Next (decision 252).
   const typeOn = useSyncExternalStore(onTypeExample, getTypeExample);
   const [typedFor, setTypedFor] = useState<string | null>(null);
+  const heardFor = useRef<{ key: string; on: boolean } | null>(null);
   const typed = typedFor === view.key;
   const { item, step, choices } = view;
   const typing = !!onContinue && typeOn && !!item?.example;
@@ -473,6 +476,13 @@ function CardArea({
   const isIntro = step.type === 'intro';
   const audio = form.audio_path;
   const audioCheck = audioCheckOf(form.id);
+  // Typed from its recording when the card comes up with one marked right (decision 302).
+  if (heardFor.current?.key !== view.key)
+    heardFor.current = {
+      key: view.key,
+      on: step.type === 'test' && !onContinue && typesHeard(form, isMyWord(item)),
+    };
+  const heard = heardFor.current.on && !!audio;
   const toggle = switchFor(item, form, cardChoices, (next) => {
     setSwitched({ key: view.key, formId: next.id });
     if (next.audio_path) playAudio(next.audio_path);
@@ -522,8 +532,9 @@ function CardArea({
             picture={hasPicture(item) ? <CardPicture item={item} /> : undefined}
             hint="Tap to reveal meaning"
             onFlip={onFlip}
-            onSpeak={audio ? () => playAudio(audio) : undefined}
+            onSpeak={audio && !(heard && !flipped) ? () => playAudio(audio) : undefined}
             speakChecked={audio && !isMyWord(item) ? (audioCheck ?? 'unchecked') : undefined}
+            typeHeard={heard && !flipped}
             backWord={
               shape ? (
                 <WordParts
@@ -538,6 +549,15 @@ function CardArea({
           />
         </FlashcardDeck>
       </div>
+      {heard && audio ? (
+        <HeardTyping
+          key={view.key}
+          text={form.text}
+          audio={audio}
+          flipped={flipped}
+          onDone={onFlip}
+        />
+      ) : null}
       {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}
 
       <p className="sr-only" aria-live="polite">

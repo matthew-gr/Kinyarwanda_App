@@ -38,6 +38,11 @@ export interface FlashcardProps {
   backWord?: ReactNode;
   /** A switch to another form of the word, such as its plural; shown when set. */
   toggle?: { label: string; onToggle: () => void };
+  /**
+   * The front hides the word: the learner types it from its recording, below the card
+   * (decision 302).
+   */
+  typeHeard?: boolean;
   /** The front's flip button, for moving focus to a new card. */
   flipRef?: Ref<HTMLButtonElement>;
   className?: string;
@@ -123,6 +128,7 @@ export function Flashcard({
   speakChecked,
   backWord,
   toggle,
+  typeHeard = false,
   flipRef,
   className,
 }: FlashcardProps) {
@@ -193,11 +199,20 @@ export function Flashcard({
             onClick={onFlip}
             tabIndex={isBack ? -1 : undefined}
           >
-            {/* A recording marked right: listen first, the text shows once flipped (decision 300). */}
-            <span className={cx('kn-flash-center', speakChecked === 'ok' && 'kn-flash-blur')}>
-              <span className={cx('kn-flash-word flash-word', fit(word, WORD_FIT))}>{word}</span>
-              {phonetic ? <span className="kn-flash-phonetic phonetic">{phonetic}</span> : null}
-            </span>
+            {typeHeard ? (
+              // Typed from its recording below the card; the word shows once turned (decision 302).
+              <span className="kn-flash-center">
+                <span className="kn-flash-heard">
+                  <Icon name="speaker" size={32} />
+                  <span>Type what you hear</span>
+                </span>
+              </span>
+            ) : (
+              <span className="kn-flash-center">
+                <span className={cx('kn-flash-word flash-word', fit(word, WORD_FIT))}>{word}</span>
+                {phonetic ? <span className="kn-flash-phonetic phonetic">{phonetic}</span> : null}
+              </span>
+            )}
             <span className="kn-flash-hint">
               <Icon name="bulb" size={24} />
               <span>{hint}</span>

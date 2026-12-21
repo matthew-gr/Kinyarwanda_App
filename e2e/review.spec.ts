@@ -320,6 +320,46 @@ async function giveAudio(page: Page): Promise<void> {
   );
 }
 
+test('A card with a recording marked right is typed from it, three tries', async ({ page }) => {
+  await page.route(/\/rest\/v1\/(items|item_forms)\?/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.addInitScript(() => {
+    const w = window as unknown as { plays: number };
+    w.plays = 0;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src && !this.src.startsWith('data:')) w.plays++;
+      return Promise.resolve();
+    };
+  });
+  await page.goto('/');
+  await expect(reviewRow(page)).toContainText('Opens when you learn your first word');
+  await seedDue(page, 1);
+  await giveAudio(page);
+  await page.reload();
+  await reviewRow(page).click();
+  await page.getByRole('button', { name: 'Sounds right' }).click();
+  await page.reload();
+  // The word is hidden; one play a try, the first one given as the card comes up.
+  await expect(page.locator('.kn-flash-front')).toContainText('Type what you hear');
+  const field = page.getByRole('textbox', { name: 'Type what you hear' });
+  await expect(field).toBeFocused();
+  const replay = page.getByRole('button', { name: 'Play the word' });
+  await expect(replay).toBeDisabled();
+  await field.fill('zzzz');
+  await field.press('Enter');
+  await expect(replay).toBeEnabled();
+  await replay.click();
+  await expect(replay).toBeDisabled();
+  await field.fill('qqqq');
+  await field.press('Enter');
+  await field.fill('xxxx');
+  await field.press('Enter');
+  // Three tries: the card turns itself, and the grade buttons show.
+  await expect(page.getByRole('group', { name: 'Did you know it?' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(2);
+});
+
 test('A recording confirmed as right turns the play button green', async ({ page }) => {
   // The course as bundled: with the live course arriving mid-test, the card would get its real
   // recording, and a new recording loses its mark (decision 263), so what plays would change
@@ -352,8 +392,8 @@ test('A recording confirmed as right turns the play button green', async ({ page
   // Kept on this device.
   await page.reload();
   await expect(page.getByText('✓ Recording confirmed')).toBeVisible();
-  // The front's text is blurred: the recording is the cue now (decision 300).
-  await expect(page.locator('.kn-flash-front .kn-flash-blur')).toBeVisible();
+  // Typed from the recording now (decision 302): the front hides the word.
+  await expect(page.locator('.kn-flash-front')).toContainText('Type what you hear');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sounds right' })).toBeVisible();
 

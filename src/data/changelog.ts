@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.81.0',
+    date: '2026-12-21',
+    changes: [
+      'Learn and Review: a card whose recording you confirmed as right is typed from it, as in stories. The word is hidden; type what you hear, with one play for each try. Right words and letters stay, and after three tries, or once it’s all right, the card turns itself. This replaces the blurred text.',
+    ],
+  },
+  {
     version: '0.80.0',
     date: '2026-12-21',
     changes: [

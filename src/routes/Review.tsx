@@ -16,6 +16,8 @@ import type { AnswerResult } from '../engine/learn';
 import { TOP_STAGE, type ReviewSchedule } from '../engine/review';
 import { nextRoundSize, ROUND_SIZE, roundTime } from '../engine/rounds';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
+import { HeardTyping } from './HeardTyping';
+import { typesHeard } from './heardTyping';
 import { audioCheckOf, isAudioWrong, onAudioChecks } from '../data/audioChecks';
 import {
   dictionaryLine,
@@ -112,6 +114,8 @@ export function Review() {
   // While a missed card is held on screen, the next one waits to play.
   const playing = held ? null : card;
   useEffect(() => {
+    // A card typed from its recording plays it itself, once a try (decision 302).
+    if (playing && typesHeard(playing.form, playing.item.source === 'learner')) return;
     if (playing?.form.audio_path && !isAudioWrong(playing.form.id))
       playAudio(playing.form.audio_path);
   }, [playing?.cardViewId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -478,6 +482,15 @@ function ReviewCardArea({
   const [typedFor, setTypedFor] = useState<string | null>(null);
   const typed = typedFor === card.cardViewId;
   const typing = !!onContinue && typeOn && !!item.example;
+  // Typed from its recording when the card comes up with one marked right (decision 302); a mark
+  // given on the card doesn't change it under the learner.
+  const heardFor = useRef<{ id: string; on: boolean } | null>(null);
+  if (heardFor.current?.id !== card.cardViewId)
+    heardFor.current = {
+      id: card.cardViewId,
+      on: !onContinue && typesHeard(form, item.source === 'learner'),
+    };
+  const heard = heardFor.current.on && !!audio;
   const round = view.round;
   // Cards still to come in this round after the one on screen, for the stack behind it.
   const after = round ? round.total - round.done - 1 : view.dueNow - 1;
@@ -518,10 +531,11 @@ function ReviewCardArea({
             picture={hasPicture(item) ? <CardPicture item={item} /> : undefined}
             hint="Tap to reveal meaning"
             onFlip={onFlip}
-            onSpeak={audio ? () => playAudio(audio) : undefined}
+            onSpeak={audio && !(heard && !flipped) ? () => playAudio(audio) : undefined}
             speakChecked={
               audio && item.source !== 'learner' ? (audioCheck ?? 'unchecked') : undefined
             }
+            typeHeard={heard && !flipped}
             backWord={
               shape ? (
                 <WordParts
@@ -535,6 +549,15 @@ function ReviewCardArea({
           />
         </FlashcardDeck>
       </div>
+      {heard && audio ? (
+        <HeardTyping
+          key={card.cardViewId}
+          text={form.text}
+          audio={audio}
+          flipped={flipped}
+          onDone={onFlip}
+        />
+      ) : null}
       {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}
 
       <p className="sr-only" aria-live="polite">
