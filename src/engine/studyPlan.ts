@@ -40,6 +40,11 @@ export interface StudyPlan {
    * (decision 300). Worked out from the day streak when the status loads, not kept.
    */
   frozenDays: string[];
+  /**
+   * Each weekday's cut-off ("21:30"), by Date.getDay() as a string (decision 305): learning time
+   * after it doesn't count toward that day's goal. None: the whole day counts.
+   */
+  cutoffs?: Record<string, string>;
 }
 
 export interface Block {
@@ -361,7 +366,7 @@ const STEPS = [1, 2, 3, 4, 6];
  * outside it. Without a plan, the whole day. Labels every one to six hours, and at both ends.
  */
 export function timelineRange(
-  plan: Pick<StudyPlan, 'windows'> | null,
+  plan: Pick<StudyPlan, 'windows' | 'cutoffs'> | null,
   stretches: readonly (readonly [number, number])[],
   day: string,
 ): { from: number; to: number; labels: number[] } {
@@ -370,7 +375,12 @@ export function timelineRange(
     .map((w) => [minutesOf(w.from), minutesOf(w.to)] as const);
   if (!spans.length) return { from: 0, to: 24, labels: [0, 6, 12, 18, 24] };
   let from = Math.floor(Math.min(...spans.map((s) => s[0])) / 60);
-  let to = Math.ceil(Math.max(...spans.map((s) => s[1])) / 60);
+  // To the day's cut-off when it has one (decision 305), else the last planned hour.
+  const cutoff = plan?.cutoffs?.[String(weekdayOf(day))];
+  let to = Math.ceil(
+    (cutoff && minutesOf(cutoff) >= 0 ? minutesOf(cutoff) : Math.max(...spans.map((s) => s[1]))) /
+      60,
+  );
   const midnight = at(day, 0);
   for (const [s, e] of stretches) {
     from = Math.min(from, Math.max(0, Math.floor((s - midnight) / 3_600_000)));
@@ -384,4 +394,45 @@ export function timelineRange(
   if (labels.length > 1 && to - labels.at(-1)! < step / 2) labels.pop();
   labels.push(to);
   return { from, to, labels };
+}
+
+/** A weekday's latest planned end, in minutes, or null when nothing is planned that day. */
+export function lastEndOn(plan: Pick<StudyPlan, 'windows'>, weekday: number): number | null {
+  const ends = plan.windows
+    .filter((w) => validWindow(w) && w.days.includes(weekday))
+    .map((w) => minutesOf(w.to));
+  return ends.length ? Math.max(...ends) : null;
+}
+
+/**
+ * A cut-off fits its weekday when it is a time no earlier than the day's last planned end
+ * (decision 305): it says when the day's learning has to be done by.
+ */
+export function validCutoff(
+  plan: Pick<StudyPlan, 'windows'>,
+  weekday: number,
+  cutoff: string,
+): boolean {
+  const m = minutesOf(cutoff);
+  if (!(m >= 0 && m <= 24 * 60)) return false;
+  const last = lastEndOn(plan, weekday);
+  return last === null || m >= last;
+}
+
+/** When a day's goal stops counting learning time (decision 305), or null without a cut-off. */
+export function cutoffAt(plan: Pick<StudyPlan, 'cutoffs'>, day: string): number | null {
+  const c = plan.cutoffs?.[String(weekdayOf(day))];
+  return c && minutesOf(c) >= 0 ? at(day, minutesOf(c)) : null;
+}
+
+/**
+ * Today has begun for the plan (decision 305): its first counted hour has started, or its
+ * cut-off has passed. From then on, today's hours and cut-off stay as they are; changes apply
+ * from tomorrow, so a day that is going badly can't be planned smaller.
+ */
+export function dayStarted(plan: StudyPlan, now: number): boolean {
+  const day = dayOf(now);
+  const cut = cutoffAt(plan, day);
+  if (cut !== null && now >= cut) return true;
+  return blocksOn(plan, day).some((b) => b.start >= plan.since && b.start <= now);
 }

@@ -3,7 +3,8 @@
 // stored pieces are joined, or split where they join as they are.
 
 import type { JoinQuestion, SplitQuestion, BuildPiece } from '../engine/building';
-import { CLASS_MEANINGS, wordShape } from '../engine/morphology';
+import { CLASS_MEANINGS, wordShape, type WordShape } from '../engine/morphology';
+import type { Item, ItemForm } from '../engine/types';
 import { formPieces } from '../engine/verbs';
 import { db, type KinyaDb } from './db';
 import { getProfile } from './repo';
@@ -79,4 +80,42 @@ export async function loadBuilding(
       splits.push({ kind: 'split', ...q, id: `v${f.id}`, fromVerbs: true });
   }
   return { splits, joins };
+}
+
+let verbPieces: Map<string, BuildPiece[]> | null = null;
+
+/**
+ * The pieces a card's word is typed split into (decision 305): a Verb Builder form's stored
+ * pieces when they join into it as they are, else its class prefix or infinitive prefix, stem
+ * and ending. Null for a word of one piece or one the course doesn't split.
+ */
+export function splitOf(item: Item, form: ItemForm, shape: WordShape | null): BuildPiece[] | null {
+  if (item.source === 'learner' || form.text.includes(' ')) return null;
+  if (!verbPieces) {
+    verbPieces = new Map();
+    const verbs = new Map(bundledVerbs.map((v) => [v.id, v]));
+    for (const f of bundledVerbForms) {
+      const verb = verbs.get(f.verb_id);
+      if (!verb || f.word.includes(' ')) continue;
+      const pieces = formPieces(f, verb)
+        .filter((p) => p.piece !== '')
+        .map((p): BuildPiece => ({ text: p.piece, meaning: p.label }));
+      if (pieces.length > 1 && pieces.map((p) => p.text).join('') === f.word)
+        verbPieces.set(f.word.toLowerCase(), pieces);
+    }
+  }
+  const verb = verbPieces.get(form.text.toLowerCase());
+  if (verb) return verb;
+  if (!shape || shape.parts.length < 2) return null;
+  if (
+    shape.parts
+      .map((p) => p.text)
+      .join('')
+      .toLowerCase() !== form.text.toLowerCase()
+  )
+    return null;
+  return shape.parts.map((p) => ({
+    text: p.text,
+    meaning: meaningOf(p.role, p.text, shape.nounClass, item.en),
+  }));
 }

@@ -22,6 +22,7 @@ import type { AnswerResult, Deck } from '../engine/learn';
 import type { Item, ItemForm } from '../engine/types';
 import { placeLabel } from '../engine/vocabulary';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
+import { splitOf } from '../data/building';
 import { HeardTyping } from './HeardTyping';
 import { typesHeard } from './heardTyping';
 import { playBridgeAudio } from '../data/bridgeAudio';
@@ -35,6 +36,7 @@ import {
   hasNotes,
   hasPicture,
   playAudio,
+  stopAudio,
   preloadAudio,
   pronunciationFor,
   shapeOf,
@@ -183,6 +185,8 @@ function LearnDeck({ deck }: { deck: Deck }) {
   // behind them (learner feedback of 2 December, decision 251).
   const introAudio = step?.type === 'intro' && !held && !batchDone ? view?.form : undefined;
   useEffect(() => {
+    // The last card's word stops as the next comes up (decision 305).
+    stopAudio();
     if (introAudio?.audio_path && !isAudioWrong(introAudio.id)) playAudio(introAudio.audio_path);
   }, [view?.key, introAudio?.audio_path, introAudio?.id]);
 
@@ -556,6 +560,7 @@ function CardArea({
           audio={audio}
           flipped={flipped}
           onDone={onFlip}
+          pieces={splitOf(item, form, shape)}
         />
       ) : null}
       {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}
@@ -624,7 +629,7 @@ function CardArea({
         {!isMyWord(item) ? <AudioCheck form={form} /> : null}
         {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
         <div className="card-links">
-          {(isIntro || flipped) && (shape || hasWordNotes(item)) ? (
+          {(isIntro || flipped) && (shape || hasWordNotes(item) || isMyWord(item)) ? (
             <button
               type="button"
               className="report-link body-small"

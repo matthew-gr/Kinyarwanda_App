@@ -206,6 +206,12 @@ test('My words: add with a picture and a recording, tag, edit, learn into Review
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/mywords-learn.png` });
   // Own words have nothing to report to the course's reviewers.
   await expect(page.getByRole('button', { name: 'Report a mistake' })).toHaveCount(0);
+  // But a bridge of their own (decision 305).
+  await page.getByRole('button', { name: /About this word/ }).click();
+  await page.getByRole('textbox', { name: 'Your own bridge' }).fill('A cup for milk.');
+  await page.getByRole('button', { name: 'Save bridge' }).click();
+  await expect(page.getByText('Your bridge: A cup for milk.')).toBeVisible();
+  await page.getByRole('button', { name: /About this word/ }).click();
   // Both words: Next on each introduction, then I knew it until each has 3 in a row.
   const done = page.getByRole('heading', { name: 'All done for now' });
   const next = page.getByRole('button', { name: 'Next' });

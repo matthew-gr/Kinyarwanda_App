@@ -11,6 +11,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.84.0',
+    date: '2026-12-22',
+    changes: [
+      'Study times: set a cut-off for each day of the week. Learning after it doesn’t count toward that day’s goal or win freezes, so finishing late wins nothing.',
+      'Once a day has begun, its study times and cut-off stay as they are: changes apply from the next day.',
+      'History’s daily timeline runs from your first planned hour to the day’s cut-off.',
+      'When typing cards from their recording, a word typed right can then be typed split into its pieces, such as ama-zi or a-ra-kin-a, with three tries, and then shows what each piece means.',
+      'Your own words get “About this word” too, to write or say a memory bridge.',
+      'A card’s word stops playing when the next card comes up, and when you press Record again.',
+    ],
+  },
+  {
     version: '0.83.0',
     date: '2026-12-21',
     changes: [

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cutMarks,
+  typedCuts,
   buildSession,
   cutsOf,
   letterChanges,
@@ -85,5 +87,24 @@ describe('Word Building (decision 255)', () => {
       expect(s.filter((q) => q.pieces.length === 1).length).toBeLessThanOrEqual(2);
       expect(new Set(s.map((q) => q.id)).size).toBe(10);
     }
+  });
+});
+
+describe('typing a split (decision 305)', () => {
+  const pieces = [{ text: 'a' }, { text: 'ra' }, { text: 'tek' }, { text: 'er' }, { text: 'a' }];
+
+  it('reads the hyphens as cuts, or null for other letters', () => {
+    expect(typedCuts('aratekera', 'a-ra-tek-er-a')).toEqual([1, 3, 6, 8]);
+    expect(typedCuts('aratekera', ' A-ra-tekera ')).toEqual([1, 3]);
+    expect(typedCuts('aratekera', 'a-ra-tek-ra')).toBeNull();
+    // A hyphen at the start or doubled is no cut.
+    expect(typedCuts('umuntu', '-umu--ntu')).toEqual([3]);
+  });
+
+  it('marks each hyphen and counts the missing cuts', () => {
+    const marks = cutMarks(pieces, [1, 3, 7]);
+    expect(marks.map((m) => m.right)).toEqual([true, true, false]);
+    expect(marks.missing).toBe(2);
+    expect(cutMarks(pieces, [1, 3, 6, 8]).missing).toBe(0);
   });
 });

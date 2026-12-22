@@ -132,3 +132,35 @@ export function buildSession(
   }
   return out;
 }
+
+/**
+ * A split typed with hyphens (decision 305; learner feedback of 22 December): where its hyphens
+ * cut the word, as offsets, or null when its letters aren't the word's. Capitals, spaces and
+ * accents don't matter.
+ */
+export function typedCuts(word: string, typed: string): number[] | null {
+  const norm = (t: string) =>
+    t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, '');
+  const w = norm(word);
+  const pieces = norm(typed).split(/-+/);
+  if (pieces.join('') !== w) return null;
+  const cuts: number[] = [];
+  let at = 0;
+  for (const p of pieces.slice(0, -1)) {
+    at += p.length;
+    if (at > 0 && at < w.length && !cuts.includes(at)) cuts.push(at);
+  }
+  return cuts;
+}
+
+/** Each typed cut, right or not, and how many of the word's cuts are missing. */
+export function cutMarks(
+  pieces: readonly Pick<BuildPiece, 'text'>[],
+  cuts: readonly number[],
+): { at: number; right: boolean }[] & { missing?: number } {
+  const want = new Set(cutsOf({ pieces: pieces as BuildPiece[] }));
+  const marks = [...cuts].sort((a, b) => a - b).map((at) => ({ at, right: want.has(at) }));
+  return Object.assign(marks, {
+    missing: [...want].filter((c) => !cuts.includes(c)).length,
+  });
+}

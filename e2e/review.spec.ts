@@ -362,6 +362,70 @@ test('A card with a recording marked right is typed from it, three tries', async
   expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(2);
 });
 
+test('A word typed right is then typed split into its pieces (decision 305)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-heard', '1'));
+  await page.route(/\/rest\/v1\/(items|item_forms)\?/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () => Promise.resolve();
+  });
+  await page.goto('/');
+  await expect(reviewRow(page)).toContainText('Opens when you learn your first word');
+  // amazi alone is due: one form, class 6, ama-zi.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['items', 'review_items'], 'readwrite');
+          const items = tx.objectStore('items').getAll();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          items.onsuccess = () => {
+            const past = new Date(Date.now() - 864e5).toISOString();
+            const w = (items.result as { id: string; base: string }[]).find(
+              (i) => i.base === 'amazi',
+            )!;
+            tx.objectStore('review_items').put({
+              item_id: w.id,
+              stage: 4,
+              recheck_step: 0,
+              due_at: past,
+              created_at: past,
+              updated_at: past,
+              last_form_id: null,
+            });
+          };
+        };
+      }),
+  );
+  await giveAudio(page);
+  await page.reload();
+  await reviewRow(page).click();
+  await page.getByRole('button', { name: 'Sounds right' }).click();
+  await page.reload();
+  const field = page.getByRole('textbox', { name: 'Type what you hear' });
+  await field.fill('amazi');
+  await field.press('Enter');
+  const split = page.getByRole('textbox', { name: /Now split it/ });
+  await split.fill('amaz');
+  await split.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Type the same letters');
+  await split.fill('am-azi');
+  await split.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'where pieces meet' })).toContainText(
+    '1 hyphen isn’t where pieces meet; 1 cut missing.',
+  );
+  await split.fill('ama-zi');
+  await split.press('Enter');
+  await expect(page.getByText('Split right: ama-zi')).toBeVisible();
+  await expect(page.locator('.split-pieces')).toContainText('the class 6 prefix');
+  // Typed right, the card still waits to be turned (decision 304).
+  await expect(page.getByRole('group', { name: 'Did you know it?' })).toHaveCount(0);
+});
+
 test('A recording confirmed as right turns the play button green', async ({ page }) => {
   // The course as bundled: with the live course arriving mid-test, the card would get its real
   // recording, and a new recording loses its mark (decision 263), so what plays would change

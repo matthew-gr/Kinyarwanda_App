@@ -8,6 +8,8 @@ import {
   blockAt,
   blocksOn,
   colourOf,
+  cutoffAt,
+  dayStarted,
   freezeCap,
   startedOnTime,
   dayOf,
@@ -61,15 +63,36 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export function loadPlan(): StudyPlan | null {
-  const p = read<StudyPlan>(PLAN_KEY);
-  return p && Array.isArray(p.windows) && p.windows.length > 0
-    ? { windows: p.windows, since: p.since ?? 0, frozenDays: [] }
-    : null;
+/** Changes made after a day began, waiting for the next day (decision 305). */
+interface Pending {
+  windows: StudyWindow[];
+  cutoffs: Record<string, string>;
+  /** The day they apply from. */
+  from: string;
 }
 
-function savePlan(p: StudyPlan | null): void {
-  if (p && p.windows.length) write(PLAN_KEY, p);
+type Stored = Omit<StudyPlan, 'frozenDays'> & { next?: Pending };
+
+const midnight = (day: string) => new Date(`${day}T00:00:00`).getTime();
+
+function readStored(now: number): Stored | null {
+  const p = read<Stored>(PLAN_KEY);
+  if (!p || !Array.isArray(p.windows)) return null;
+  // Changes waiting for a day that has come take over (decision 305).
+  if (p.next && p.next.from <= dayOf(now)) {
+    const promoted: Stored = {
+      windows: p.next.windows,
+      cutoffs: p.next.cutoffs,
+      since: Math.max(p.since ?? 0, midnight(p.next.from)),
+    };
+    writeStored(promoted);
+    return promoted.windows.length ? promoted : null;
+  }
+  return p.windows.length ? p : null;
+}
+
+function writeStored(p: Stored | null): void {
+  if (p && (p.windows.length || p.next)) write(PLAN_KEY, p);
   else {
     try {
       localStorage.removeItem(PLAN_KEY);
@@ -77,13 +100,62 @@ function savePlan(p: StudyPlan | null): void {
       // Nothing kept anyway.
     }
   }
+}
+
+export function loadPlan(now = Date.now()): StudyPlan | null {
+  const p = readStored(now);
+  return p && p.windows.length
+    ? { windows: p.windows, since: p.since ?? 0, cutoffs: p.cutoffs ?? {}, frozenDays: [] }
+    : null;
+}
+
+/** Changes waiting for tomorrow, if any: today had begun when they were made (decision 305). */
+export function loadPending(now = Date.now()): Pending | null {
+  return readStored(now)?.next ?? null;
+}
+
+function notify(): void {
   version++;
   for (const f of listeners) f();
 }
 
-/** New windows: hours from now on count; those before stay as they were. */
+/**
+ * New study times and cut-offs. Before today's first counted hour starts (and before today's
+ * cut-off), they apply now: hours from now on count, those before stay as they were. Once today
+ * has begun they wait for tomorrow, so today's plan can't be made smaller (decision 305).
+ */
+export function setPlan(
+  windows: StudyWindow[],
+  cutoffs: Record<string, string>,
+  now = Date.now(),
+): void {
+  const current = loadPlan(now);
+  if (current && dayStarted(current, now)) {
+    const stored = readStored(now)!;
+    writeStored({ ...stored, next: { windows, cutoffs, from: addDays(dayOf(now), 1) } });
+  } else writeStored(windows.length ? { windows, cutoffs, since: now } : null);
+  notify();
+}
+
+/** The plan as it will be: changes waiting for tomorrow, or today's. */
+export function latestPlan(now = Date.now()): {
+  windows: StudyWindow[];
+  cutoffs: Record<string, string>;
+} {
+  const next = loadPending(now);
+  if (next) return { windows: next.windows, cutoffs: next.cutoffs };
+  const p = loadPlan(now);
+  return { windows: p?.windows ?? [], cutoffs: p?.cutoffs ?? {} };
+}
+
+/** New windows, keeping the cut-offs. */
 export function setWindows(windows: StudyWindow[], now = Date.now()): void {
-  savePlan({ windows, since: now, frozenDays: [] });
+  setPlan(windows, latestPlan(now).cutoffs, now);
+}
+
+/** New cut-offs, keeping the windows. */
+export function setCutoffs(cutoffs: Record<string, string>, now = Date.now()): void {
+  setPlan(latestPlan(now).windows, cutoffs, now);
 }
 
 export interface HourView extends Block {
@@ -104,7 +176,7 @@ export interface StudyStatus {
 }
 
 export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<StudyStatus | null> {
-  const kept = loadPlan();
+  const kept = loadPlan(now);
   if (!kept) return null;
   // A day the day streak's freeze covered freezes its hours too (decision 300).
   const plan = { ...kept, frozenDays: (await loadStreak(now, d)).freezesUsedOn };
@@ -154,7 +226,8 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
     let g = kept ? { planned: kept.p, learned: kept.l } : null;
     if (!g) {
       const start = new Date(`${day}T00:00:00`).getTime();
-      const end = new Date(`${addDays(day, 1)}T00:00:00`).getTime();
+      // Learning after the day's cut-off doesn't count toward its goal (decision 305).
+      const end = cutoffAt(plan, day) ?? new Date(`${addDays(day, 1)}T00:00:00`).getTime();
       g = {
         planned: hs.filter((h) => h.colour !== 'off').reduce((a, h) => a + h.end - h.start, 0),
         learned: learnedIn(stretches, start, Math.min(end, now)),

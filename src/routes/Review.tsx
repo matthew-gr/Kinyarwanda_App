@@ -16,6 +16,7 @@ import type { AnswerResult } from '../engine/learn';
 import { TOP_STAGE, type ReviewSchedule } from '../engine/review';
 import { nextRoundSize, ROUND_SIZE, roundTime } from '../engine/rounds';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
+import { splitOf } from '../data/building';
 import { HeardTyping } from './HeardTyping';
 import { typesHeard } from './heardTyping';
 import { audioCheckOf, isAudioWrong, onAudioChecks } from '../data/audioChecks';
@@ -25,6 +26,7 @@ import {
   hasPicture,
   playAudio,
   preloadAudio,
+  stopAudio,
   pronunciationFor,
   shapeOf,
   tagFor,
@@ -114,6 +116,8 @@ export function Review() {
   // While a missed card is held on screen, the next one waits to play.
   const playing = held ? null : card;
   useEffect(() => {
+    // The last card's word stops as the next comes up (decision 305).
+    stopAudio();
     // A card typed from its recording plays it itself, once a try (decision 302).
     if (playing && typesHeard(playing.form, playing.item.source === 'learner')) return;
     if (playing?.form.audio_path && !isAudioWrong(playing.form.id))
@@ -556,6 +560,7 @@ function ReviewCardArea({
           audio={audio}
           flipped={flipped}
           onDone={onFlip}
+          pieces={splitOf(item, form, shape)}
         />
       ) : null}
       {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}
@@ -619,7 +624,7 @@ function ReviewCardArea({
         {item.source !== 'learner' ? <AudioCheck form={form} /> : null}
         {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
         <div className="card-links">
-          {flipped && (shape || hasWordNotes(item)) ? (
+          {flipped && (shape || hasWordNotes(item) || item.source === 'learner') ? (
             <button
               type="button"
               className="report-link body-small"

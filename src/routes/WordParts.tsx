@@ -152,6 +152,16 @@ function WordNotesBody({ item, shape }: { item: Item; shape: WordShape | null })
         ].filter((h): h is string => Boolean(h))
       : []),
   ];
+  // A learner's own word: only their own bridge, typed or spoken (decision 305).
+  if (item.source === 'learner')
+    return (
+      <div className="stem-panel body-small" aria-live="polite">
+        <p className="body-small-bold">To remember it</p>
+        {own ? <p className="own-bridge">Your bridge: {own}</p> : null}
+        <OwnBridge item={item} own={own} />
+        <SpokenBridge item={item} />
+      </div>
+    );
   return (
     <div className="stem-panel body-small" aria-live="polite">
       {shape ? (

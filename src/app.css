@@ -3183,3 +3183,50 @@ textarea.field-input {
 .heard-typing {
   margin: var(--space-10) 0 0;
 }
+
+/* Cut-offs, one a weekday (decision 305). */
+.study-cutoffs {
+  list-style: none;
+  margin: var(--space-10) 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-10);
+}
+
+.study-pending {
+  color: var(--text-secondary);
+}
+
+/* Typing a card's word split into its pieces (decision 305). */
+.split-typing {
+  margin-top: var(--space-10);
+  display: grid;
+  gap: var(--space-10);
+}
+
+.split-typing form {
+  display: grid;
+  gap: var(--space-10);
+}
+
+.split-try {
+  font-size: 18px;
+  letter-spacing: 0.02em;
+}
+
+.split-cut-right {
+  color: var(--green-select);
+  font-weight: 700;
+}
+
+.split-cut-wrong {
+  color: var(--speak-wrong, #c0392b);
+  font-weight: 700;
+  text-decoration: line-through;
+}
+
+.split-pieces {
+  margin: 0;
+  padding-left: var(--space-20);
+}

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { RECORDING_MAX_MS, recordingProblem } from '../data/myWordMedia';
+import { stopAudio } from './cardText';
 
 /** The first recording format this browser can make: WebM on Android, MP4 on iPhone. */
 function recordingType(): string | undefined {
@@ -27,6 +28,8 @@ export function Recorder({
   const recorder = useRef<MediaRecorder | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  /** The recording playing back, if any, to stop when recording again (decision 305). */
+  const playback = useRef<HTMLAudioElement | null>(null);
 
   const cleanUp = () => {
     if (stopTimer.current) clearTimeout(stopTimer.current);
@@ -50,6 +53,9 @@ export function Recorder({
     typeof MediaRecorder !== 'undefined';
 
   const start = async () => {
+    // Nothing plays over the new recording: not the card's word, not the last take.
+    stopAudio();
+    playback.current?.pause();
     setError('');
     setState('starting');
     let stream: MediaStream;
@@ -113,7 +119,11 @@ export function Recorder({
               <button
                 type="button"
                 className="btn btn-missed"
-                onClick={() => void new Audio(url).play().catch(() => undefined)}
+                onClick={() => {
+                  playback.current?.pause();
+                  playback.current = new Audio(url);
+                  void playback.current.play().catch(() => undefined);
+                }}
               >
                 Play
               </button>

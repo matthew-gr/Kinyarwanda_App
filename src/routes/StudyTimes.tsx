@@ -3,17 +3,26 @@
 // a study streak with hour freezes keeps the plan. History shows the hour now, today's goal and
 // the streak (decisions 298 and 300).
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { cx } from '../components/cx';
-import { hoursOn, setWindows } from '../data/studyPlan';
+import {
+  hoursOn,
+  latestPlan,
+  loadPending,
+  setCutoffs,
+  setWindows,
+  studyPlanVersion,
+  onStudyPlan,
+} from '../data/studyPlan';
 import {
   calendarFile,
   dayOf,
   DIE_ODDS,
   ON_TIME_MIN,
   ON_TIME_ODDS,
+  validCutoff,
   validWindow,
   type StudyWindow,
 } from '../engine/studyPlan';
@@ -35,7 +44,11 @@ export function StudyTimes() {
   const status = useStudyStatus();
   const now = Date.now();
   const plan = status?.plan ?? null;
-  const windows = plan?.windows ?? [];
+  // The plan as it will be: once today has begun, changes wait for tomorrow (decision 305).
+  useSyncExternalStore(onStudyPlan, studyPlanVersion);
+  const latest = latestPlan(now);
+  const pending = loadPending(now);
+  const windows = latest.windows;
 
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [from, setFrom] = useState('09:00');
@@ -157,6 +170,12 @@ export function StudyTimes() {
               Add
             </button>
           </fieldset>
+          {pending ? (
+            <p className="body-small study-pending" role="status">
+              Today has begun, so today’s study times and cut-off stay as they were: your changes
+              apply from tomorrow.
+            </p>
+          ) : null}
           {plan ? (
             <button type="button" className="btn btn-missed" onClick={download}>
               Add to my calendar
@@ -168,6 +187,8 @@ export function StudyTimes() {
             </p>
           ) : null}
         </section>
+
+        {windows.length ? <Cutoffs windows={windows} cutoffs={latest.cutoffs} /> : null}
 
         <section className="panel body-small" aria-labelledby="study-rules">
           <h2 id="study-rules" className="h2-bold">
@@ -200,6 +221,11 @@ export function StudyTimes() {
               {status ? ` (${status.streak.cap} now)` : ''}.
             </li>
             <li>
+              A cut-off for a day means learning after it doesn’t count toward that day’s goal, so
+              finishing late wins nothing. Once a day has begun (its first study hour has started),
+              its study times and cut-off can’t be changed: changes apply from the next day.
+            </li>
+            <li>
               Kept on this device: learning time on another device makes its hours yellow here, not
               green.
             </li>
@@ -207,5 +233,67 @@ export function StudyTimes() {
         </section>
       </div>
     </main>
+  );
+}
+
+/**
+ * A cut-off for each weekday (learner feedback of 22 December, decision 305): learning after it
+ * doesn't count toward that day's goal. No earlier than the day's last study time.
+ */
+function Cutoffs({
+  windows,
+  cutoffs,
+}: {
+  windows: StudyWindow[];
+  cutoffs: Record<string, string>;
+}) {
+  const [draft, setDraft] = useState<Record<string, string>>(cutoffs);
+  const plan = { windows };
+  const bad = DAY_ORDER.filter((d) => draft[d] && !validCutoff(plan, d, draft[d]!));
+  const changed = DAY_ORDER.some((d) => (draft[d] ?? '') !== (cutoffs[d] ?? ''));
+  return (
+    <section className="panel" aria-labelledby="study-cutoffs">
+      <h2 id="study-cutoffs" className="h2-bold">
+        Cut-off
+      </h2>
+      <p className="body-small">
+        The time each day’s learning has to be done by. Learning after it still shows in History,
+        but doesn’t count toward that day’s goal or win freezes. Leave a day empty for no cut-off.
+      </p>
+      <ul className="study-cutoffs">
+        {DAY_ORDER.map((d) => (
+          <li key={d}>
+            <label className="field">
+              <span className="body-small">{DAY_NAMES[d]} cut-off</span>
+              <input
+                type="time"
+                className={cx('field-input body', bad.includes(d) && 'field-invalid')}
+                value={draft[d] ?? ''}
+                onChange={(e) => {
+                  const next = { ...draft };
+                  if (e.target.value) next[d] = e.target.value;
+                  else delete next[d];
+                  setDraft(next);
+                }}
+              />
+            </label>
+          </li>
+        ))}
+      </ul>
+      {bad.length ? (
+        <p className="form-error body-small" role="alert">
+          A cut-off can’t be before that day’s last study time ends (
+          {bad.map((d) => DAY_NAMES[d]).join(', ')}).
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={!changed || bad.length > 0}
+        onClick={() => setCutoffs(draft)}
+      >
+        Save cut-offs
+      </button>
+    </section>
   );
 }

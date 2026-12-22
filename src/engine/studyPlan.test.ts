@@ -7,6 +7,9 @@ import {
   rollFor,
   studyStreak,
   timelineRange,
+  cutoffAt,
+  dayStarted,
+  validCutoff,
   type Colour,
   type StudyDay,
   type StudyPlan,
@@ -240,5 +243,42 @@ describe('study times: the timeline’s range (decision 300)', () => {
       to: 22,
       labels: [9, 12, 15, 18, 22],
     });
+  });
+});
+
+describe('cut-offs (decision 305)', () => {
+  // Thursday is weekday 4.
+  const plan = (cutoffs?: Record<string, string>): StudyPlan => ({
+    windows: [{ days: [4], from: '09:00', to: '13:00' }],
+    since: 0,
+    frozenDays: [],
+    cutoffs,
+  });
+
+  it('is no earlier than the day’s last study time', () => {
+    expect(validCutoff(plan(), 4, '13:00')).toBe(true);
+    expect(validCutoff(plan(), 4, '21:30')).toBe(true);
+    expect(validCutoff(plan(), 4, '12:30')).toBe(false);
+    // A day with nothing planned takes any time.
+    expect(validCutoff(plan(), 5, '08:00')).toBe(true);
+  });
+
+  it('falls on its weekday only', () => {
+    expect(cutoffAt(plan({ 4: '21:30' }), DAY)).toBe(t('21:30'));
+    expect(cutoffAt(plan({ 5: '21:30' }), DAY)).toBeNull();
+  });
+
+  it('a day has begun once its first hour starts, or its cut-off has passed', () => {
+    expect(dayStarted(plan(), t('08:59'))).toBe(false);
+    expect(dayStarted(plan(), t('09:00'))).toBe(true);
+    // A day with no hours of its own begins at its cut-off.
+    const friday = { ...plan({ 5: '20:00' }), windows: [] };
+    expect(dayStarted(friday, t('19:59', '2026-12-18'))).toBe(false);
+    expect(dayStarted(friday, t('20:00', '2026-12-18'))).toBe(true);
+  });
+
+  it('the timeline runs to the day’s cut-off', () => {
+    expect(timelineRange(plan({ 4: '21:30' }), [], DAY)).toMatchObject({ from: 9, to: 22 });
+    expect(timelineRange(plan({ 5: '21:30' }), [], DAY)).toMatchObject({ from: 9, to: 13 });
   });
 });
