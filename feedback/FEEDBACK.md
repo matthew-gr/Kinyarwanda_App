@@ -614,3 +614,14 @@ message. Every message is also kept in the `feedback` table in Supabase.
 > Make it harder to get streak freezes on hours by taking also into account if the user achieved his daily learning goal (for example: 6 hours).
 >
 > Also show the hour streak on the history page instead of the home page.
+
+### 2026-12-22 10:25 UTC · General · 0.83.0+3b10c55
+<!-- feedback:38774fea-9f06-4089-80d4-20f8f2042563 -->
+
+> Also allow to save mnemonic bridges for own words.
+>
+> Allow the user to specify a cut off after which he gets no rewards if he did not finish the planned study time by that time (so he does not go to bed too late). Moreover, this time together with the planned time cannot be changed for the same day (so he does not cheat).
+>
+> Stop theaudio when going to the next card or pressing "record again".
+>
+> When typing a word in Learn or Review, also let the user type and give feedback for how the word is split (e.g., "a-ra-tek-era" instead of "aratekera").
