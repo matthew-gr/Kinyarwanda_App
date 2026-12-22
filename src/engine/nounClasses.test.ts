@@ -6,6 +6,8 @@ import {
   misleads,
   MY,
   prefixLabel,
+  typedRight,
+  type ClassQuestion,
   type ClassNoun,
 } from './nounClasses';
 import { createSeededRng } from './random';
@@ -126,5 +128,39 @@ describe('Noun Classes (decisions 212 and 246)', () => {
   it('labels a class by its prefixes', () => {
     expect(prefixLabel('7')).toBe('iki-, igi-, icy-');
     expect(prefixLabel('9')).toBe('in-, im-, i-');
+  });
+});
+
+describe('typed answers (decision 311)', () => {
+  const noun: ClassNoun = {
+    itemId: 'inyana',
+    base: 'inyana',
+    en: 'calf',
+    nounClass: '9/10',
+    plural: 'inyana',
+    pluralEn: 'calves',
+  };
+  const agree: ClassQuestion = {
+    kind: 'agree',
+    noun,
+    prompt: 'my calf',
+    shown: 'inyana ___',
+    options: [],
+    answer: 'yanjye',
+    full: 'inyana yanjye',
+    shape: { parts: [], stem: 'nyana', nounClass: '9', colour: null },
+  };
+  it('takes the missing word or the whole answer, without minding case or spaces', () => {
+    expect(typedRight(agree, 'Yanjye')).toBe(true);
+    expect(typedRight(agree, 'inyana  yanjye')).toBe(true);
+    expect(typedRight(agree, 'zanjye')).toBe(false);
+    expect(typedRight(agree, '')).toBe(false);
+  });
+  it('takes a prefix with or without its hyphen', () => {
+    const build = { ...agree, kind: 'build' as const, answer: 'ibi-', full: 'ibitabo' };
+    expect(typedRight(build, 'ibi')).toBe(true);
+    expect(typedRight(build, 'ibi-')).toBe(true);
+    expect(typedRight(build, 'ibitabo')).toBe(true);
+    expect(typedRight(build, 'ama')).toBe(false);
   });
 });

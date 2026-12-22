@@ -1,19 +1,28 @@
 // Noun Classes (decision 212): which class a learned noun is in, and its plural or singular.
 // Ten questions a session; after each, the word with its prefix in its class's colour and what
-// the class mostly holds.
+// the class mostly holds. After a good session with choices, the learner types the answers
+// instead (decision 311).
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { cx } from '../components/cx';
 import { SessionHeader } from '../components/SessionHeader';
-import { loadClassNouns } from '../data/nounClasses';
+import {
+  loadClassNouns,
+  loadClassTyping,
+  noteClassSession,
+  saveClassTyping,
+  type ClassTyping,
+} from '../data/nounClasses';
 import { CLASS_MEANINGS, type WordShape } from '../engine/morphology';
 import {
   askable,
   buildClassSession,
   MIN_NOUNS,
   prefixLabel,
+  TYPING_OPENS_AT,
+  typedRight,
   type ClassNoun,
   type ClassQuestion,
 } from '../engine/nounClasses';
@@ -30,14 +39,15 @@ interface Answer {
 
 type Phase =
   | { type: 'start' }
-  | { type: 'question'; run: RepeatRun<ClassQuestion, Answer> }
-  | { type: 'done'; answers: Answer[] };
+  | { type: 'question'; run: RepeatRun<ClassQuestion, Answer>; typed: boolean }
+  | { type: 'done'; answers: Answer[]; opened: boolean };
 
 export function NounClasses() {
   const navigate = useNavigate();
   const rng = useMemo(() => createAppRng(), []);
   const [nouns, setNouns] = useState<ClassNoun[] | null>(null);
   const [phase, setPhase] = useState<Phase>({ type: 'start' });
+  const [typing, setTyping] = useState<ClassTyping>(loadClassTyping);
 
   useEffect(() => {
     let alive = true;
@@ -49,7 +59,11 @@ export function NounClasses() {
 
   const start = () => {
     if (nouns)
-      setPhase({ type: 'question', run: startRun('noun_classes', buildClassSession(nouns, rng)) });
+      setPhase({
+        type: 'question',
+        run: startRun('noun_classes', buildClassSession(nouns, rng)),
+        typed: typing.on,
+      });
   };
 
   return (
@@ -80,6 +94,24 @@ export function NounClasses() {
             English, and make plurals and singulars. Ten questions.
           </p>
           <p className="body-small">{nouns.length} of your nouns to ask about.</p>
+          {typing.open ? (
+            <label className="story-english-toggle body">
+              <input
+                type="checkbox"
+                checked={typing.on}
+                onChange={(e) => {
+                  const next = { open: true, on: e.target.checked };
+                  saveClassTyping(next);
+                  setTyping(next);
+                }}
+              />
+              Type the answers, without choices
+            </label>
+          ) : (
+            <p className="body-small">
+              Get {Math.round(TYPING_OPENS_AT * 100)}% right to type the answers next time.
+            </p>
+          )}
         </DrillStart>
       ) : phase.type === 'question' ? (
         <Question
@@ -88,13 +120,23 @@ export function NounClasses() {
           total={phase.run.questions.length}
           again={phase.run.answers.length >= phase.run.firstPass}
           question={phase.run.questions[phase.run.answers.length]!}
+          typed={phase.typed}
           onDone={(a) => {
             const r = answerRun('noun_classes', phase.run, a);
-            setPhase('done' in r ? { type: 'done', answers: r.done } : { ...phase, run: r.run });
+            if (!('done' in r)) return setPhase({ ...phase, run: r.run });
+            const right = r.done.filter((x) => x.right).length;
+            const next = noteClassSession(right, r.done.length, phase.typed);
+            setPhase({ type: 'done', answers: r.done, opened: next.open && !typing.open });
+            setTyping(next);
           }}
         />
       ) : (
-        <Results answers={phase.answers} onAgain={start} onHome={() => navigate('/')} />
+        <Results
+          answers={phase.answers}
+          opened={phase.opened}
+          onAgain={start}
+          onHome={() => navigate('/')}
+        />
       )}
     </main>
   );
@@ -107,9 +149,12 @@ function Question({
   total,
   again = false,
   question: q,
+  typed = false,
   onDone,
 }: {
   number: number;
+  /** The typing level: the learner types the missing word, without choices (decision 311). */
+  typed?: boolean;
   /** Asked again after a miss (learner feedback of 10 December). */
   again?: boolean;
   total: number;
@@ -117,6 +162,7 @@ function Question({
   onDone: (a: Answer) => void;
 }) {
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [value, setValue] = useState('');
   const prompt =
     q.kind === 'class'
       ? 'Which class is it in?'
@@ -176,33 +222,70 @@ function Question({
           </>
         )}
       </section>
-      <div className="recall-options class-options" role="group" aria-label="Choices">
-        {q.options.map((o) => {
-          const right = answer !== null && o === q.answer;
-          const wrong = answer?.picked === o && !answer.right;
-          return (
-            <button
-              key={o}
-              type="button"
-              lang={q.kind === 'class' ? undefined : 'rw'}
-              className={cx(
-                'kn-reset-btn recall-option',
-                right && 'recall-option-right',
-                wrong && 'recall-option-wrong',
-              )}
-              disabled={answer !== null}
-              onClick={() => setAnswer({ question: q, picked: o, right: o === q.answer })}
-            >
-              {right ? (
-                <span aria-hidden="true">✓ </span>
-              ) : wrong ? (
-                <span aria-hidden="true">✗ </span>
-              ) : null}
-              {q.kind === 'class' ? classLabel(o) : o}
+      {typed ? (
+        <form
+          className="stack-tight"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (answer || !value.trim()) return;
+            setAnswer({ question: q, picked: value.trim(), right: typedRight(q, value) });
+          }}
+        >
+          <label className="field">
+            <span className="body-small-bold">
+              {q.kind === 'build'
+                ? 'Type the prefix'
+                : q.kind === 'agree' || q.kind === 'number'
+                  ? 'Type the missing word'
+                  : 'Type it'}
+            </span>
+            <input
+              className="field-input body"
+              lang="rw"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              autoFocus
+              readOnly={answer !== null}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
+          </label>
+          {answer ? null : (
+            <button type="submit" className="btn btn-primary" disabled={!value.trim()}>
+              Check
             </button>
-          );
-        })}
-      </div>
+          )}
+        </form>
+      ) : (
+        <div className="recall-options class-options" role="group" aria-label="Choices">
+          {q.options.map((o) => {
+            const right = answer !== null && o === q.answer;
+            const wrong = answer?.picked === o && !answer.right;
+            return (
+              <button
+                key={o}
+                type="button"
+                lang={q.kind === 'class' ? undefined : 'rw'}
+                className={cx(
+                  'kn-reset-btn recall-option',
+                  right && 'recall-option-right',
+                  wrong && 'recall-option-wrong',
+                )}
+                disabled={answer !== null}
+                onClick={() => setAnswer({ question: q, picked: o, right: o === q.answer })}
+              >
+                {right ? (
+                  <span aria-hidden="true">✓ </span>
+                ) : wrong ? (
+                  <span aria-hidden="true">✗ </span>
+                ) : null}
+                {q.kind === 'class' ? classLabel(o) : o}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <p className="body-small recall-status" role="status">
         {answer === null
           ? ' '
@@ -240,10 +323,13 @@ function Explain({ question: q }: { question: ClassQuestion }) {
 
 function Results({
   answers,
+  opened,
   onAgain,
   onHome,
 }: {
   answers: Answer[];
+  /** This session opened the typing level. */
+  opened: boolean;
   onAgain: () => void;
   onHome: () => void;
 }) {
@@ -255,6 +341,11 @@ function Results({
       <p className="body">
         {right} of {answers.length} right.
       </p>
+      {opened ? (
+        <p className="body">
+          Good: next time you type the answers, without choices. Switch it off on the start screen.
+        </p>
+      ) : null}
       {missed.length > 0 ? (
         <>
           <p className="body">To look at again:</p>

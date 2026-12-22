@@ -330,3 +330,26 @@ export const classOf = (n: ClassNoun, rng: Rng) => classQuestion(n, rng);
 /** Nouns the drill can ask about: those it can make a question of. */
 export const askable = (nouns: readonly ClassNoun[], rng: Rng) =>
   nouns.filter((n) => buildClassSession([n], rng, 1).length > 0);
+
+/** Typed answers compared without case, spaces, hyphens, accents or punctuation. */
+const plain = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '');
+
+/**
+ * Whether a typed answer is right, for the typing level (decision 311): the missing word or
+ * prefix ("yanjye", "ibi"), or the whole answer ("inyana yanjye", "ibitabo").
+ */
+export function typedRight(q: ClassQuestion, typed: string): boolean {
+  const t = plain(typed);
+  if (!t) return false;
+  if (q.kind === 'class') return t === q.answer;
+  const whole = 'full' in q ? q.full : q.answer;
+  return t === plain(q.answer) || t === plain(whole);
+}
+
+/** A session this good, with choices, opens the typing level (decision 311). */
+export const TYPING_OPENS_AT = 0.8;

@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.88.0',
+    date: '2026-12-22',
+    changes: [
+      'Noun Classes has a harder level: type the missing word (inyana ___ → yanjye) or prefix, without choices. It opens after a session with 80% right, and the start screen switches it on or off.',
+      'Your own words can now get recordings from Pindo: the server side is live.',
+    ],
+  },
+  {
     version: '0.87.0',
     date: '2026-12-22',
     changes: [

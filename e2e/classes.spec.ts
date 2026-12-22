@@ -77,4 +77,24 @@ test('Noun Classes asks a learned noun’s class, plural or singular', async ({ 
   }
   await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
   await expect(page.getByText(/^\d+ of \d+ right\.$/)).toBeVisible();
+
+  // The typing level (decision 311): once open, the start screen switches it, and the learner
+  // types the missing word or prefix instead of choosing.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'kinyarwanda.noun-classes-typing',
+      JSON.stringify({ open: true, on: true }),
+    ),
+  );
+  await page.reload();
+  const typing = page.getByLabel('Type the answers, without choices');
+  await expect(typing).toBeChecked();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('group', { name: 'Choices' })).toHaveCount(0);
+  const field = page.getByRole('textbox');
+  await expect(field).toBeFocused();
+  await field.fill('xyz');
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByRole('status')).toHaveText(/^It’s .+\.$/);
+  await expect(page.locator('.stem-panel')).toContainText(/Class \d+: /);
 });
