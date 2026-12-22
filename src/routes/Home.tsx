@@ -226,7 +226,17 @@ export function Home() {
       alive = false;
     };
   }, []);
-  const next = first ?? (input && drills ? recommendNext({ ...input, openDrills: drills }) : null);
+  // Stories and Dialogs join the rotation too (decision 310): practised longest ago, Stories
+  // is suggested for a new story, not only when one is due to be read again.
+  const rotation = drills && [
+    ...(stories && stories.wordsLearned >= stories.needed && moduleAvailable('Stories')
+      ? ['Stories']
+      : []),
+    ...drills,
+    ...(learned >= DIALOG_WORDS && moduleAvailable('Dialogs') ? ['Dialogs'] : []),
+  ];
+  const next =
+    first ?? (input && rotation ? recommendNext({ ...input, openDrills: rotation }) : null);
 
   const allCards: ModuleCard[] = [
     {

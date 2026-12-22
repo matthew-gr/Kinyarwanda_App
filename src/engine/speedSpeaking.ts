@@ -74,3 +74,23 @@ export function markCard(s: CountdownState, got: boolean): CountdownState {
   }
   return { ...s, streak: 0, misses, answers, clean: false };
 }
+
+/**
+ * The highest number a session asks so far (decision 310): 1 to 3 at first, one more after
+ * every 3 answers, up to 10. A missed card still comes back whatever its number.
+ */
+export const rampMax = (answers: number) => Math.min(10, 3 + Math.floor(answers / 3));
+
+/**
+ * The cards a session can deal now: those up to `rampMax`, and those missed before (`missed`,
+ * the repeat book's ids), whatever their number; all if none fit.
+ */
+export function rampPool<T extends { id: string; value: string }>(
+  cards: readonly T[],
+  answers: number,
+  missed: ReadonlySet<string> = new Set(),
+): T[] {
+  const max = rampMax(answers);
+  const fit = cards.filter((c) => Number(c.value) <= max || missed.has(c.id));
+  return fit.length ? fit : [...cards];
+}

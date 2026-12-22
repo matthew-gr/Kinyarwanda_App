@@ -75,3 +75,44 @@ describe('dialogs (decision 308)', () => {
     expect(gaps(d)).toEqual([]);
   });
 });
+
+describe('saying more in a row (decision 310)', () => {
+  // They ask Amakuru? → I answer Ni meza → I say Ndi umunyeshuri → they say Ni byiza, then
+  // Ndakwishimiye → I answer Murakoze.
+  const longer = (): Dialog => ({
+    id: 'd',
+    title: 'More',
+    updatedAt: '',
+    groups: [
+      { id: 'a', role: 'theyAsk', lines: [line('Amakuru?')], next: ['b'] },
+      { id: 'b', role: 'iAnswer', lines: [line('Ni meza.')], next: ['c'] },
+      { id: 'c', role: 'iSay', lines: [line('Ndi umunyeshuri.')], next: ['d'] },
+      { id: 'd', role: 'theySay', lines: [line('Ni byiza.')], next: ['e'] },
+      { id: 'e', role: 'theySay', lines: [line('Ndakwishimiye.')], next: ['f'] },
+      { id: 'f', role: 'iAnswer', lines: [line('Murakoze.')], next: [] },
+    ],
+  });
+
+  it('the learner goes on after an answer, then they say two lines in a row', () => {
+    const d = longer();
+    const rng = createSeededRng(1);
+    const t = firstTurn(d, rng)!;
+    const hit = matchAnswer(d, t, 'ni meza')!;
+    const mine = nextTurn(d, hit.group, rng, hit.line)!;
+    expect(mine).toMatchObject({ mine: true, canPass: false, line: { rw: 'Ni meza.' } });
+    const hit2 = matchAnswer(d, mine, 'Ndi umunyeshuri')!;
+    const theirs = nextTurn(d, hit2.group, rng, hit2.line)!;
+    expect(theirs.before.map((l) => l.rw)).toEqual(['Ni byiza.']);
+    expect(theirs.line.rw).toBe('Ndakwishimiye.');
+    expect(matchAnswer(d, theirs, 'Murakoze')).not.toBeNull();
+  });
+
+  it('with a question of theirs next too, the learner can let them talk', () => {
+    const d = longer();
+    d.groups[1]!.next = ['c', 'd'];
+    const rng = createSeededRng(2);
+    const mine = nextTurn(d, d.groups[1]!, rng, d.groups[1]!.lines[0])!;
+    expect(mine.canPass).toBe(true);
+    expect(nextTurn(d, d.groups[1]!, rng)?.line.rw).toBe('Ndakwishimiye.');
+  });
+});

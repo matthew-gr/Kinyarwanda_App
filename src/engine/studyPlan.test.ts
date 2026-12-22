@@ -88,12 +88,20 @@ describe('study times: colours', () => {
     expect(colourOf(b, [], [], t('10:00'), true)).toBe('off');
   });
 
+  it('yellow while it runs for any learning time, without answers (decision 310)', () => {
+    expect(colourOf(b, [], [[t('09:02'), t('09:11')]], t('09:12'))).toBe('yellow');
+    expect(colourOf(b, [], [], t('09:12'))).toBe('now');
+    // A few seconds of taps, passing through, don't.
+    expect(colourOf(b, [], [[t('09:02'), t('09:02') + 20_000]], t('09:12'))).toBe('now');
+  });
+
   it('yellow for one answer, green for 10 minutes of learning', () => {
     expect(colourOf(b, [t('09:05')], [], t('09:06'))).toBe('yellow');
     expect(colourOf(b, [t('08:59')], [], t('10:30'))).toBe('red');
     expect(colourOf(b, [], [[t('09:10'), t('09:20')]], t('09:30'))).toBe('green');
-    // Only the part inside the hour counts.
-    expect(colourOf(b, [], [[t('08:52'), t('09:08')]], t('10:30'))).toBe('red');
+    // Only the part inside the hour counts: 8 minutes, practised but not green (decision 310).
+    expect(colourOf(b, [], [[t('08:52'), t('09:08')]], t('10:30'))).toBe('yellow');
+    expect(colourOf(b, [], [[t('08:40'), t('08:58')]], t('10:30'))).toBe('red');
   });
 
   it('a short block needs half its length', () => {

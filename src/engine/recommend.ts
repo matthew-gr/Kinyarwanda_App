@@ -2,8 +2,8 @@
 // the exercise that you recommend doing next"). Pure: no React, no storage, no clock.
 //
 // In order: cards due in Review, while a round can start; new words, until today's goal is met;
-// a story due to be read again; then, among the exercises that are open, the one practised
-// longest ago (or never).
+// a story due to be read again; then, among the exercises that are open (Stories and Dialogs
+// among them, decision 310), the one practised longest ago (or never).
 
 export interface RecommendInput {
   /** Cards due now, and whether a review round can start. */
@@ -40,6 +40,11 @@ export function recommendNext(i: RecommendInput): Recommendation | null {
   if (best === null) return null;
   return {
     title: best,
-    why: i.lastPractised[best] ? 'Not practised for a while' : 'Not tried yet',
+    why:
+      best === 'Stories'
+        ? 'Write a new story'
+        : i.lastPractised[best]
+          ? 'Not practised for a while'
+          : 'Not tried yet',
   };
 }

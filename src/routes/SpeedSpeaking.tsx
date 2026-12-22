@@ -20,7 +20,7 @@ import {
   type DrillTimer,
 } from '../engine/drill';
 import { createAppRng } from '../engine/random';
-import { createCountdown, markCard, type CountdownState } from '../engine/speedSpeaking';
+import { createCountdown, markCard, rampPool, type CountdownState } from '../engine/speedSpeaking';
 import { phraseParts } from '../engine/numberAgreement';
 import { pickWithRepeats } from '../engine/repeats';
 import { loadBook, noteRepeat } from '../data/repeats';
@@ -85,7 +85,7 @@ export function SpeedSpeaking() {
       type: 'card',
       timer: startTimer(now),
       countdown: createCountdown(),
-      card: pickFresh(cards, [], rng),
+      card: pickFresh(rampPool(cards, 0), [], rng),
       shownAt: now,
       revealed: false,
       recent: [],
@@ -120,7 +120,8 @@ export function SpeedSpeaking() {
         ...phase,
         countdown,
         card: pickWithRepeats(
-          cards,
+          // Low numbers first, up to 10 (decision 310); missed ones come back from the book.
+          rampPool(cards, countdown.answers, new Set(Object.keys(loadBook('speed_speaking')))),
           recent,
           rng,
           loadBook('speed_speaking'),

@@ -11,6 +11,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.87.0',
+    date: '2026-12-22',
+    changes: [
+      'Number Listening gives long numbers more time: 3 minutes for Hundreds and Thousands, 4 for Phone numbers and the Mix, so the 10 answers that open the next level fit.',
+      'Home suggests Stories to write a new story when it’s gone longest without practice, not only when one is due; Dialogs is suggested in turn too.',
+      'Dialogs: “I say” and “They say” groups, for several lines in a row. In practice, you go on after your answer, or let them talk.',
+      'Dialogs show English only when you ask: tap a line, or Show English.',
+      'The hour that’s running turns yellow as soon as you practise in it, and green at 10 minutes.',
+      'Speed Speaking starts with 1 to 3 and adds higher numbers as you go, up to 10; missed ones still come back.',
+    ],
+  },
+  {
     version: '0.86.0',
     date: '2026-12-22',
     changes: [

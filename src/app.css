@@ -3287,12 +3287,14 @@ textarea.field-input {
 }
 
 .dialog-theyAsk,
-.dialog-theyAnswer {
+.dialog-theyAnswer,
+.dialog-theySay {
   border-left-color: #e08a00;
 }
 
 .dialog-iAnswer,
-.dialog-iAsk {
+.dialog-iAsk,
+.dialog-iSay {
   border-left-color: var(--green-select);
 }
 
@@ -3327,4 +3329,12 @@ textarea.field-input {
 .dialog-said {
   margin: 0;
   padding-left: var(--space-20);
+}
+
+.dialog-line-btn {
+  text-align: left;
+}
+
+.dialog-before {
+  margin: 0;
 }

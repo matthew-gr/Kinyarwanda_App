@@ -46,7 +46,7 @@ import {
   type PracticeTurn,
 } from '../engine/dialogs';
 import { createAppRng } from '../engine/random';
-import { playAudio } from './cardText';
+import { playAudioList } from './cardText';
 
 const useDialogs = () => {
   useSyncExternalStore(onDialogs, dialogsVersion);
@@ -167,6 +167,8 @@ function DialogEditor({ dialog, onBack }: { dialog: Dialog; onBack: () => void }
   const [phrases, setPhrases] = useState<Phrase[]>([]);
   const [practising, setPractising] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  // English only on demand (decision 310): the lines are to recall, as on a card's front.
+  const [english, setEnglish] = useState(false);
   useEffect(() => {
     let alive = true;
     void loadPhrases().then((p) => alive && setPhrases(p));
@@ -223,6 +225,14 @@ function DialogEditor({ dialog, onBack }: { dialog: Dialog; onBack: () => void }
           >
             Rename
           </button>
+          <button
+            type="button"
+            className="btn btn-missed btn-small"
+            aria-pressed={english}
+            onClick={() => setEnglish(!english)}
+          >
+            {english ? 'Hide English' : 'Show English'}
+          </button>
         </div>
         {missing.length ? (
           <div className="panel body-small dialog-gaps" role="status" aria-label="Still missing">
@@ -242,6 +252,7 @@ function DialogEditor({ dialog, onBack }: { dialog: Dialog; onBack: () => void }
               group={g}
               index={i}
               phrases={phrases}
+              english={english}
               onPhrasesChanged={() => void loadPhrases().then(setPhrases)}
             />
           ))}
@@ -271,15 +282,19 @@ function GroupCard({
   group,
   index,
   phrases,
+  english,
   onPhrasesChanged,
 }: {
   dialog: Dialog;
   group: DialogGroup;
   index: number;
   phrases: Phrase[];
+  /** Every line's English shows; else a line shows its own when tapped. */
+  english: boolean;
   onPhrasesChanged: () => void;
 }) {
   const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [en, setEn] = useState('');
   const [problem, setProblem] = useState('');
   const found = searchPhrases(phrases, query);
@@ -308,10 +323,22 @@ function GroupCard({
         <ul className="dialog-lines">
           {group.lines.map((l) => (
             <li key={l.id}>
-              <span lang="rw" className="body-bold">
-                {l.rw}
-              </span>{' '}
-              <span className="body-small">{l.en}</span>
+              <button
+                type="button"
+                className="kn-reset-btn dialog-line-btn"
+                aria-expanded={english || open.has(l.id)}
+                title="Show or hide its English"
+                onClick={() => {
+                  const next = new Set(open);
+                  if (!next.delete(l.id)) next.add(l.id);
+                  setOpen(next);
+                }}
+              >
+                <span lang="rw" className="body-bold">
+                  {l.rw}
+                </span>
+              </button>{' '}
+              {english || open.has(l.id) ? <span className="body-small">{l.en}</span> : null}
               <button
                 type="button"
                 className="kn-reset-btn dialog-remove"
@@ -516,13 +543,23 @@ function Practice({
   const [turn, setTurn] = useState<PracticeTurn | null>(() => firstTurn(dialog, rng));
   const [typed, setTyped] = useState('');
   const [misses, setMisses] = useState(0);
-  const [said, setSaid] = useState<{ them: string; me: string }[]>([]);
+  const [said, setSaid] = useState<{ them: string | null; me: string }[]>([]);
   const [shown, setShown] = useState(false);
   const [rights, setRights] = useState(0);
-  const audio = turn?.line.itemId ? (audioOf.get(turn.line.itemId) ?? null) : null;
+  const [english, setEnglish] = useState(false);
+  // Their lines in a row play one after another (decision 310); the learner's own aren't said.
+  const audios = useMemo(
+    () =>
+      turn && !turn.mine
+        ? [...turn.before, turn.line]
+            .map((l) => (l.itemId ? (audioOf.get(l.itemId) ?? null) : null))
+            .filter((a): a is string => !!a)
+        : [],
+    [turn, audioOf],
+  );
   useEffect(() => {
-    if (audio) playAudio(audio);
-  }, [audio, turn]);
+    playAudioList(audios);
+  }, [audios]);
 
   const answer = (text: string) => {
     if (!turn) return;
@@ -532,11 +569,22 @@ function Practice({
       return;
     }
     if (misses === 0 && !shown) setRights(rights + 1);
-    setSaid([...said, { them: turn.line.rw, me: hit.line.rw }]);
+    const them = turn.mine ? null : [...turn.before, turn.line].map((l) => l.rw).join(' ');
+    setSaid([...said, { them, me: hit.line.rw }]);
     setTyped('');
     setMisses(0);
     setShown(false);
-    setTurn(nextTurn(dialog, hit.group, rng));
+    setEnglish(false);
+    setTurn(nextTurn(dialog, hit.group, rng, hit.line));
+  };
+  /** On the learner's own turn: stop there, and let them talk. */
+  const pass = () => {
+    if (!turn) return;
+    setTyped('');
+    setMisses(0);
+    setShown(false);
+    setEnglish(false);
+    setTurn(nextTurn(dialog, turn.group, rng));
   };
 
   const options = turn ? answersTo(dialog, turn.group) : [];
@@ -548,7 +596,7 @@ function Practice({
           <ol className="dialog-said body-small" aria-label="Said so far">
             {said.map((s, i) => (
               <li key={i}>
-                <span lang="rw">{s.them}</span> →{' '}
+                {s.them ? <span lang="rw">{s.them}</span> : null} →{' '}
                 <span lang="rw" className="body-bold">
                   {s.me}
                 </span>
@@ -556,22 +604,51 @@ function Practice({
             ))}
           </ol>
         ) : null}
-        {turn ? (
-          <section className="panel stack-tight" aria-label="Their turn">
-            <p className="body-small">{ROLE_NAMES[turn.group.role]}:</p>
+        {turn?.mine ? (
+          <section className="panel stack-tight" aria-label="Your turn">
+            <p className="body-small">You said:</p>
             <p lang="rw" className="h3-bold">
               {turn.line.rw}
             </p>
-            <p className="body-small">{turn.line.en}</p>
-            {audio ? (
+            <p className="body-small">Go on: say more.</p>
+          </section>
+        ) : turn ? (
+          <section className="panel stack-tight" aria-label="Their turn">
+            <p className="body-small">{ROLE_NAMES[turn.group.role]}:</p>
+            {turn.before.map((l) => (
+              <p key={l.id} lang="rw" className="body-bold dialog-before">
+                {l.rw}
+              </p>
+            ))}
+            <p lang="rw" className="h3-bold">
+              {turn.line.rw}
+            </p>
+            {english ? (
+              <p className="body-small">{[...turn.before, turn.line].map((l) => l.en).join(' ')}</p>
+            ) : null}
+            <div className="admin-actions">
+              {audios.length ? (
+                <button
+                  type="button"
+                  className="btn btn-missed btn-small"
+                  onClick={() => playAudioList(audios)}
+                >
+                  Play it again
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="btn btn-missed btn-small"
-                onClick={() => playAudio(audio)}
+                aria-pressed={english}
+                onClick={() => setEnglish(!english)}
               >
-                Play it again
+                {english ? 'Hide English' : 'Show English'}
               </button>
-            ) : null}
+            </div>
+          </section>
+        ) : null}
+        {turn ? (
+          <section className="panel stack-tight" aria-label="Answer">
             {options.length === 0 ? (
               <p className="body-small">
                 This dialog has no answer here yet: add one with an arrow from this group.
@@ -607,6 +684,11 @@ function Practice({
                   {!shown ? (
                     <button type="button" className="btn btn-missed" onClick={() => setShown(true)}>
                       Show my answers
+                    </button>
+                  ) : null}
+                  {turn.canPass ? (
+                    <button type="button" className="btn btn-missed" onClick={pass}>
+                      Let them talk
                     </button>
                   ) : null}
                 </div>

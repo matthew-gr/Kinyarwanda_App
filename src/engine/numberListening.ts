@@ -56,3 +56,14 @@ export function openListeningLevels(scores: readonly DrillScore[]): number {
   }
   return open;
 }
+
+/**
+ * A session's length by level (decision 310): long numbers take longer to hear and to type, so
+ * the 10 answers a level needs to open the next fit in a session. About 12 to 15 seconds a
+ * phone number, 6 to 9 a price, 3 to 5 a number to 99.
+ */
+export function listeningSessionMs(level: number): number {
+  if (level <= 2) return 120_000;
+  if (level <= 4) return 180_000;
+  return 240_000;
+}

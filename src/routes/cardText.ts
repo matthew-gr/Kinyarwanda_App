@@ -83,6 +83,7 @@ if (canLoad()) {
 export function playAudio(path: string): void {
   if (!canLoad()) return;
   const p = player();
+  p.onended = null;
   const url = new URL(path, location.href).href;
   if (p.src !== url) p.src = url;
   applyAudioSpeed(p);
@@ -92,8 +93,17 @@ export function playAudio(path: string): void {
   });
 }
 
+/** Plays recordings one after another on the shared player (a dialog's lines, decision 310). */
+export function playAudioList(paths: readonly string[]): void {
+  const [first, ...rest] = paths;
+  if (!first) return;
+  playAudio(first);
+  if (shared) shared.onended = rest.length ? () => playAudioList(rest) : null;
+}
+
 /** Stops whatever the shared player is playing (decision 241: a new prompt silences the last). */
 export function stopAudio(): void {
+  if (shared) shared.onended = null;
   if (shared && !shared.paused) shared.pause();
   // A spoken bridge plays on a player of its own (decision 309).
   stopBridgeAudio();

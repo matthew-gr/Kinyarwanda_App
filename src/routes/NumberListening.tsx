@@ -24,6 +24,7 @@ import {
 import {
   gradeNumber,
   LISTENING_LEVELS,
+  listeningSessionMs,
   openListeningLevels,
   summarize,
   type ListeningAnswer,
@@ -96,7 +97,7 @@ export function NumberListening() {
       setPhase({
         type: 'prompt',
         level,
-        timer: startTimer(Date.now()),
+        timer: startTimer(Date.now(), listeningSessionMs(level)),
         prompt: pickFresh(prompts, [], rng),
         round: 0,
         answers: [],

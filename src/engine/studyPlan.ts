@@ -159,6 +159,9 @@ export function learnedIn(
  * A block's colour before freezes: from the answers given (times, sorted or not) and the
  * stretches of learning, at `now`.
  */
+/** Learning time without answers that makes an hour yellow (decision 310). */
+export const YELLOW_MS = 60_000;
+
 export function colourOf(
   b: Block,
   answers: readonly number[],
@@ -169,8 +172,11 @@ export function colourOf(
   if (off) return 'off';
   if (now < b.start) return 'planned';
   const to = Math.min(b.end, now);
-  if (learnedIn(stretches, b.start, to) >= greenNeed(b)) return 'green';
-  if (answers.some((t) => t >= b.start && t < to)) return 'yellow';
+  const learned = learnedIn(stretches, b.start, to);
+  if (learned >= greenNeed(b)) return 'green';
+  // Practice makes it yellow, as it runs too (decision 310): an answer, or a minute of learning,
+  // such as typing a story, which gives no answers; a few taps passing through don't count.
+  if (learned >= YELLOW_MS || answers.some((t) => t >= b.start && t < to)) return 'yellow';
   return now >= b.end ? 'red' : 'now';
 }
 

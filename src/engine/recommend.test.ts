@@ -38,3 +38,19 @@ describe('the next exercise to suggest', () => {
     expect(recommendNext({ ...base, openDrills: [] })).toBeNull();
   });
 });
+
+describe('Stories in the rotation (decision 310)', () => {
+  it('is suggested for a new story when practised longest ago', () => {
+    expect(
+      recommendNext({
+        due: 0,
+        roundOpen: false,
+        learnedToday: 10,
+        dailyGoal: 10,
+        storiesDue: 0,
+        openDrills: ['Stories', 'Conversations', 'Dialogs'],
+        lastPractised: { Stories: 1, Conversations: 5, Dialogs: 9 },
+      }),
+    ).toEqual({ title: 'Stories', why: 'Write a new story' });
+  });
+});

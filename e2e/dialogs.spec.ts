@@ -29,6 +29,22 @@ test('Dialogs: build a dialog, see its gaps, practise it, and start one from a c
   await expect(first).toContainText('→ 2. I answer: Yego, ndayafite.');
   await expect(page.getByRole('status', { name: 'Still missing' })).toHaveCount(0);
 
+  // English only on demand (decision 310): a line shows its own when tapped, or all at once.
+  await expect(second.getByText('Yes, I have them.')).toHaveCount(0);
+  await second.getByRole('button', { name: 'Yego, ndayafite.', exact: true }).click();
+  await expect(second.getByText('Yes, I have them.')).toBeVisible();
+  await page.getByRole('button', { name: 'Show English' }).click();
+  await expect(first.getByText('Do you have good fish?')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide English' }).click();
+
+  // "I say": the learner goes on after the answer.
+  await second.getByRole('button', { name: '+ I say below' }).click();
+  const third = page.locator('[aria-label="I say (group 3)"]');
+  await third.getByLabel('Add a line to I say (group 3)').fill('Ni meza cyane.');
+  await third.getByLabel('Its meaning in English').fill('They are very good.');
+  await third.getByRole('button', { name: 'Add as a new phrase' }).click();
+  await expect(second).toContainText('→ 3. I say: Ni meza cyane.');
+
   // Practice plays them and takes my linked answer, without minding case or commas.
   await page.getByRole('button', { name: 'Practise this dialog' }).click();
   const turn = page.getByRole('region', { name: 'Their turn' });
@@ -36,10 +52,16 @@ test('Dialogs: build a dialog, see its gaps, practise it, and start one from a c
   await page.getByLabel('Your answer').fill('Oya');
   await page.getByRole('button', { name: 'Answer', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Not one of your answers here');
+  await expect(turn.getByText('Do you have good fish?')).toHaveCount(0);
+  await turn.getByRole('button', { name: 'Show English' }).click();
+  await expect(turn).toContainText('Do you have good fish?');
   await page.getByLabel('Your answer').fill('yego ndayafite');
   await page.getByRole('button', { name: 'Answer', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Your turn' })).toContainText('Yego, ndayafite.');
+  await page.getByLabel('Your answer').fill('Ni meza cyane');
+  await page.getByRole('button', { name: 'Answer', exact: true }).click();
   const done = page.getByRole('region', { name: 'Dialog done' });
-  await expect(done).toContainText('0 of 1 answered at once');
+  await expect(done).toContainText('1 of 2 answered at once');
   await done.getByRole('button', { name: 'Back to the dialog' }).click();
 
   // The new phrases are my own words now, to learn too.

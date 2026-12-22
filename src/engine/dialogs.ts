@@ -2,31 +2,37 @@
 // built from phrases they learned and their own words. A dialog is a list of groups, each a
 // few lines that do the same job ("they ask" Amakuru? or Bite se?), joined by arrows to the
 // groups that can follow. Practice follows the arrows: the app says one of their lines, the
-// learner answers with one of theirs. Pure: no React, no storage.
+// learner answers with one of theirs. "I say" and "They say" groups go on talking after an
+// answer, several lines in a row (decision 310). Pure: no React, no storage.
 
 import { normalize as normalizeReply, type Level } from './conversation';
 import type { Rng } from './random';
 
 /** Who says a group's lines, and whether they ask or answer. */
-export type GroupRole = 'theyAsk' | 'iAnswer' | 'iAsk' | 'theyAnswer';
+export type GroupRole = 'theyAsk' | 'iAnswer' | 'iAsk' | 'theyAnswer' | 'iSay' | 'theySay';
 
 export const ROLE_NAMES: Readonly<Record<GroupRole, string>> = {
   theyAsk: 'They ask',
   iAnswer: 'I answer',
   iAsk: 'I ask',
   theyAnswer: 'They might answer',
+  iSay: 'I say',
+  theySay: 'They say',
 };
 
 /** What usually comes after a group, first the likeliest (for "Add a group below"). */
 export const NEXT_ROLES: Readonly<Record<GroupRole, readonly GroupRole[]>> = {
   theyAsk: ['iAnswer'],
-  iAnswer: ['iAsk', 'theyAsk'],
+  iAnswer: ['iSay', 'iAsk', 'theyAsk'],
   iAsk: ['theyAnswer'],
-  theyAnswer: ['iAnswer', 'iAsk'],
+  theyAnswer: ['theySay', 'iAnswer', 'iAsk'],
+  iSay: ['iSay', 'iAsk', 'theySay'],
+  theySay: ['theySay', 'theyAsk', 'iAnswer'],
 };
 
 /** The other person's lines, which practice says; the learner's are answered. */
-export const isTheirs = (role: GroupRole) => role === 'theyAsk' || role === 'theyAnswer';
+export const isTheirs = (role: GroupRole) =>
+  role === 'theyAsk' || role === 'theyAnswer' || role === 'theySay';
 
 export interface DialogLine {
   id: string;
@@ -103,10 +109,43 @@ export function answersTo(
     .flatMap((g) => g.lines.map((line) => ({ group: g, line })));
 }
 
-/** One step of practice: a line of theirs, from a group of theirs. */
+/**
+ * One step of practice: a line of theirs, from a group of theirs, to answer; or, `mine`, the
+ * learner's own line, when their next group says more ("I say", decision 310).
+ */
 export interface PracticeTurn {
   group: DialogGroup;
   line: DialogLine;
+  /** Their lines said just before this one, when they say several in a row. */
+  before: DialogLine[];
+  mine?: boolean;
+  /** On the learner's own turn: groups of theirs come next too, so they can stop there. */
+  canPass?: boolean;
+}
+
+/**
+ * From a line of theirs, the lines they go on to say ("They say", decision 310): while a group
+ * of theirs has nothing of the learner's after it, one of the groups of theirs it points to.
+ */
+function theirRun(d: Dialog, group: DialogGroup, line: DialogLine, rng: Rng): PracticeTurn {
+  const before: DialogLine[] = [];
+  const seen = new Set([group.id]);
+  for (;;) {
+    if (answersTo(d, group).length) break;
+    const more = group.next
+      .map((id) => d.groups.find((g) => g.id === id))
+      .filter(
+        (g): g is DialogGroup => !!g && isTheirs(g.role) && g.lines.length > 0 && !seen.has(g.id),
+      );
+    const g = pick(more, rng);
+    const l = g && pick(g.lines, rng);
+    if (!g || !l) break;
+    before.push(line);
+    seen.add(g.id);
+    group = g;
+    line = l;
+  }
+  return { group, line, before };
 }
 
 const pick = <T>(xs: readonly T[], rng: Rng): T | undefined =>
@@ -116,20 +155,29 @@ const pick = <T>(xs: readonly T[], rng: Rng): T | undefined =>
 export function firstTurn(d: Dialog, rng: Rng): PracticeTurn | null {
   const group = pick(practiceStarts(d), rng);
   const line = group && pick(group.lines, rng);
-  return group && line ? { group, line } : null;
+  return group && line ? theirRun(d, group, line, rng) : null;
 }
 
 /**
- * After the learner answered with a line of `mine`: their next turn, from the groups of theirs
- * it points to, or null when the dialog ends there.
+ * After the learner answered with a line of `mine`: more of the learner's own, when a group of
+ * theirs follows ("I say"); else their next turn, from the groups of theirs it points to; or
+ * null when the dialog ends there.
  */
-export function nextTurn(d: Dialog, mine: DialogGroup, rng: Rng): PracticeTurn | null {
+export function nextTurn(
+  d: Dialog,
+  mine: DialogGroup,
+  rng: Rng,
+  said?: DialogLine,
+): PracticeTurn | null {
   const theirs = mine.next
     .map((id) => d.groups.find((g) => g.id === id))
     .filter((g): g is DialogGroup => !!g && isTheirs(g.role) && g.lines.length > 0);
+  // The learner may go on; with groups of theirs after it too, they may also let them talk.
+  if (said && answersTo(d, mine).length)
+    return { group: mine, line: said, before: [], mine: true, canPass: theirs.length > 0 };
   const group = pick(theirs, rng);
   const line = group && pick(group.lines, rng);
-  return group && line ? { group, line } : null;
+  return group && line ? theirRun(d, group, line, rng) : null;
 }
 
 /** The learner's answer, matched to one of their linked lines, or null. */
