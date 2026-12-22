@@ -52,11 +52,21 @@ export async function loadBridgeAudio(itemId: string, d: KinyaDb = db): Promise<
 }
 
 /** Plays the word's recorded bridge, if it has one; true when it did. */
+/** The spoken bridge playing now, so the next card can stop it (decision 309). */
+let playing: HTMLAudioElement | null = null;
+
+export function stopBridgeAudio(): void {
+  playing?.pause();
+  playing = null;
+}
+
 export async function playBridgeAudio(itemId: string, d: KinyaDb = db): Promise<boolean> {
   const blob = await loadBridgeAudio(itemId, d).catch(() => null);
   if (!blob) return false;
   const url = URL.createObjectURL(blob);
+  stopBridgeAudio();
   const audio = new Audio(url);
+  playing = audio;
   audio.onended = () => URL.revokeObjectURL(url);
   countWhilePlaying(audio);
   await audio.play().catch(() => URL.revokeObjectURL(url));

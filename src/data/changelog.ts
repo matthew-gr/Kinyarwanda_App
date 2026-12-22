@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.86.0',
+    date: '2026-12-22',
+    changes: [
+      'A card typed from its recording plays its word again as it comes up: a change in 0.84.0 stopped it at once. Going into the typing box plays it too, while the try still has its play.',
+      'A spoken bridge stops when the next card comes up.',
+      'A card never turns itself, even after three tries: turn it once you’ve thought about its meaning.',
+      'Typing the split: no example in the box, and the pieces and what they mean show only once you turn the card.',
+      'Verb forms split marker by marker, such as a-ra-manuk-a (subject, tense, root, ending).',
+    ],
+  },
+  {
     version: '0.85.0',
     date: '2026-12-22',
     changes: [

@@ -42,7 +42,11 @@ test('Progress downloaded can be restored, in place of what came after (decision
   // Restoring brings back the file's progress.
   await page.goto('/profile');
   page.once('dialog', (d) => void d.accept());
+  // Restoring reloads the app; a check made while it reloads loses its page (it failed now and
+  // then on the live runs), so wait for the reload first.
+  const reloaded = page.waitForEvent('load');
   await page.getByLabel('Progress file to restore').setInputFiles(path);
+  await reloaded;
   await expect.poll(() => answers(page)).toBe(1);
   await expect(page.getByRole('heading', { name: 'Profile' }).first()).toBeVisible();
 

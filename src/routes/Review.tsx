@@ -559,7 +559,6 @@ function ReviewCardArea({
           text={form.text}
           audio={audio}
           flipped={flipped}
-          onDone={onFlip}
           pieces={splitOf(item, form, shape)}
         />
       ) : null}

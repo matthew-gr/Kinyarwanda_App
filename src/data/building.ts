@@ -6,6 +6,13 @@ import type { JoinQuestion, SplitQuestion, BuildPiece } from '../engine/building
 import { CLASS_MEANINGS, wordShape, type WordShape } from '../engine/morphology';
 import type { Item, ItemForm } from '../engine/types';
 import { formPieces } from '../engine/verbs';
+import { verbFrontPieces } from '../engine/storyWords';
+
+const MARKER_MEANINGS = {
+  subject: 'the subject marker: who does it',
+  tense: 'the tense marker: when it happens',
+  object: 'the object marker: whom or what it is done to',
+} as const;
 import { db, type KinyaDb } from './db';
 import { getProfile } from './repo';
 import { bundledVerbForms, bundledVerbs } from './verbSeed';
@@ -114,8 +121,17 @@ export function splitOf(item: Item, form: ItemForm, shape: WordShape | null): Bu
       .toLowerCase() !== form.text.toLowerCase()
   )
     return null;
-  return shape.parts.map((p) => ({
-    text: p.text,
-    meaning: meaningOf(p.role, p.text, shape.nounClass, item.en),
-  }));
+  return shape.parts.flatMap((p, i): BuildPiece[] => {
+    // A verb form's front ("ara") is its markers, split one by one (decision 309).
+    const front = i === 0 && p.role === 'other' && item.word_type === 'verb';
+    const markers = front ? verbFrontPieces(p.text) : null;
+    if (markers) return markers.map((m) => ({ text: m.text, meaning: MARKER_MEANINGS[m.slot] }));
+    const last = i === shape.parts.length - 1 && p.role === 'other' && item.word_type === 'verb';
+    return [
+      {
+        text: p.text,
+        meaning: meaningOf(last ? 'ending' : p.role, p.text, shape.nounClass, item.en),
+      },
+    ];
+  });
 }

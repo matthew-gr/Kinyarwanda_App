@@ -330,9 +330,19 @@ test('A card with a recording marked right is typed from it, three tries', async
     const w = window as unknown as { plays: number };
     w.plays = 0;
     HTMLMediaElement.prototype.play = function () {
-      if (this.src && !this.src.startsWith('data:')) w.plays++;
+      if (this.src && !this.src.startsWith('data:')) {
+        w.plays++;
+        (w as unknown as { playing: boolean }).playing = true;
+      }
       return Promise.resolve();
     };
+    // Whether something stopped the word after it began (decision 309).
+    HTMLMediaElement.prototype.pause = function () {
+      (w as unknown as { playing: boolean }).playing = false;
+    };
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+      get: () => !(w as unknown as { playing: boolean }).playing,
+    });
   });
   await page.goto('/');
   await expect(reviewRow(page)).toContainText('Opens when you learn your first word');
@@ -346,6 +356,8 @@ test('A card with a recording marked right is typed from it, three tries', async
   await expect(page.locator('.kn-flash-front')).toContainText('Type what you hear');
   const field = page.getByRole('textbox', { name: 'Type what you hear' });
   await expect(field).toBeFocused();
+  // The word's first play isn't stopped as the card comes up.
+  expect(await page.evaluate(() => (window as unknown as { playing: boolean }).playing)).toBe(true);
   const replay = page.getByRole('button', { name: 'Play the word' });
   await expect(replay).toBeDisabled();
   await field.fill('zzzz');
@@ -357,9 +369,11 @@ test('A card with a recording marked right is typed from it, three tries', async
   await field.press('Enter');
   await field.fill('xxxx');
   await field.press('Enter');
-  // Three tries: the card turns itself, and the grade buttons show.
-  await expect(page.getByRole('group', { name: 'Did you know it?' })).toBeVisible();
+  // Three tries: the word shows under the card, which still waits to be turned (decision 309).
+  await expect(page.getByLabel('What you typed')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Did you know it?' })).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { plays: number }).plays)).toBe(2);
+  // Going back into a field plays the word, while the try has its play: here none is left.
 });
 
 test('A word typed right is then typed split into its pieces (decision 305)', async ({ page }) => {
@@ -420,10 +434,13 @@ test('A word typed right is then typed split into its pieces (decision 305)', as
   );
   await split.fill('ama-zi');
   await split.press('Enter');
-  await expect(page.getByText('Split right: ama-zi')).toBeVisible();
-  await expect(page.locator('.split-pieces')).toContainText('the class 6 prefix');
+  // Right, but what the pieces mean waits for the turn: the stem's meaning is the card's.
+  await expect(page.getByText(/^Split right: ama-zi\. What each piece means shows/)).toBeVisible();
+  await expect(page.locator('.split-pieces')).toHaveCount(0);
   // Typed right, the card still waits to be turned (decision 304).
   await expect(page.getByRole('group', { name: 'Did you know it?' })).toHaveCount(0);
+  await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
+  await expect(page.locator('.split-pieces')).toContainText('the class 6 prefix');
 });
 
 test('A recording confirmed as right turns the play button green', async ({ page }) => {

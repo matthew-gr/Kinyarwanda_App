@@ -1,8 +1,8 @@
 // Typing a card's word from its recording, as a story line is typed (decision 302; learner
 // feedback of 21 December): on a Learn or Review card whose recording the learner marked right,
 // the front hides the word and the learner types what they hear. Right words and letters stay;
-// one play a try; after three tries the card turns itself. Typed right, it waits for the learner
-// to turn it: hearing a word isn't knowing its meaning (decision 304).
+// one play a try. The card never turns itself, typed right or not (decisions 304 and 309):
+// hearing a word isn't knowing its meaning, so the learner turns it.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cx } from '../components/cx';
@@ -18,7 +18,6 @@ export function HeardTyping({
   text,
   audio,
   flipped,
-  onDone,
   pieces,
 }: {
   text: string;
@@ -27,16 +26,18 @@ export function HeardTyping({
   pieces?: BuildPiece[] | null;
   /** The card is turned: typing is over, and what was typed shows. */
   flipped: boolean;
-  /** Three tries used without it all right: the card turns. */
-  onDone: () => void;
 }) {
   // The card's first play is the first try's (decision 270).
   const [part, setPart] = useState<DictationPart>(() => played(freshPart()));
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    playAudio(audio);
-    // After the screen's own focus on the card, so the cursor ends in the field.
-    const t = setTimeout(() => box.current?.querySelector('input')?.focus(), 0);
+    // After the screen's own focus on the card, so the cursor ends in the field; and after the
+    // screen stops the last card's audio as this one comes up (decision 309), or it would stop
+    // this word's first play too.
+    const t = setTimeout(() => {
+      playAudio(audio);
+      box.current?.querySelector('input')?.focus();
+    }, 0);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -54,7 +55,16 @@ export function HeardTyping({
     ) : null;
   const left = canPlay(part);
   return (
-    <div className="heard-typing story-typing-line" ref={box}>
+    <div
+      className="heard-typing story-typing-line"
+      ref={box}
+      // Going into the field plays the word, as in the stories, while the try has its play.
+      onFocus={(e) => {
+        if (!(e.target instanceof HTMLInputElement) || !canPlay(part)) return;
+        playAudio(audio);
+        setPart(played(part));
+      }}
+    >
       <button
         type="button"
         className={cx('kn-reset-btn story-replay story-replay-once', !left && 'is-used')}
@@ -80,10 +90,7 @@ export function HeardTyping({
         part={part}
         lang="rw"
         label="Type what you hear"
-        onChange={(next) => {
-          setPart(next);
-          if (next.done && next.revealed) onDone();
-        }}
+        onChange={setPart}
       />
     </div>
   );
@@ -108,7 +115,8 @@ interface SplitTry {
 /**
  * Typing the word split into its pieces (decision 305; learner feedback of 22 December), as
  * "a-ra-tek-er-a": three tries, each showing which hyphens are where pieces meet and how many
- * are missing; then the pieces, with what each means. It never turns the card.
+ * are missing. The pieces and what each means show only once the card is turned (decision 309):
+ * the stem's meaning is the card's, to recall first. It never turns the card.
  */
 function SplitTyping({
   word,
@@ -128,11 +136,16 @@ function SplitTyping({
     cutMarks(pieces, last.cuts).every((m) => m.right) &&
     cutMarks(pieces, last.cuts).missing === 0;
   const done = right || tries.length >= MAX_TRIES;
-  const showPieces = done || flipped;
   return (
     <div className="split-typing body-small">
       {last && !right ? <SplitMarks word={word} pieces={pieces} cuts={last.cuts} /> : null}
-      {showPieces ? (
+      {done && !flipped ? (
+        <p className="body-small-bold" role="status">
+          {right
+            ? `${tries.length === 1 ? 'Split right at once' : 'Split right'}: ${last.typed.trim()}. What each piece means shows when you turn the card.`
+            : 'Three tries: the pieces show when you turn the card.'}
+        </p>
+      ) : flipped ? (
         <>
           <p className="body-small-bold">
             {right
@@ -177,9 +190,6 @@ function SplitTyping({
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
-              placeholder={
-                word.length > 2 ? `${word.slice(0, 1)}-${word.slice(1, 3)}-…` : undefined
-              }
               value={value}
               onChange={(e) => setValue(e.target.value)}
             />

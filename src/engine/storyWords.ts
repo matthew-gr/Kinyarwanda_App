@@ -18,6 +18,31 @@ const TENSE = 'ra|r|za|ka|a|raka|zaka|aza|ara';
 const OBJECT = 'mu|ba|n|ku|tu|ki|bi|ka|ri|ya|zi|bu|ru|ha|ga|wa|bw|by|cy';
 const PREFIX = new RegExp(`^(?:${SUBJECT})(?:${TENSE})?(?:${OBJECT})?$`);
 /** Verb endings: the plain one, the perfective, the applied, the causative and the habitual. */
+/**
+ * The markers in front of a verb's root, one by one (decision 309): "ara" is a + ra, subject
+ * and tense; "ndamu" is nd + a + mu. Null when the front isn't made of them.
+ */
+export function verbFrontPieces(
+  front: string,
+): { text: string; slot: 'subject' | 'tense' | 'object' }[] | null {
+  const m = new RegExp(`^(${SUBJECT})(${TENSE})?(${OBJECT})?$`).exec(front.toLowerCase());
+  if (!m) return null;
+  const out: { text: string; slot: 'subject' | 'tense' | 'object' }[] = [];
+  let at = 0;
+  // In the word's own letters and case, by length.
+  for (const [i, slot] of [
+    [1, 'subject'],
+    [2, 'tense'],
+    [3, 'object'],
+  ] as const) {
+    const g = m[i];
+    if (!g) continue;
+    out.push({ text: front.slice(at, at + g.length), slot });
+    at += g.length;
+  }
+  return out;
+}
+
 const ENDING =
   /^(?:a|e|ye|nye|ze|she|we|ga|aga|ira|era|iye|eye|ishe|eshe|isha|esha|wa|ana|ire|ere)$/;
 /** A noun's first vowel and class prefix (umukeka, ubutaka): not a verb's prefixes. */

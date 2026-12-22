@@ -5,6 +5,7 @@ import { isKinyarwanda } from '../data/language';
 import { wordShape, type WordShape } from '../engine/morphology';
 import { syllables } from '../engine/pronunciation';
 import type { Item, ItemForm } from '../engine/types';
+import { stopBridgeAudio } from '../data/bridgeAudio';
 
 export function tagFor(item: Item): string {
   if (item.kind === 'phrase') return item.tags?.includes('proverb') ? 'PROVERB' : 'PHRASE';
@@ -94,6 +95,8 @@ export function playAudio(path: string): void {
 /** Stops whatever the shared player is playing (decision 241: a new prompt silences the last). */
 export function stopAudio(): void {
   if (shared && !shared.paused) shared.pause();
+  // A spoken bridge plays on a player of its own (decision 309).
+  stopBridgeAudio();
 }
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
