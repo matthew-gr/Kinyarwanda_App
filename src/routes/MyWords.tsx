@@ -29,6 +29,7 @@ import {
 import { addToLearn } from '../data/stories';
 import type { Item } from '../engine/types';
 import { Recorder } from './Recorder';
+import { VoiceMyWords } from './VoiceMyWords';
 import { useProgressVersion } from './useProgressVersion';
 import { isKinyarwanda, language, languageName } from '../data/language';
 
@@ -121,6 +122,8 @@ export function MyWords() {
             {waiting > 0 ? `Learn my words (${waiting} to learn)` : 'Learn my words'}
           </button>
         ) : null}
+
+        {words && words.length > 0 ? <VoiceMyWords version={version} /> : null}
 
         {tags.length > 0 ? (
           <div className="mywords-tags" role="group" aria-label="Show words tagged">

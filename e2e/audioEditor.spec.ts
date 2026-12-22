@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
+import { signInAsAdmin } from './helpers.ts';
 
 /** 3 s at 8 kHz: silence, a tone, silence, as a WAV file. */
 function toneWav(): Buffer {
@@ -152,4 +153,144 @@ test('Debug mode lists recordings by their marks and cuts one in the editor', as
   await expect(
     page.getByRole('region', { name: 'Editing umuntu' }).getByText('Keeps 3.00 s of 3.00 s.'),
   ).toBeVisible();
+});
+
+/** 2 s at 8 kHz: two tones (words) with a pause between, as a WAV file. */
+function twoWordWav(): Buffer {
+  const rate = 8000;
+  const n = 2 * rate;
+  const out = toneWav().subarray(0, 44 + n * 2);
+  out.writeUInt32LE(36 + n * 2, 4);
+  out.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    const on = (t > 0.2 && t < 0.8) || (t > 1.1 && t < 1.7);
+    out.writeInt16LE(
+      on ? Math.round(20000 * Math.sin((2 * Math.PI * 440 * i) / rate)) : 0,
+      44 + i * 2,
+    );
+  }
+  return out;
+}
+
+test('An admin reviews a whole batch: one cut fixes two words, then marks them', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.goto('/');
+  // The course is in place before it is changed.
+  await expect(page.getByText('No reviews due')).toBeVisible();
+  // umuntu and umugabo, both cut from one take.
+  const ids = await page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['items', 'item_forms'], 'readwrite');
+          const items = tx.objectStore('items').getAll();
+          const forms = tx.objectStore('item_forms').getAll();
+          const out: string[] = [];
+          tx.oncomplete = () => resolve(out);
+          tx.onerror = () => reject(tx.error);
+          forms.onsuccess = () => {
+            for (const [base, clip] of [
+              ['umuntu', 'a'],
+              ['umugabo', 'b'],
+            ] as const) {
+              const item = (items.result as { id: string; base: string }[]).find(
+                (i) => i.base === base,
+              )!;
+              const form = (forms.result as { id: string; item_id: string; text: string }[]).find(
+                (f) => f.item_id === item.id && f.text === base,
+              )!;
+              out.push(form.id);
+              tx.objectStore('item_forms').put({ ...form, audio_path: `/test-audio/${clip}.wav` });
+            }
+          };
+        };
+      }),
+  );
+  const take = 'http://localhost/test-audio/take.wav';
+  await page.route('**/test-audio/*.wav', (route) =>
+    route.fulfill({ status: 200, contentType: 'audio/wav', body: twoWordWav() }),
+  );
+  await page.route('**/rest/v1/audio_clips?**', (route) => {
+    const url = decodeURIComponent(route.request().url());
+    const body = url.includes('take_path=eq.')
+      ? [
+          { form_id: ids[0], path: '/test-audio/a.wav', take_start: 0.15, take_end: 0.7 },
+          { form_id: ids[1], path: '/test-audio/b.wav', take_start: 1.0, take_end: 1.75 },
+        ]
+      : [
+          {
+            take_path: take,
+            take_start: 0.15,
+            form_id: ids[0],
+            created_at: '2026-12-21T10:00:00Z',
+          },
+          { take_path: take, take_start: 1.0, form_id: ids[1], created_at: '2026-12-21T10:00:00Z' },
+        ];
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+  });
+  const saved: string[] = [];
+  const queued: string[] = [];
+  await page.route('**/rest/v1/audio_edits**', (route) => {
+    if (route.request().method() === 'POST') saved.push(route.request().postData() ?? '');
+    return route.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+  });
+  await page.route('**/storage/v1/object/audio/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"audio/x"}' }),
+  );
+  await page.route('**/rest/v1/item_forms?**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.route('**/rest/v1/rpc/withdraw_rerecord', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '0' }),
+  );
+  await page.route('**/rest/v1/audio_requests**', (route) => {
+    queued.push(route.request().method());
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ id: 'r1' }]),
+    });
+  });
+  await page.route('**/functions/v1/generate-audio', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"waiting":1,"batch":15}',
+    }),
+  );
+
+  await page.goto('/audio');
+  await page.getByRole('button', { name: 'Review whole batches' }).click();
+  const batches = page.getByRole('list', { name: 'Batches' });
+  await expect(batches).toContainText('umuntu, umugabo');
+  await batches.getByRole('button', { name: 'Review' }).click();
+  const words = page.getByRole('list', { name: 'Words in the batch' });
+  await expect(words.getByRole('listitem')).toHaveCount(2);
+  // umuntu's end was cut early: moved later past umugabo's start, it pushes that start along.
+  for (let i = 0; i < 8; i++)
+    await page.getByRole('button', { name: 'umuntu end: 0.05 s later' }).click();
+  await expect(words.getByRole('listitem').nth(0)).toContainText('End 1.10 s');
+  await expect(words.getByRole('listitem').nth(0)).toContainText('cut moved');
+  await expect(words.getByRole('listitem').nth(1)).toContainText('cut moved');
+  await page.getByRole('button', { name: 'umuntu: ✓ Right' }).click();
+  await page.getByRole('button', { name: 'umugabo: ✗ Re-record' }).click();
+  await page.getByRole('button', { name: 'Save 2 cuts and 2 marks' }).click();
+  // umugabo is re-recorded rather than cut: one cut saved, one queued.
+  await expect(page.getByRole('status')).toContainText(
+    'Saved: 1 cut, 1 marked right, 1 queued for re-recording.',
+  );
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toContain('"cut_from":"take"');
+  expect(queued.length).toBeGreaterThan(0);
+  const checks = await page.evaluate(() => localStorage.getItem('kinyarwanda.audio-checks'));
+  expect(JSON.parse(checks!)).toEqual({ [ids[0]!]: 'ok', [ids[1]!]: 'wrong' });
 });

@@ -289,3 +289,150 @@ export const restoreRecording = (
   url: string,
   d: KinyaDb = db,
 ) => pointAt(rec, url, d);
+
+/** A batch's take and the words cut from it (decision 306), newest first. */
+export interface BatchSummary {
+  takePath: string;
+  createdAt: string;
+  /** The forms cut from it, in take order. */
+  formIds: string[];
+}
+
+/** The batches whose takes were kept (decision 247), newest first; admins only. */
+export async function listBatches(limit = 60): Promise<BatchSummary[]> {
+  const { data, error } = await client()
+    .from('audio_clips')
+    .select('take_path, take_start, form_id, created_at')
+    .not('take_path', 'is', null)
+    .not('form_id', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(limit * 16);
+  if (error) throw error;
+  const by = new Map<string, { createdAt: string; words: [number, string][] }>();
+  for (const r of (data ?? []) as {
+    take_path: string;
+    take_start: number | null;
+    form_id: string;
+    created_at: string;
+  }[]) {
+    const b = by.get(r.take_path) ?? { createdAt: r.created_at, words: [] };
+    b.words.push([r.take_start ?? 0, r.form_id]);
+    by.set(r.take_path, b);
+  }
+  return [...by.entries()].slice(0, limit).map(([takePath, b]) => ({
+    takePath,
+    createdAt: b.createdAt,
+    formIds: b.words.sort((x, y) => x[0] - y[0]).map((w) => w[1]),
+  }));
+}
+
+/** One word of a batch, with where it is cut from the take now. */
+export interface BatchWord {
+  formId: string;
+  text: string;
+  en: string;
+  /** The form's recording now. */
+  audioPath: string | null;
+  /** The clip first cut from the take, the edits' original. */
+  original: string;
+  start: number;
+  end: number;
+  /** The form's recording still comes from this take: its first clip or a cut of the take. */
+  fromTake: boolean;
+}
+
+/**
+ * A batch's words (decision 306): each form cut from the take, where its recording sits in the
+ * take now (its last cut from the take, or where the batch first put it), and whether its
+ * recording still comes from this take (one re-recorded since doesn't).
+ */
+export async function loadBatch(takePath: string, d: KinyaDb = db): Promise<BatchWord[]> {
+  const c = client();
+  const { data, error } = await c
+    .from('audio_clips')
+    .select('form_id, path, take_start, take_end')
+    .eq('take_path', takePath)
+    .not('form_id', 'is', null);
+  if (error) throw error;
+  const clips = (data ?? []) as {
+    form_id: string;
+    path: string;
+    take_start: number | null;
+    take_end: number | null;
+  }[];
+  const ids = clips.map((r) => r.form_id);
+  const [forms, edits] = await Promise.all([
+    d.item_forms.bulkGet(ids),
+    c
+      .from('audio_edits')
+      .select('target_id, after_path, cut_start, cut_end, cut_from, cut_paths, created_at')
+      .in('target_id', ids)
+      .order('created_at', { ascending: false }),
+  ]);
+  const lastEdit = new Map<
+    string,
+    {
+      after_path: string;
+      cut_start: number | null;
+      cut_end: number | null;
+      cut_from: string | null;
+      cut_paths: string[] | null;
+    }
+  >();
+  for (const e of (edits.data ?? []) as {
+    target_id: string;
+    after_path: string;
+    cut_start: number | null;
+    cut_end: number | null;
+    cut_from: string | null;
+    cut_paths: string[] | null;
+  }[])
+    if (!lastEdit.has(e.target_id)) lastEdit.set(e.target_id, e);
+  return clips
+    .map((r, i): BatchWord => {
+      const f = forms[i];
+      const audioPath = f?.audio_path ?? null;
+      const e = lastEdit.get(r.form_id);
+      const cutHere =
+        e &&
+        e.after_path === audioPath &&
+        e.cut_from === 'take' &&
+        e.cut_paths?.length === 1 &&
+        e.cut_paths[0] === takePath &&
+        e.cut_start !== null &&
+        e.cut_end !== null;
+      return {
+        formId: r.form_id,
+        text: f?.text ?? '?',
+        en: f?.en ?? '',
+        audioPath,
+        original: r.path,
+        start: cutHere ? e.cut_start! : (r.take_start ?? 0),
+        end: cutHere ? e.cut_end! : (r.take_end ?? 0),
+        fromTake: !!cutHere || sameRecordingPath(audioPath, r.path),
+      };
+    })
+    .sort((a, b) => a.start - b.start);
+}
+
+const sameRecordingPath = (a: string | null, b: string) =>
+  (a ?? '').split('?')[0]!.replace(/\.(wav|mp3)$/i, '') ===
+  b.split('?')[0]!.replace(/\.(wav|mp3)$/i, '');
+
+/** Saves a batch word's new cut from the take, as the clip editor's "The whole batch" does. */
+export async function saveBatchCut(
+  word: BatchWord,
+  takePath: string,
+  file: Uint8Array,
+  d: KinyaDb = db,
+): Promise<string> {
+  return saveCut(
+    { formId: word.formId, table: 'item_forms', audioPath: word.audioPath ?? word.original },
+    word.original,
+    { start: word.start, end: word.end },
+    file,
+    { cutFrom: 'take', cutPaths: [takePath] },
+    null,
+    d,
+  );
+}

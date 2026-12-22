@@ -26,6 +26,7 @@ const BY_PATH: ReadonlyArray<[RegExp, string]> = [
   [/^\/learn\//, 'Learn'],
   [/^\/review/, 'Review'],
   [/^\/conversations/, 'Conversations'],
+  [/^\/dialogs/, 'Dialogs'],
   [/^\/stories/, 'Stories'],
   [/^\/verbs/, 'Verb Builder'],
   [/^\/drills\/speaking/, 'Speed Speaking'],

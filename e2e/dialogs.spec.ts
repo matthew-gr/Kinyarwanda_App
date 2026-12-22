@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+// Dialogs (decision 308): build one from new phrases, see what's missing, practise it.
+test('Dialogs: build a dialog, see its gaps, practise it, and start one from a conversation', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByText('No reviews due')).toBeVisible();
+  await page.goto('/dialogs');
+  await expect(page.getByText('No dialogs yet.')).toBeVisible();
+  await page.getByLabel('New dialog').fill('Fish');
+  await page.getByRole('button', { name: 'Start a dialog' }).click();
+
+  const first = page.locator('[aria-label="They ask (group 1)"]');
+  await first.getByLabel('Add a line to They ask (group 1)').fill('Ufite amafi meza?');
+  await first.getByLabel('Its meaning in English').fill('Do you have good fish?');
+  await first.getByRole('button', { name: 'Add as a new phrase' }).click();
+  await expect(first.getByText('Ufite amafi meza?')).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Still missing' })).toContainText(
+    'No answer yet for “Ufite amafi meza?”.',
+  );
+
+  await first.getByRole('button', { name: '+ I answer below' }).click();
+  const second = page.locator('[aria-label="I answer (group 2)"]');
+  await second.getByLabel('Add a line to I answer (group 2)').fill('Yego, ndayafite.');
+  await second.getByLabel('Its meaning in English').fill('Yes, I have them.');
+  await second.getByRole('button', { name: 'Add as a new phrase' }).click();
+  await expect(second.getByText('Yego, ndayafite.')).toBeVisible();
+  await expect(first).toContainText('→ 2. I answer: Yego, ndayafite.');
+  await expect(page.getByRole('status', { name: 'Still missing' })).toHaveCount(0);
+
+  // Practice plays them and takes my linked answer, without minding case or commas.
+  await page.getByRole('button', { name: 'Practise this dialog' }).click();
+  const turn = page.getByRole('region', { name: 'Their turn' });
+  await expect(turn).toContainText('Ufite amafi meza?');
+  await page.getByLabel('Your answer').fill('Oya');
+  await page.getByRole('button', { name: 'Answer', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Not one of your answers here');
+  await page.getByLabel('Your answer').fill('yego ndayafite');
+  await page.getByRole('button', { name: 'Answer', exact: true }).click();
+  const done = page.getByRole('region', { name: 'Dialog done' });
+  await expect(done).toContainText('0 of 1 answered at once');
+  await done.getByRole('button', { name: 'Back to the dialog' }).click();
+
+  // The new phrases are my own words now, to learn too.
+  await page.getByRole('button', { name: 'Back to Dialogs' }).click();
+  await expect(page.getByRole('list', { name: 'Your dialogs' })).toContainText('Fish');
+  await page.getByRole('button', { name: 'Make a dialog from it' }).click();
+  await expect(page.locator('.dialog-group').first()).toContainText('They ask');
+  await expect(page.getByRole('status', { name: 'Still missing' })).toHaveCount(0);
+  await page.goto('/words');
+  await expect(page.getByRole('list', { name: 'Your words' })).toContainText('Ufite amafi meza?');
+});

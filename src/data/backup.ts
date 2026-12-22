@@ -4,6 +4,7 @@
 // file large. A file can be loaded back (decision 283): it replaces the progress on this device.
 
 import { db, type KinyaDb } from './db';
+import { listDialogs, restoreDialogs } from './dialogs';
 import { APP_VERSION } from './feedback';
 
 /** The tables that hold the learner's own progress. */
@@ -25,6 +26,8 @@ export interface ProgressFile {
   version: string;
   exported_at: string;
   tables: Record<(typeof TABLES)[number], unknown[]>;
+  /** The learner's dialogs (decision 308), kept outside the database; missing in older files. */
+  dialogs?: unknown[];
 }
 
 export async function exportProgress(d: KinyaDb = db, now = new Date()): Promise<ProgressFile> {
@@ -34,6 +37,7 @@ export async function exportProgress(d: KinyaDb = db, now = new Date()): Promise
     version: APP_VERSION,
     exported_at: now.toISOString(),
     tables: Object.fromEntries(TABLES.map((t, i) => [t, rows[i]!])) as ProgressFile['tables'],
+    dialogs: [...listDialogs()],
   };
 }
 
@@ -83,6 +87,7 @@ export function readProgressFile(text: string): ProgressFile | string {
     version: String(file.version ?? ''),
     exported_at: String(file.exported_at ?? ''),
     tables,
+    ...(Array.isArray(file.dialogs) ? { dialogs: file.dialogs } : {}),
   };
 }
 
@@ -107,4 +112,5 @@ export async function restoreProgress(file: ProgressFile, d: KinyaDb = db): Prom
       if (file.tables.profile.length === 0 && own[0]) await d.profile.put(own[0]);
     },
   );
+  restoreDialogs(file.dialogs);
 }

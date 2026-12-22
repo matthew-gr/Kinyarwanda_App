@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.85.0',
+    date: '2026-12-22',
+    changes: [
+      'New: Dialogs (opens at 20 words learned). Put the phrases you know in groups, such as “They ask”, “I answer”, “I ask” and “They might answer”, and join them with arrows. The app says what’s still missing and suggests answers from the conversations. Practise a dialog: the app plays the other person and follows your arrows. A new phrase you add becomes one of your own words.',
+      'Start a dialog from any conversation level, then change it as you like.',
+      'Admins: My words can get recordings for your words and phrases from the course’s voice, in batches, with the cost shown first.',
+      'Admins: Fix recordings can open a whole batch: move the cut between two words once to fix both, mark each word right or to re-record, and save them all at once.',
+    ],
+  },
+  {
     version: '0.84.0',
     date: '2026-12-22',
     changes: [

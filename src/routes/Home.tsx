@@ -26,6 +26,7 @@ import { waitInWords } from './cardText';
 import { ModuleCarousel, type ModuleCard } from './ModuleCarousel';
 import { hasFeature, isKinyarwanda, languageName, moduleAvailable } from '../data/language';
 import { useProgressVersion } from './useProgressVersion';
+import { listDialogs } from '../data/dialogs';
 
 /**
  * The next review round and its time, with the whole pile only in small print (decision 201),
@@ -130,15 +131,20 @@ function storiesMeta(s: StoriesInfo | null): string {
 
 /** The modules not built yet, from the product spec. */
 
-/** "Fifteen ways to practise", or as many as the course language has (decision 296). */
+/** "Sixteen ways to practise", or as many as the course language has (decision 296). */
 function modulesSubtitle(n: number): string {
   const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
   if (n === 15) return 'Fifteen ways to practise';
+  if (n === 16) return 'Sixteen ways to practise';
   return `${words[n] ?? n} ${n === 1 ? 'way' : 'ways'} to practise`;
 }
 
 /** Until the learner sets a name on Profile. */
 const LEARNER_NAME = 'Learner';
+/** Dialogs open once this many words are learned (decision 308): they are built from them. */
+const DIALOG_WORDS = 20;
+const dialogsMeta = (n: number) =>
+  n === 0 ? 'Build your first dialog' : `${n} ${n === 1 ? 'dialog' : 'dialogs'}`;
 
 export function Home() {
   const navigate = useNavigate();
@@ -244,6 +250,12 @@ export function Home() {
       onClick: () => navigate('/conversations'),
     },
     {
+      title: 'Dialogs',
+      description: 'Join your phrases: what they may ask, and what you could answer.',
+      meta: dialogsMeta(listDialogs().length),
+      onClick: () => navigate('/dialogs'),
+    },
+    {
       title: 'Stories',
       description: 'Short stories made from words you already know.',
       meta: storiesMeta(stories),
@@ -329,6 +341,11 @@ export function Home() {
     switch (title) {
       case 'Review':
         return stats.review.total === 0 ? 'Opens with your first word learned' : null;
+      case 'Dialogs':
+        // Built from learned phrases (decision 308), so it opens once there are a few.
+        return learned < DIALOG_WORDS
+          ? `Opens at ${DIALOG_WORDS} words learned (${learned} so far)`
+          : null;
       case 'Speed Speaking':
       case 'Number Listening':
         return drillsOpen(stats.numbers) ? null : drillMeta(stats);

@@ -372,3 +372,23 @@ export function tagsInUse(rows: readonly MyWordRow[]): string[] {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([t]) => t);
 }
+
+/** Puts a recording on one of the learner's words (decision 307), replacing any it had. */
+export async function setMyWordAudio(
+  id: string,
+  blob: Blob,
+  d: KinyaDb = db,
+  now = Date.now(),
+): Promise<void> {
+  await d.transaction('rw', [d.my_words, d.my_word_media], async () => {
+    const row = await d.my_words.get(id);
+    if (!row || row.deleted) return;
+    await d.my_words.put({
+      ...row,
+      audio_path: await replaceMedia(d, id, 'audio', row.audio_path, blob),
+      updated_at: new Date(Math.max(now, Date.parse(row.updated_at) + 1)).toISOString(),
+      dirty: 1,
+    });
+  });
+  changed();
+}

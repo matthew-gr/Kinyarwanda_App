@@ -37,6 +37,7 @@ import { Stories, StoryReader } from './routes/Stories';
 import { DebugDot } from './routes/DebugMode';
 import { PractiseTracker } from './routes/PractiseTracker';
 import { AudioEditor } from './routes/AudioEditor';
+import { Dialogs } from './routes/Dialogs';
 import { StudyTimes } from './routes/StudyTimes';
 import { Changelog } from './routes/Changelog';
 import { Walk } from './routes/Walk';
@@ -204,6 +205,8 @@ export function App() {
                 </Only>
               }
             />
+            <Route path="dialogs" element={<Dialogs />} />
+            <Route path="dialogs/:id" element={<Dialogs />} />
             <Route
               path="walk"
               element={

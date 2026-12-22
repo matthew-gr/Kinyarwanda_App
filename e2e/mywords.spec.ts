@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, test, type Page } from '@playwright/test';
+import { signInAsAdmin } from './helpers.ts';
 
 /** Set SHOTS to a folder to save screenshots of My words for a visual check. */
 const SHOTS = process.env.SHOTS;
@@ -291,4 +292,73 @@ test('A story’s new words can be learned: held, from the list, or all at once'
   expect(words.inkongoro?.en).toBe('milk jug');
   expect(words.amatunda?.en).toBe('passion fruit');
   expect(words.amatunda?.tags).toEqual(['story']);
+});
+
+test('An admin gets recordings for their own words from the course’s voice (decision 307)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  // A short silent WAV for each word asked for.
+  const calls: { items: { id: string; text: string }[]; last: boolean }[] = [];
+  await page.route('**/functions/v1/generate-audio', async (route) => {
+    const body = route.request().postDataJSON() as {
+      action: string;
+      items: { id: string; text: string }[];
+      last: boolean;
+    };
+    calls.push(body);
+    const wav = Buffer.alloc(44 + 800);
+    wav.write('RIFF', 0);
+    wav.writeUInt32LE(36 + 800, 4);
+    wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(8000, 24);
+    wav.writeUInt32LE(16000, 28);
+    wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write('data', 36);
+    wav.writeUInt32LE(800, 40);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        clips: body.items.map((it) => ({
+          id: it.id,
+          wav: wav.toString('base64'),
+          type: 'audio/wav',
+        })),
+        requests: 1,
+      }),
+    });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /^My words/ })).toContainText(
+    'Add your own words to learn',
+    { timeout: 20_000 },
+  );
+  await page.goto('/words');
+  for (const [rw, en] of [
+    ['inkongoro', 'milk pot'],
+    ['Ndashaka amata meza', 'I want good milk'],
+  ] as const) {
+    await page.getByLabel('Kinyarwanda').fill(rw);
+    await page.getByLabel('English').fill(en);
+    await page.getByRole('button', { name: 'Add to my words' }).click();
+    await expect(page.getByRole('status').first()).toContainText('Added');
+  }
+  const get = page.getByRole('button', {
+    name: /^Get 2 recordings \(about 2 requests, \$0\.24\)$/,
+  });
+  await expect(get).toBeVisible();
+  await get.click();
+  await expect(page.getByText(/^Done\. Each recording plays on its card/)).toBeVisible();
+  await expect(page.getByText('2 of 2 recorded · 1 request ($0.12)')).toBeVisible();
+  expect(calls).toHaveLength(1);
+  expect(calls[0]!.last).toBe(true);
+  expect(calls[0]!.items.map((i) => i.text).sort()).toEqual(['Ndashaka amata meza', 'inkongoro']);
+  const list = page.getByRole('list', { name: 'Your words' });
+  await expect(list.getByRole('button', { name: 'Play inkongoro' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Every word has a recording' })).toBeDisabled();
 });

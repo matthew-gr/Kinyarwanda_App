@@ -3230,3 +3230,101 @@ textarea.field-input {
   margin: 0;
   padding-left: var(--space-20);
 }
+
+/* The batch editor (decision 306). */
+.batch-words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-10);
+}
+
+.batch-word {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-10);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.batch-word-on {
+  border-color: var(--green-select);
+  border-width: 2px;
+}
+
+.batch-word.is-gone {
+  opacity: 0.6;
+}
+
+.batch-word-name {
+  text-align: left;
+}
+
+/* Dialogs (decision 308). */
+.dialog-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-10);
+}
+
+.dialog-group {
+  display: grid;
+  gap: var(--space-10);
+  border-left: 4px solid var(--line);
+  position: relative;
+}
+
+/* An arrow down to the next group. */
+.dialog-group + .dialog-group::before {
+  content: '↓';
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  color: var(--text-secondary, var(--ink));
+}
+
+.dialog-theyAsk,
+.dialog-theyAnswer {
+  border-left-color: #e08a00;
+}
+
+.dialog-iAnswer,
+.dialog-iAsk {
+  border-left-color: var(--green-select);
+}
+
+.dialog-lines,
+.dialog-found {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.dialog-remove {
+  margin-left: var(--space-10);
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 18px;
+}
+
+.dialog-add,
+.dialog-rename {
+  display: grid;
+  gap: 6px;
+}
+
+.dialog-found-btn {
+  text-align: left;
+  padding: 6px 0;
+}
+
+.dialog-gaps ul,
+.dialog-said {
+  margin: 0;
+  padding-left: var(--space-20);
+}

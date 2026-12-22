@@ -18,7 +18,7 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
   test.setTimeout(90_000);
   await page.goto('/');
   await expect(page.getByText('Start Learning today')).toBeVisible();
-  await expect(page.getByText('Fifteen ways to practise')).toBeVisible();
+  await expect(page.getByText('Sixteen ways to practise')).toBeVisible();
 
   await page.goto('/profile');
   await expect(page.getByText('You’re learning Kinyarwanda.')).toBeVisible();
@@ -26,7 +26,7 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
 
   // Home in Swahili: only the modules its course has.
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('Four ways to practise')).toBeVisible();
+  await expect(page.getByText('Five ways to practise')).toBeVisible();
   await expect(page.getByText('Verb Builder').first()).toBeVisible();
   await expect(page.getByText('Noun Classes')).toHaveCount(0);
   await expect(page.getByText('Already know some Swahili?')).toHaveCount(0);
@@ -52,7 +52,7 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
   await page.goto('/profile');
   await expect(page.getByText('You’re learning Swahili.')).toBeVisible();
   await page.getByRole('button', { name: 'Switch to Kinyarwanda' }).click();
-  await expect(page.getByText('Fifteen ways to practise')).toBeVisible();
+  await expect(page.getByText('Sixteen ways to practise')).toBeVisible();
   await expect(page.getByText('0 of 100 learned')).toBeVisible();
   await page.getByRole('button', { name: /^Words/ }).click();
   await expect(page.getByText('New card')).toBeVisible();

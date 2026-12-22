@@ -13,6 +13,11 @@
 //   { action: "sample", voice, items }     the listening test: voices the same items with any
 //                                          candidate voice into voice-test/<label>/
 //   { action: "voices" }                   lists the ElevenLabs voices on the account
+//   { action: "mine", items: [{id, text}], tries?, last? }
+//                                          voices an admin's own words (decision 307) in
+//                                          batches like the course's, and sends the clips back
+//                                          as base64 WAV: they are private, so the app keeps
+//                                          them in its my-words folder, not in public audio
 //
 // Secrets (set with `supabase secrets set`), only those for the providers in use:
 //   PINDO_TOKEN                    Pindo, the chosen voice
@@ -33,6 +38,14 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+
+/** Bytes as base64, a chunk at a time so a long clip doesn't overflow the call stack. */
+function encodeBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -101,6 +114,34 @@ Deno.serve(async (req) => {
         }
       }
       return json({ label, clips: out, failed, requests, notes, stopped });
+    }
+
+    if (body.action === 'mine') {
+      const raw = env('TTS_VOICE');
+      if (!raw) return json({ error: 'No voice chosen yet. Set the TTS_VOICE secret.' }, 409);
+      const voice = JSON.parse(raw) as Voice;
+      const items = ((body.items as { id: string; text: string }[] | undefined) ?? [])
+        .filter((it) => typeof it?.id === 'string' && typeof it?.text === 'string')
+        .map((it) => ({ id: it.id, text: it.text.trim().slice(0, 120) }))
+        .filter((it) => it.text)
+        .slice(0, MAX_PER_CALL);
+      const tries = (body.tries as Record<string, number> | undefined) ?? {};
+      const said = await speakMany(
+        voice,
+        items.map((it) => it.text),
+        { tries: items.map((it) => tries[it.id] ?? 0), last: body.last === true },
+      );
+      const clips: { id: string; wav: string; type: string }[] = [];
+      const failed: { id: string; error: string }[] = [];
+      const pending: { id: string; tries: number }[] = [];
+      for (const [i, it] of items.entries()) {
+        const one = said.spoken[i]!;
+        if ('pending' in one) pending.push({ id: it.id, tries: said.tries[i]! });
+        else if ('error' in one) failed.push({ id: it.id, error: one.error });
+        else clips.push({ id: it.id, wav: encodeBase64(one.bytes), type: one.type });
+      }
+      const { requests, notes, stopped } = said;
+      return json({ clips, failed, pending, requests, notes, stopped, provider: voice.provider });
     }
 
     if (body.action === 'forms' || body.action === 'numbers' || body.action === 'rerecord') {

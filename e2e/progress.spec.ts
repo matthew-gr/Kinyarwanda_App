@@ -7,11 +7,11 @@ test('Home, History and Profile show progress from learning, and the goal can ch
   test.setTimeout(90_000);
   await page.goto('/');
 
-  // Home: the Today banner and the fifteen modules.
+  // Home: the Today banner and the sixteen modules (Dialogs since decision 308).
   await expect(page.getByText('No reviews due')).toBeVisible();
   await expect(page.getByText('0 of 10 new items learned today')).toBeVisible();
   const modules = page.getByRole('list', { name: 'Modules' });
-  await expect(modules.getByRole('listitem')).toHaveCount(15);
+  await expect(modules.getByRole('listitem')).toHaveCount(16);
   await expect(modules.getByRole('button', { name: /^Learn/ })).toBeVisible();
   await expect(modules.getByRole('button', { name: /^Review/ })).toBeAttached();
   await expect(modules.getByRole('button', { name: /^Verb Builder/ })).toBeAttached();

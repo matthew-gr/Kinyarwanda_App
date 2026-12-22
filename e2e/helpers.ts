@@ -62,3 +62,39 @@ export async function learnUntilGraduation(page: Page): Promise<void> {
   }
   throw new Error('No item graduated within 30 steps');
 }
+
+/** A stored session for an admin, so the app's admin parts show; the server is mocked. */
+export async function signInAsAdmin(page: Page): Promise<void> {
+  const user = {
+    id: '00000000-0000-4000-8000-000000000001',
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: 'admin@example.com',
+    app_metadata: {},
+    user_metadata: {},
+    created_at: '2026-01-01T00:00:00Z',
+  };
+  await page.addInitScript((u) => {
+    localStorage.setItem(
+      'sb-ujrfelmkvqckurpkqyre-auth-token',
+      JSON.stringify({
+        access_token: 'test',
+        refresh_token: 'test',
+        token_type: 'bearer',
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600 * 24,
+        user: u,
+      }),
+    );
+  }, user);
+  await page.route('**/auth/v1/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(user) }),
+  );
+  await page.route('**/rest/v1/admins?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ user_id: user.id }]),
+    }),
+  );
+}

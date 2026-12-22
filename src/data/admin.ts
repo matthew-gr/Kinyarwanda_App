@@ -222,7 +222,7 @@ export async function resolveReport(id: string, resolution: string): Promise<voi
   if (error) throw error;
 }
 
-async function callAudio<T>(body: object): Promise<T> {
+export async function callAudio<T>(body: object): Promise<T> {
   const { data, error } = await client().functions.invoke('generate-audio', { body });
   if (error) {
     // The function's own message is more useful than the generic HTTP one.

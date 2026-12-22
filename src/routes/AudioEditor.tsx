@@ -15,8 +15,11 @@ import {
   onAudioChecks,
   setAudioCheck,
 } from '../data/audioChecks';
+import { BatchEditor } from './BatchEditor';
 import {
+  listBatches,
   listRecordings,
+  type BatchSummary,
   loadCutSources,
   loadEditHistory,
   type CutFrom,
@@ -62,6 +65,20 @@ export function AudioEditor() {
   // ?form= opens that recording: Cut it first, in Admin's Re-recording (decision 286).
   const [params] = useSearchParams();
   const wanted = params.get('form');
+  /** A batch open in the batch editor (decision 306), by its take. */
+  const [batch, setBatch] = useState<string | null>(params.get('take'));
+  const [batches, setBatches] = useState<BatchSummary[] | null>(null);
+  const [showBatches, setShowBatches] = useState(false);
+  useEffect(() => {
+    if (!showBatches || !admin) return;
+    let alive = true;
+    void listBatches()
+      .then((b) => alive && setBatches(b))
+      .catch(() => alive && setBatches([]));
+    return () => {
+      alive = false;
+    };
+  }, [showBatches, admin, reload]);
 
   useEffect(() => {
     let alive = true;
@@ -102,14 +119,72 @@ export function AudioEditor() {
             drills’ recordings: cut one where it should start and end.{' '}
             {admin ? '' : 'Saving a cut needs an admin account.'}
           </p>
-          {open ? (
+          {batch && admin ? (
+            <BatchEditor
+              key={batch}
+              takePath={batch}
+              onClose={() => setBatch(null)}
+              onSaved={() => setReload((n) => n + 1)}
+            />
+          ) : open ? (
             <ClipEditor
               key={open.formId}
               rec={open}
               admin={admin}
               onClose={() => setOpen(null)}
               onSaved={() => setReload((n) => n + 1)}
+              onBatch={(take) => {
+                setOpen(null);
+                setBatch(take);
+              }}
             />
+          ) : null}
+          {admin ? (
+            <button
+              type="button"
+              className="btn btn-missed"
+              aria-pressed={showBatches}
+              onClick={() => setShowBatches(!showBatches)}
+            >
+              {showBatches ? 'Hide batches' : 'Review whole batches'}
+            </button>
+          ) : null}
+          {showBatches && admin ? (
+            batches === null ? (
+              <p className="body-small">Loading the batches…</p>
+            ) : batches.length === 0 ? (
+              <p className="body-small">No batches with a saved take.</p>
+            ) : (
+              <ul className="audio-rows" aria-label="Batches">
+                {batches.map((b) => {
+                  const texts = b.formIds.map(
+                    (id) => rows.find((r) => r.formId === id)?.text ?? '',
+                  );
+                  const wrong = b.formIds.filter((id) => audioCheckOf(id) === 'wrong').length;
+                  const right = b.formIds.filter((id) => audioCheckOf(id) === 'ok').length;
+                  return (
+                    <li key={b.takePath} className="audio-row">
+                      <span className="audio-row-text body-small">
+                        <span className="body-bold">{b.createdAt.slice(0, 10)}</span>{' '}
+                        <span lang="rw">{texts.filter(Boolean).slice(0, 4).join(', ')}…</span> (
+                        {b.formIds.length} words{wrong ? `, ${wrong} ✗` : ''}
+                        {right ? `, ${right} ✓` : ''})
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-missed btn-small"
+                        onClick={() => {
+                          setBatch(b.takePath);
+                          window.scrollTo(0, 0);
+                        }}
+                      >
+                        Review
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )
           ) : null}
           <div className="mywords-tags" role="group" aria-label="Show">
             {FILTERS.map(([f, label]) => (
@@ -185,11 +260,14 @@ function ClipEditor({
   admin,
   onClose,
   onSaved,
+  onBatch,
 }: {
   rec: Recording;
   admin: boolean;
   onClose: () => void;
   onSaved: () => void;
+  /** Opens the batch this clip was cut from, to review all its words (decision 306). */
+  onBatch: (takePath: string) => void;
 }) {
   const [clip, setClip] = useState<(Decoded & { starts?: number[] }) | null>(null);
   const [error, setError] = useState('');
@@ -510,6 +588,15 @@ function ClipEditor({
                 ) : null,
               )}
             </div>
+          ) : null}
+          {admin && sources?.take ? (
+            <button
+              type="button"
+              className="btn btn-missed btn-small"
+              onClick={() => onBatch(sources.take!.path)}
+            >
+              Review all words of this batch
+            </button>
           ) : null}
           {from.cutFrom !== 'clip' ? (
             <p className="body-small">
