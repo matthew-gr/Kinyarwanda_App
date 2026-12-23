@@ -43,7 +43,7 @@ export async function applyProgress(now: number, d: KinyaDb = db): Promise<void>
     );
 
     // Words Kinyarwanda Cousins put in Review sit anywhere in the course's order, so Learn
-    // moves past just them, as on the device that learned them (decision 314); otherwise
+    // moves past just them, as on the device that learned them (decision 315); otherwise
     // folding them in would introduce every word before them.
     const cousins = [...progress].filter(([, p]) => p.cousin).map(([id]) => id);
 

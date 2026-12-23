@@ -33,7 +33,7 @@ describe('course language (decision 296)', () => {
     expect(hasFeature('placement', 'rw')).toBe(true);
   });
 
-  it('gives only Swahili Kinyarwanda Cousins (decision 314)', () => {
+  it('gives only Swahili Kinyarwanda Cousins (decision 315)', () => {
     expect(moduleAvailable('Kinyarwanda Cousins', 'sw')).toBe(true);
     expect(moduleAvailable('Kinyarwanda Cousins', 'rw')).toBe(false);
   });

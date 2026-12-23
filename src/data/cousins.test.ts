@@ -1,4 +1,4 @@
-// The Kinyarwanda Cousins pairs (decision 314) against the two courses they join.
+// The Kinyarwanda Cousins pairs (decision 315) against the two courses they join.
 
 import { describe, expect, it } from 'vitest';
 import kinyarwanda from './seed/content.json';

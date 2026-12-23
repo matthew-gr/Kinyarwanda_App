@@ -1,4 +1,4 @@
-// Kinyarwanda Cousins (decision 314): Swahili words met through a Kinyarwanda word of the same
+// Kinyarwanda Cousins (decision 315): Swahili words met through a Kinyarwanda word of the same
 // meaning and a similar sound. Pure rules: which pairs come next, the cards and their order, the
 // quick check's choices and the false friends quiz. No React, no storage, no clock.
 
@@ -31,7 +31,7 @@ export interface FalseFriend {
   rwEn: string;
 }
 
-/** Native pairs come in sessions; loanwords have a round of their own (decision 314). */
+/** Native pairs come in sessions; loanwords have a round of their own (decision 315). */
 export type CousinRound = 'native' | 'loans';
 
 /** New pairs a session brings, before families add their other members. */

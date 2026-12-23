@@ -1,4 +1,4 @@
-// Kinyarwanda Cousins (decision 314): new Swahili words met through the Kinyarwanda word they
+// Kinyarwanda Cousins (decision 315): new Swahili words met through the Kinyarwanda word they
 // sound like. A session brings 5 pairs, families together; each card shows the Kinyarwanda word,
 // then its Swahili cousin and how the sound changes; one quick check puts the word in Review. A
 // miss brings the card back at the end. Loanwords have a round of their own, and once 50 cousins

@@ -42,7 +42,7 @@ const rank: Record<string, number> = {
   mwandishi: 900,
 };
 
-describe('Kinyarwanda Cousins (decision 314)', () => {
+describe('Kinyarwanda Cousins (decision 315)', () => {
   it('orders by group, then known Kinyarwanda words, then the most common', () => {
     const ordered = orderCousins(
       PAIRS,

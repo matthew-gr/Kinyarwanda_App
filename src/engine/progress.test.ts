@@ -261,7 +261,7 @@ describe('words placed by the placement check', () => {
   });
 });
 
-describe('Kinyarwanda Cousins answers (decision 314)', () => {
+describe('Kinyarwanda Cousins answers (decision 315)', () => {
   it('put a word straight into Review at the first stage, and a miss moves nothing', () => {
     const log = [ev('w5', 'missed', 1 * MIN, 'cousins'), ev('w5', 'got', 2 * MIN, 'cousins')];
     const p = rebuildProgress(log, 3).get('w5')!;

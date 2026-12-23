@@ -11,7 +11,7 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: '0.91.0',
+    version: '0.92.0',
     date: '2026-12-23',
     changes: [
       'Swahili has Kinyarwanda Cousins: meet new Swahili words through the Kinyarwanda words they sound like, such as mwaka and umwaka (year). Each card shows how the sound changes; answer one quick check and the word goes into Review. Families of words come together.',

@@ -258,7 +258,7 @@ async function push(userId: string, d: KinyaDb): Promise<void> {
 
 /**
  * False once the server has turned a Kinyarwanda Cousins answer away: it predates migration
- * 20261223090000_cousin_answers (decision 314). Those answers stay on the phone until then.
+ * 20261223090000_cousin_answers (decision 315). Those answers stay on the phone until then.
  */
 let cousinsOnServer = true;
 

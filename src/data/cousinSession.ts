@@ -1,4 +1,4 @@
-// Kinyarwanda Cousins' data (decision 314): which Swahili words of the pairs are still to learn,
+// Kinyarwanda Cousins' data (decision 315): which Swahili words of the pairs are still to learn,
 // which Kinyarwanda words the learner knows on this phone, and saving a pair once it is
 // answered. A right answer is logged as a "cousins" answer, which every device replays straight
 // into Review (engine/progress.ts), and Learn moves past the word as the placement check does.

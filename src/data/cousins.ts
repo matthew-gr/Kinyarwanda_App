@@ -1,4 +1,4 @@
-// Kinyarwanda Cousins (decision 314; Matt, 23 December 2026: "be generous ... if they sound
+// Kinyarwanda Cousins (decision 315; Matt, 23 December 2026: "be generous ... if they sound
 // similar and they have the same meaning, then they're in"): Swahili words in the course paired
 // with a Kinyarwanda word of the same meaning and a similar sound, and look-alikes that mean
 // something else.

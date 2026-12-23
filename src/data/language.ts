@@ -76,7 +76,7 @@ export const perLanguageKey = (key: string, lang: CourseLanguage = courseLanguag
  * placement check, and the Verb Builder, whose slots are the same in both languages (only the pieces differ). The others are
  * built on Kinyarwanda's grammar (its noun classes, verb forms, numbers and sounds) or its own
  * content (stories, conversations, the walk), and wait until Swahili has its own. Kinyarwanda
- * Cousins, which teaches Swahili through Kinyarwanda, is Swahili's alone (decision 314).
+ * Cousins, which teaches Swahili through Kinyarwanda, is Swahili's alone (decision 315).
  */
 export type Feature =
   | 'conversations'
@@ -100,7 +100,7 @@ export type Feature =
  */
 const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs', 'placement']);
 
-/** Kinyarwanda Cousins teaches Swahili through Kinyarwanda, so only Swahili has it (decision 314). */
+/** Kinyarwanda Cousins teaches Swahili through Kinyarwanda, so only Swahili has it (decision 315). */
 const SWAHILI_ONLY: ReadonlySet<Feature> = new Set<Feature>(['cousins']);
 
 export function hasFeature(feature: Feature, lang: CourseLanguage = courseLanguage): boolean {

@@ -177,7 +177,7 @@ test('Kinyarwanda Cousins: meet a Swahili word through its cousin, and it goes i
   await expect(page.getByText('1 in Review')).toBeVisible();
 });
 
-// Decisions 313 and 314: learning Swahili from Kinyarwanda, a cousin's Kinyarwanda word needs no
+// Decisions 313 and 315: learning Swahili from Kinyarwanda, a cousin's Kinyarwanda word needs no
 // English, and its meaning isn't repeated under the Swahili word.
 test('Kinyarwanda Cousins, learned from Kinyarwanda: no English under the Kinyarwanda word', async ({
   page,

@@ -29,7 +29,7 @@ export interface ItemProgress {
   missed: number;
   /** True when the placement check, not Learn, put the item in Review. */
   placed?: boolean;
-  /** True when Kinyarwanda Cousins, not Learn, put the item in Review (decision 314). */
+  /** True when Kinyarwanda Cousins, not Learn, put the item in Review (decision 315). */
   cousin?: boolean;
 }
 
@@ -87,7 +87,7 @@ export function rebuildProgress(
     }
     if (e.module === 'cousins') {
       // Answered right through its Kinyarwanda cousin: straight into Review at the first stage,
-      // as Learn's graduation does (decision 314). A miss there is counted and moves nothing.
+      // as Learn's graduation does (decision 315). A miss there is counted and moves nothing.
       if (e.result === 'got') p.got++;
       else p.missed++;
       if (p.graduatedAt === null && e.result === 'got') {
