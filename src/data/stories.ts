@@ -4,7 +4,7 @@
 
 import { OF } from '../engine/elision';
 import { bringForward, type Deck } from '../engine/learn';
-import { courseFormOf } from '../engine/storyWords';
+import { courseFormOf, type CourseEntry } from '../engine/storyWords';
 import { createAppRng } from '../engine/random';
 import {
   buildStoryPrompt,
@@ -110,13 +110,25 @@ export async function wordsMetInStories(d: KinyaDb = db): Promise<{
   for (const f of forms)
     formsOf.set(f.item_id, [...(formsOf.get(f.item_id) ?? []), f.text.toLowerCase()]);
   const seen = storyTokens(stories);
+  // A verb counts as met in any of its forms, found as story typing finds them (decision 316):
+  // iramubabarira is kubabarira, though no saved form is spelt so.
+  const verbs: CourseEntry[] = learned
+    .map((r) => words.get(r.item_id)!)
+    .filter((i) => i.word_type === 'verb')
+    .map((i) => ({ id: i.id, base: i.base, wordType: 'verb' }));
+  const metVerbs = new Set<string>();
+  if (verbs.length)
+    for (const t of seen) {
+      const id = courseFormOf(t, verbs);
+      if (id) metVerbs.add(id);
+    }
   const unmet: string[] = [];
   const topics = new Map<string, { learned: number; unmet: string[] }>();
   let met = 0;
   for (const r of learned) {
     const item = words.get(r.item_id)!;
     const all = [item.base.toLowerCase(), ...(formsOf.get(r.item_id) ?? [])];
-    const isMet = all.some((t) => seen.has(t));
+    const isMet = metVerbs.has(item.id) || all.some((t) => seen.has(t));
     const open = !isMet && !item.base.includes(' ');
     if (isMet) met++;
     else if (open) unmet.push(item.base);

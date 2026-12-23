@@ -52,3 +52,10 @@ describe('a verb front, marker by marker (decision 309)', () => {
     expect(verbFrontPieces('xyz')).toBeNull();
   });
 });
+
+describe('a verb met in a story in any form (decision 316)', () => {
+  it('finds kubabarira in iramubabarira', () => {
+    const verbs: CourseEntry[] = [{ id: 'babarira', base: 'kubabarira', wordType: 'verb' }];
+    expect(courseFormOf('iramubabarira', verbs)).toBe('babarira');
+  });
+});

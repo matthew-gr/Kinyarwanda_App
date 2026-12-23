@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.93.0',
+    date: '2026-12-23',
+    changes: [
+      'Sound Pairs, Noun Classes, Word Families and Elision: the last button says “See how it went” only when no question comes again, not while a miss is still to repeat.',
+      'Speed Speaking: on a computer, Enter shows the answer, then marks Got it.',
+      'Nyamirambo Walk counts as practised as soon as you say something, so Home stops suggesting it right after a walk.',
+      'New stories know a verb you met in another form (iramubabarira is kubabarira), so they stop listing it as new.',
+    ],
+  },
+  {
     version: '0.92.0',
     date: '2026-12-23',
     changes: [

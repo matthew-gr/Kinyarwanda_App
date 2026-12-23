@@ -851,6 +851,12 @@ Prompt 2 was written from the product spec's Module 2 section; the build plan na
     - **Server**: migration `20261223090000_cousin_answers` lets `answer_events.module` be `cousins`. Until it is applied, cousins answers wait on the phone and the rest still upload (`cousinsOnServer`).
     - **kushinda**: the course's meaning already ends "; to win", so it stays as it is.
 
+316. **Small fixes from the 23 December feedback.** Version 0.93.0.
+    - **"See how it went"** showed on the tenth question even when a miss was still to come again, as the label went by the question's number, set before the answer. It now asks whether this answer ends the run (`endsRun`), in Sound Pairs, Noun Classes, Word Families and Elision.
+    - **Speed Speaking with Enter**: Enter shows the answer, then marks Got it; a focused button's own Enter is held back so it doesn't count twice. Missed stays a click or a tap.
+    - **The walk as practised**: a module counts as practised after a minute of learning time on its screen (decision 303), which the walk, with few taps, seldom reached. Saying something on the walk, or finishing it, now counts.
+    - **Verbs met in stories**: a word counted as met in a story only when one of its saved forms was spelt in it, so iramubabarira didn't count for kubabarira, which new stories kept asking for as new. Verbs now count in any form story typing recognises (`courseFormOf`, decision 303).
+
 ## Planned later
 
 - **A Pronunciation section** (Matt, 30 October 2026), with two activities; *Letter changes* is built, in Word Building (decision 255). *Hard words* is listening practice on words that are hard to hear; it overlaps with Sound Pairs and may absorb it. *Letter changes* shows a word in its pieces as they are before joining (ra + iruka); the learner types the joined word (riruka), submits, sees whether it's right, and can open an explanation of the rule that applied. Verb Builder's `formPieces` already gives the pieces for every verb form, so the verb forms can supply the first set of questions. Learners should practise the letter changes that happen when pieces join, which Verb Builder shows in the stored word but never teaches as rules: a vowel dropping before another vowel (ra + iruka is riruka, a + a is ya), n + r becoming nd (ndakina), and Dahl's law (ku, tu, ka and ki voicing before a voiceless consonant, as in agakina and dukaza). The sound rules in decision 90 are the starting list. Added to the build plan's later phases.

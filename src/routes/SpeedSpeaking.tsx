@@ -206,6 +206,21 @@ function Card({
   // A new prompt silences the last answer's recording, which would confuse the next answer.
   useEffect(() => stopAudio(), [card]);
 
+  // On a computer, Enter goes on (decision 316): it shows the answer, then marks Got it; a
+  // focused button's own Enter is held back, so it doesn't count twice.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      if (revealed) onMark(true);
+      else onReveal();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [revealed, onMark, onReveal]);
+
   // The answer plays as it appears.
   useEffect(() => {
     if (!revealed) return;

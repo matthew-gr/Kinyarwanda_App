@@ -65,6 +65,10 @@ test('A walk through Nyamirambo: talk by the rules, get to know someone, and cou
   await expect(page.locator('.walk-line-them').last()).toHaveText('🧔🏾 Mwiriwe neza! Amakuru?');
   // Rules fit with leeway, and fill in who he is.
   await say(page, 'mwiriwe neza!', 'Mwiriwe neza! Amakuru?');
+  // Saying something counts as practising the walk (decision 316).
+  expect(
+    await page.evaluate(() => localStorage.getItem('kinyarwanda.lastPractised') ?? ''),
+  ).toContain('Nyamirambo Walk');
   await say(page, 'Witwa nde?', 'Nitwa Habimana. Nawe witwa nde?');
   await say(page, 'utuye he', 'Ntuye i Nyamirambo. Nawe?');
   await say(page, 'Ukora iki?', 'Ndi umucuruzi. Nawe ukora iki?');

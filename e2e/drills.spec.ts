@@ -67,13 +67,15 @@ test('the drills open after numbers 1 to 5, run a session and save a score', asy
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.drill-numeral')).toHaveText(/^[1-5]$/);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/speaking-card.png` });
-  await page.getByRole('button', { name: /I said it/ }).click();
+  // Enter shows the answer, and then marks Got it (decision 316).
+  await page.keyboard.press('Enter');
   await expect(page.locator('.drill-answer')).toBeVisible();
   // The number's class prefix, coloured, and the noun's where it has one (learner feedback of
   // 10 December).
   await expect(page.locator('.drill-answer-text .word-prefix').last()).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/speaking-answer.png` });
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.drill-answer')).toHaveCount(0);
   await page.clock.fastForward(9500);
   await expect(page.locator('.drill-answer')).toBeVisible();
   await page.getByRole('button', { name: 'Missed' }).click();
