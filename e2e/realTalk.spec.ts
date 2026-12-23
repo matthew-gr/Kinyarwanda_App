@@ -10,44 +10,39 @@ test('Real conversations: minutes proven by notes count toward today’s goal', 
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   await page.goto('/talk');
-  await expect(page.getByLabel('About your notes')).toContainText('never sent to the server');
+  // Nothing about people is asked (decision 321).
+  await expect(page.getByText('nothing about the people you talked with')).toBeVisible();
+  await expect(page.getByLabel('Who did you talk with?')).toHaveCount(0);
   await page.getByLabel('Minutes you talked today').fill('3');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText(
-    '0 of 3 minutes proven: write 3 more lines or missing words.',
+    '0 of 3 minutes proven: note 3 more words or phrases.',
   );
 
-  await page.getByLabel('Who did you talk with?').fill('The tailor');
-  await page.getByRole('button', { name: 'New note' }).click();
-  const note = page.getByRole('listitem', { name: 'Note: The tailor' });
-  await note.getByLabel('A new line for The tailor').fill('Talked about the price of a shirt');
-  await note.getByRole('button', { name: 'Add line' }).click();
-  await note.getByLabel('A new line for The tailor').fill('Heard: birahenze cyane');
-  await note.getByRole('button', { name: 'Add line' }).click();
-  await note.getByLabel('A missing word or phrase, with The tailor').fill('igitambaro cy’umutuku');
-  await note.getByLabel('Its meaning in English, with The tailor').fill('a red cloth');
-  await note.getByRole('button', { name: 'Add missing' }).click();
+  const add = async (rw: string, en: string) => {
+    await page.getByLabel('A missing word or phrase').fill(rw);
+    await page.getByLabel('Its meaning in English').fill(en);
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+  };
+  await add('birahenze cyane', 'it is very expensive');
+  await add('kugabanya', 'to reduce (the price)');
+  await add('igitambaro cy’umutuku', 'a red cloth');
   await expect(page.getByRole('status')).toHaveText(
     'All 3 minutes proven: they count toward today’s goal.',
   );
 
-  // An edit keeps the line's day; the notes stay after a reload.
-  await note.getByRole('button', { name: 'Edit Heard: birahenze cyane' }).click();
-  await note.getByLabel('Edit', { exact: true }).fill('Heard: birahenze cyane!');
-  await note.getByRole('button', { name: 'Save' }).click();
+  // An edit keeps the day; the words stay after a reload.
+  const list = page.getByRole('list', { name: 'Missing words and phrases' });
+  await list.getByRole('button', { name: 'Edit birahenze cyane' }).click();
+  await list.getByLabel('Edit', { exact: true }).fill('birahenze cyane!');
+  await list.getByRole('button', { name: 'Save' }).click();
   await page.reload();
-  await expect(page.getByRole('listitem', { name: 'Note: The tailor' })).toContainText(
-    'Heard: birahenze cyane! · today',
-  );
+  await expect(list).toContainText('birahenze cyane! · it is very expensive · today');
 
   // A missing word with its meaning goes to My words, to learn.
-  await page
-    .getByRole('listitem', { name: 'Note: The tailor' })
-    .getByRole('button', { name: 'Add to My words' })
-    .click();
-  await expect(page.getByRole('listitem', { name: 'Note: The tailor' })).toContainText(
-    'in My words',
-  );
+  const cloth = list.getByRole('listitem').filter({ hasText: 'igitambaro' });
+  await cloth.getByRole('button', { name: 'Add to My words' }).click();
+  await expect(cloth).toContainText('in My words');
   await page.goto('/words');
   await expect(page.getByRole('list', { name: 'Your words' })).toContainText(
     'igitambaro cy’umutuku',

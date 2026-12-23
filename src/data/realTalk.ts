@@ -101,6 +101,28 @@ export function removeEntry(noteId: string, entryId: string): void {
   changeNote(noteId, (n) => ({ ...n, entries: n.entries.filter((e) => e.id !== entryId) }));
 }
 
+/** The note missing words go in since decision 321: no person named. */
+export const MISSING_NOTE = 'missing';
+
+/** A word or phrase the learner was missing in a conversation: it proves a minute of `day`. */
+export function addMissing(text: string, en: string, day: string): void {
+  if (!talk.notes.some((n) => n.id === MISSING_NOTE))
+    save({
+      ...talk,
+      notes: [{ id: MISSING_NOTE, who: '', entries: [], updatedAt: stamp() }, ...talk.notes],
+    });
+  addEntry(MISSING_NOTE, { kind: 'missing', text, ...(en.trim() ? { en: en.trim() } : {}), day });
+}
+
+/** Every missing word or phrase, newest first, with the note it is in. */
+export const allMissing = (t: RealTalk = talk): { noteId: string; entry: TalkEntry }[] =>
+  t.notes
+    .flatMap((n) =>
+      n.entries.filter((e) => e.kind === 'missing').map((entry) => ({ noteId: n.id, entry })),
+    )
+    .reverse()
+    .sort((a, b) => b.entry.day.localeCompare(a.entry.day));
+
 /** For the progress file (Backup). */
 export const exportRealTalk = (): RealTalk => talk;
 export function restoreRealTalk(v: unknown): void {

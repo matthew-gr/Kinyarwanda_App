@@ -72,7 +72,7 @@ export function StudyStreakPanel() {
           Plan your study times
         </Link>
         <Link className="body-small" to="/talk">
-          Real conversations: your notes
+          Real conversations: minutes and missing words
         </Link>
       </section>
     );
@@ -98,7 +98,7 @@ export function StudyStreakPanel() {
         Study times and how it works
       </Link>
       <Link className="body-small" to="/talk">
-        Real conversations: add today’s minutes and notes
+        Real conversations: today’s minutes and missing words
       </Link>
     </section>
   );

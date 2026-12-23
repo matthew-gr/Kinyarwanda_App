@@ -1,20 +1,21 @@
-// Real conversations (decision 318; learner feedback of 23 December): the minutes spent talking
-// with people today, and the notes that prove them, one note per person. The minutes count
-// toward today's goal, not as time in the app. The notes stay on this device.
+// Real conversations (decisions 318 and 321; learner feedback of 23 December): the minutes
+// spent talking with people today, proven by the words and phrases the learner was missing in
+// them, each proving a minute. The minutes count toward today's goal, not as time in the app.
+// Nothing about the people talked with is asked; it all stays on this device.
 
 import { useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { addMyWord, InCourseError } from '../data/myWords';
 import {
-  addEntry,
-  addNote,
+  addMissing,
+  allMissing,
   editEntry,
   getRealTalk,
+  MISSING_NOTE,
   onRealTalk,
   removeEntry,
   removeNote,
-  renameNote,
   setMinutes,
 } from '../data/realTalk';
 import {
@@ -23,7 +24,6 @@ import {
   proofOn,
   provenMinutes,
   type TalkEntry,
-  type TalkNote,
 } from '../engine/realTalk';
 import { dayOf } from '../engine/studyPlan';
 import { errorText } from '../data/admin';
@@ -49,30 +49,27 @@ export function RealTalk() {
   const counted = provenMinutes(talk, today);
   const toWrite = linesToWrite(talk, today);
   const [minutes, setMinutesText] = useState(claimed ? String(claimed) : '');
-  const [who, setWho] = useState('');
+  const [missing, setMissing] = useState('');
+  const [missingEn, setMissingEn] = useState('');
+  const missed = allMissing(talk);
+  // Notes about people, from before decision 321: still readable, and can be deleted.
+  const older = talk.notes.filter(
+    (n) => n.id !== MISSING_NOTE && n.entries.some((e) => e.kind === 'line'),
+  );
 
   return (
     <main className="screen screen-learn">
       <AppBar title="Real conversations" onBack={() => navigate(-1)} backLabel="Back" />
       <div className="stack">
         <p className="body">
-          Time you spent talking with people counts toward today’s goal, as long as your notes prove
-          it: each line you write today, and each word or phrase you were missing, proves a minute.
-          Writing them down also helps you remember what you learned and what to learn next. It
-          doesn’t count as time in the app or colour your study hours.
+          Time you spent talking with people counts toward today’s goal, as long as you prove it:
+          each word or phrase you were missing, noted today, proves a minute. Noting them also shows
+          you what to learn next. It doesn’t count as time in the app or colour your study hours.
         </p>
-        <div className="panel body-small real-talk-privacy" aria-label="About your notes">
-          <p className="body-small-bold">Your notes are about other people</p>
-          <ul>
-            <li>They stay on this device; they are never sent to the server.</li>
-            <li>Name people as you like, without full names: “the tailor”, “my neighbour”.</li>
-            <li>
-              Note the language, not private matters: no health, religion, politics, money, family
-              matters or ethnicity.
-            </li>
-            <li>They are in the progress file you download on Profile: keep that file private.</li>
-          </ul>
-        </div>
+        <p className="body-small real-talk-privacy">
+          Only words and phrases: nothing about the people you talked with. They stay on this
+          device, and are in the progress file you download on Profile.
+        </p>
 
         <section className="panel stack-tight" aria-label="Today">
           <form
@@ -100,177 +97,101 @@ export function RealTalk() {
           </form>
           <p className="body-small" role="status">
             {claimed === 0
-              ? `${proof} ${proof === 1 ? 'line' : 'lines'} written today.`
+              ? `${proof} ${proof === 1 ? 'word or phrase' : 'words and phrases'} noted today.`
               : toWrite > 0
-                ? `${counted} of ${claimed} minutes proven: write ${toWrite} more ${toWrite === 1 ? 'line or missing word' : 'lines or missing words'}.`
+                ? `${counted} of ${claimed} minutes proven: note ${toWrite} more ${toWrite === 1 ? 'word or phrase' : 'words or phrases'}.`
                 : `All ${claimed} minutes proven: they count toward today’s goal.`}
           </p>
         </section>
 
-        <form
-          className="real-talk-new"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!who.trim()) return;
-            addNote(who);
-            setWho('');
-          }}
-        >
-          <label className="field">
-            <span className="body-small-bold">Who did you talk with?</span>
+        <section className="panel stack-tight" aria-label="Words and phrases you were missing">
+          <p className="body-small-bold">Words and phrases you were missing</p>
+          <form
+            className="real-talk-missing"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!missing.trim()) return;
+              addMissing(missing, missingEn, today);
+              setMissing('');
+              setMissingEn('');
+            }}
+          >
             <input
               className="field-input body"
-              placeholder="The tailor, a neighbour…"
-              maxLength={60}
-              value={who}
-              onChange={(e) => setWho(e.target.value)}
+              aria-label="A missing word or phrase"
+              placeholder="The word or phrase, as far as you know it"
+              value={missing}
+              onChange={(e) => setMissing(e.target.value)}
             />
-          </label>
-          <button type="submit" className="btn btn-missed btn-small" disabled={!who.trim()}>
-            New note
-          </button>
-        </form>
+            <input
+              className="field-input body"
+              aria-label="Its meaning in English"
+              placeholder="Its meaning in English"
+              value={missingEn}
+              onChange={(e) => setMissingEn(e.target.value)}
+            />
+            <button type="submit" className="btn btn-missed btn-small" disabled={!missing.trim()}>
+              Add
+            </button>
+          </form>
+          {missed.length ? (
+            <ul className="real-talk-lines body-small" aria-label="Missing words and phrases">
+              {missed.map(({ noteId, entry }) => (
+                <EntryRow key={entry.id} noteId={noteId} entry={entry} today={today} />
+              ))}
+            </ul>
+          ) : (
+            <p className="body-small">None yet.</p>
+          )}
+        </section>
 
-        {talk.notes.length ? (
-          <ul className="real-talk-notes" aria-label="Your notes">
-            {talk.notes.map((n) => (
-              <NoteCard key={n.id} note={n} today={today} />
+        {older.length ? (
+          <section className="panel stack-tight" aria-label="Earlier notes">
+            <p className="body-small-bold">Earlier notes</p>
+            <p className="body-small">
+              Notes from before only words and phrases were asked for. They still prove their days’
+              minutes; delete them once you no longer need them.
+            </p>
+            {older.map((n) => (
+              <div key={n.id} className="stack-tight">
+                <p className="body-bold">{n.who}</p>
+                <ul className="real-talk-lines body-small">
+                  {n.entries
+                    .filter((e) => e.kind === 'line')
+                    .map((e) => (
+                      <li key={e.id}>
+                        {e.text} <span className="walk-rule-meta">· {dayText(e.day)}</span>
+                      </li>
+                    ))}
+                </ul>
+                <button
+                  type="button"
+                  className="btn btn-missed btn-small"
+                  onClick={() => {
+                    if (confirm(`Delete the note “${n.who}”? Its missing words go too.`))
+                      removeNote(n.id);
+                  }}
+                >
+                  Delete this note
+                </button>
+              </div>
             ))}
-          </ul>
-        ) : (
-          <p className="body-small">No notes yet: start one for each person you talk with.</p>
-        )}
+          </section>
+        ) : null}
       </div>
     </main>
   );
 }
 
-function NoteCard({ note, today }: { note: TalkNote; today: string }) {
-  const [line, setLine] = useState('');
-  const [missing, setMissing] = useState('');
-  const [missingEn, setMissingEn] = useState('');
-  const [renaming, setRenaming] = useState(false);
-  const lines = note.entries.filter((e) => e.kind === 'line');
-  const missed = note.entries.filter((e) => e.kind === 'missing');
-  return (
-    <li className="panel stack-tight real-talk-note" aria-label={`Note: ${note.who}`}>
-      {renaming ? (
-        <form
-          className="real-talk-new"
-          onSubmit={(e) => {
-            e.preventDefault();
-            renameNote(note.id, String(new FormData(e.currentTarget).get('who') ?? ''));
-            setRenaming(false);
-          }}
-        >
-          <input
-            name="who"
-            className="field-input body"
-            aria-label="Who"
-            defaultValue={note.who}
-            maxLength={60}
-          />
-          <button type="submit" className="btn btn-missed btn-small">
-            Rename
-          </button>
-        </form>
-      ) : (
-        <p className="body-bold">{note.who}</p>
-      )}
-
-      {lines.length ? (
-        <ul className="real-talk-lines body-small" aria-label={`What you noted about ${note.who}`}>
-          {lines.map((e) => (
-            <EntryRow key={e.id} note={note} entry={e} today={today} />
-          ))}
-        </ul>
-      ) : null}
-      <form
-        className="real-talk-new"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!line.trim()) return;
-          addEntry(note.id, { kind: 'line', text: line, day: today });
-          setLine('');
-        }}
-      >
-        <input
-          className="field-input body"
-          aria-label={`A new line for ${note.who}`}
-          placeholder="What you talked about, a phrase you heard…"
-          value={line}
-          onChange={(e) => setLine(e.target.value)}
-        />
-        <button type="submit" className="btn btn-missed btn-small" disabled={!line.trim()}>
-          Add line
-        </button>
-      </form>
-
-      <p className="body-small-bold">Words and phrases you were missing</p>
-      {missed.length ? (
-        <ul className="real-talk-lines body-small" aria-label={`Missing with ${note.who}`}>
-          {missed.map((e) => (
-            <EntryRow key={e.id} note={note} entry={e} today={today} />
-          ))}
-        </ul>
-      ) : null}
-      <form
-        className="real-talk-missing"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!missing.trim()) return;
-          addEntry(note.id, {
-            kind: 'missing',
-            text: missing,
-            ...(missingEn.trim() ? { en: missingEn.trim() } : {}),
-            day: today,
-          });
-          setMissing('');
-          setMissingEn('');
-        }}
-      >
-        <input
-          className="field-input body"
-          aria-label={`A missing word or phrase, with ${note.who}`}
-          placeholder="The word or phrase, as far as you know it"
-          value={missing}
-          onChange={(e) => setMissing(e.target.value)}
-        />
-        <input
-          className="field-input body"
-          aria-label={`Its meaning in English, with ${note.who}`}
-          placeholder="Its meaning in English"
-          value={missingEn}
-          onChange={(e) => setMissingEn(e.target.value)}
-        />
-        <button type="submit" className="btn btn-missed btn-small" disabled={!missing.trim()}>
-          Add missing
-        </button>
-      </form>
-
-      <div className="admin-actions">
-        <button
-          type="button"
-          className="btn btn-missed btn-small"
-          onClick={() => setRenaming(!renaming)}
-        >
-          Rename
-        </button>
-        <button
-          type="button"
-          className="btn btn-missed btn-small"
-          onClick={() => {
-            if (confirm(`Delete the note “${note.who}” and everything in it?`)) removeNote(note.id);
-          }}
-        >
-          Delete note
-        </button>
-      </div>
-    </li>
-  );
-}
-
-function EntryRow({ note, entry: e, today }: { note: TalkNote; entry: TalkEntry; today: string }) {
+function EntryRow({
+  noteId,
+  entry: e,
+  today,
+}: {
+  noteId: string;
+  entry: TalkEntry;
+  today: string;
+}) {
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState('');
   if (editing)
@@ -284,7 +205,7 @@ function EntryRow({ note, entry: e, today }: { note: TalkNote; entry: TalkEntry;
             const text = String(f.get('text') ?? '').trim();
             const en = String(f.get('en') ?? '').trim();
             if (!text) return;
-            editEntry(note.id, e.id, { text, ...(e.kind === 'missing' ? { en } : {}) });
+            editEntry(noteId, e.id, { text, ...(e.kind === 'missing' ? { en } : {}) });
             setEditing(false);
           }}
         >
@@ -305,7 +226,7 @@ function EntryRow({ note, entry: e, today }: { note: TalkNote; entry: TalkEntry;
             className="btn btn-missed btn-small"
             onClick={() => {
               if (confirm('Delete this line? It no longer proves its minute.'))
-                removeEntry(note.id, e.id);
+                removeEntry(noteId, e.id);
             }}
           >
             Delete
@@ -334,7 +255,7 @@ function EntryRow({ note, entry: e, today }: { note: TalkNote; entry: TalkEntry;
             className="kn-reset-btn real-talk-edit"
             onClick={() =>
               void addMyWord({ rw: e.text, en: e.en!, tags: ['conversation'] })
-                .then(() => editEntry(note.id, e.id, { added: true }))
+                .then(() => editEntry(noteId, e.id, { added: true }))
                 .catch((err: unknown) =>
                   setProblem(
                     err instanceof InCourseError

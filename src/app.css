@@ -3412,3 +3412,7 @@ textarea.field-input {
 .audio-batch-flag {
   color: var(--yellow-stat);
 }
+
+.dialog-found {
+  display: block;
+}

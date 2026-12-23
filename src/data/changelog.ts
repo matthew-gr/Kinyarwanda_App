@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.98.0',
+    date: '2026-12-23',
+    changes: [
+      'Real conversations asks only for the words and phrases you were missing, nothing about the people you talked with: each one noted today proves a minute. Notes written before stay readable and can be deleted.',
+      'Dialogs: groups are just “I say” and “They say”, and either can follow either, so they can go on talking.',
+      'Dialogs: find whether a phrase is already in one of your dialogs, by its Kinyarwanda or English.',
+    ],
+  },
+  {
     version: '0.97.0',
     date: '2026-12-23',
     changes: [
