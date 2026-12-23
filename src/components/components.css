@@ -1005,3 +1005,9 @@
 .kn-flash-has-notes .kn-flash-center {
   margin-top: 60px;
 }
+
+.kn-flash-ask {
+  display: block;
+  margin-bottom: 8px;
+  opacity: 0.8;
+}

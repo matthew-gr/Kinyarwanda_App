@@ -22,10 +22,12 @@ const PERSONS: WhoKey[] = ['1sg', '2sg', '3sg', '1pl', '2pl', '3pl'];
 const IT: WhoKey[] = ['it7', 'it8'];
 
 /**
- * The level a form belongs to, from its slots: a family at 5, the past at 4, objects at 3,
+ * The level a form belongs to, from its slots: whom at another time at 7, a family at 5, the past at 4, objects at 3,
  * other times at 2, else 1.
  */
 export function levelOf(form: Pick<VerbForm, 'when' | 'whom' | 'family'>): number {
+  // Whom at another time than now: level 7 (decision 322).
+  if (form.whom && form.when !== 'now') return 7;
   if (form.when === 'wish' || HELPER_WHENS.includes(form.when)) return 6;
   if (form.family) return 5;
   if (form.when === 'recent' || form.when === 'past') return 4;
@@ -88,7 +90,8 @@ export function checkVerbs(
               : `${k} should end in a.`,
         });
       }
-      if (HELPER_WHENS.includes(f.when) && !f.word.endsWith(` ${v.infinitive}`)) {
+      // With whom, the helper's infinitive takes the object inside it (ndashaka kumubona).
+      if (HELPER_WHENS.includes(f.when) && !f.whom && !f.word.endsWith(` ${v.infinitive}`)) {
         out.push({ verbId: v.id, formId: f.id, message: `${k} should end with ${v.infinitive}.` });
       }
       if (f.whom && samePerson(f.who, f.whom)) {

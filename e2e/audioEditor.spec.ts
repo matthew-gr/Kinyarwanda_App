@@ -377,3 +377,99 @@ test('Recordings marked wrong are listed newest first (decision 319)', async ({ 
   );
   await expect(rows.first()).toContainText(second);
 });
+
+test('Batches of your own words are reviewed and cut on this device (decision 322)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.route('**/rest/v1/audio_clips?**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.route('**/rest/v1/audio_edits**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.goto('/');
+  await expect(page.getByText('No reviews due')).toBeVisible();
+  // Two own words and the take Pindo said them in, as a recording run leaves them.
+  const take = twoWordWav().toString('base64');
+  await page.evaluate(
+    (b64) =>
+      new Promise<void>((resolve, reject) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const open = indexedDB.open('kinyarwanda');
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['my_words', 'my_word_takes'], 'readwrite');
+          const now = new Date().toISOString();
+          const words = [
+            ['w1', 'f1', 'igiti cyanjye', 'my tree', 'p/audio/1.wav', 0.15, 0.7],
+            ['w2', 'f2', 'inzu yanjye', 'my house', 'p/audio/2.wav', 1.0, 1.75],
+          ] as const;
+          for (const [id, form, rw, en, audio] of words)
+            tx.objectStore('my_words').put({
+              id,
+              form_id: form,
+              rw,
+              en,
+              tags: [],
+              audio_path: audio,
+              created_at: now,
+              updated_at: now,
+              deleted: false,
+              dirty: 0,
+            });
+          tx.objectStore('my_word_takes').put({
+            id: 't1',
+            created_at: now,
+            take: new Blob([bytes], { type: 'audio/wav' }),
+            words: words.map(([id, form, , , audio, start, end]) => ({
+              word_id: id,
+              form_id: form,
+              start,
+              end,
+              audio_path: audio,
+            })),
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    take,
+  );
+
+  await page.goto('/audio');
+  await page.getByRole('button', { name: 'Review whole batches' }).click();
+  const batches = page.getByRole('list', { name: 'Batches' });
+  const row = batches.getByRole('listitem').filter({ hasText: 'Your words' });
+  await expect(row).toContainText('igiti cyanjye, inzu yanjye');
+  await expect(row).toContainText('2 to review');
+  await row.getByRole('button', { name: 'Review' }).click();
+  const words = page.getByRole('list', { name: 'Words in the batch' });
+  await expect(words.getByRole('listitem')).toHaveCount(2);
+  // Glued, the next word's start moves too; it is marked to record again, so not cut.
+  await page.getByRole('button', { name: 'igiti cyanjye end: 0.05 s later' }).click();
+  await page.getByRole('button', { name: 'igiti cyanjye: ✓ Right' }).click();
+  await page.getByRole('button', { name: 'inzu yanjye: ✗ Re-record' }).click();
+  await page.getByRole('button', { name: 'Save 2 cuts and 2 marks' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Saved: 1 cut, 1 marked right, 1 to record again with your next words.',
+  );
+  // The cut is the word's recording now, and still comes from the take.
+  const after = await page.evaluate(
+    () =>
+      new Promise<{ audio: string; take: { audio_path: string; end: number }[] }>((resolve) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['my_words', 'my_word_takes']);
+          const w = tx.objectStore('my_words').get('w1');
+          const t = tx.objectStore('my_word_takes').get('t1');
+          tx.oncomplete = () =>
+            resolve({ audio: w.result.audio_path as string, take: t.result.words });
+        };
+      }),
+  );
+  expect(after.audio).not.toBe('p/audio/1.wav');
+  expect(after.take[0]!.audio_path).toBe(after.audio);
+  expect(after.take[0]!.end).toBeCloseTo(0.75);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(row).not.toContainText('to review');
+});

@@ -291,10 +291,15 @@ export function slotValue(form: VerbForm, slot: Slot): string {
  * times before them (learner feedback of 10 December: level 6 opened at 96 of 96, as every
  * verb's when was mastered already).
  */
-export type MasterySlot = Slot | 'helper';
+export type MasterySlot = Slot | 'helper' | 'objects';
 const LEVEL6_WHENS: readonly WhenKey[] = ['wish', ...HELPER_WHENS];
-export const masterySlot = (form: Pick<VerbForm, 'when'>, slot: Slot): MasterySlot =>
-  slot === 'when' && LEVEL6_WHENS.includes(form.when) ? 'helper' : slot;
+/** Level 7 (decision 322): whom with another time than now counts apart from level 3's. */
+export const masterySlot = (form: Pick<VerbForm, 'when' | 'whom'>, slot: Slot): MasterySlot =>
+  slot === 'when' && LEVEL6_WHENS.includes(form.when)
+    ? 'helper'
+    : slot === 'whom' && form.whom && form.when !== 'now'
+      ? 'objects'
+      : slot;
 
 export const masteryKey = (verbId: string, slot: MasterySlot) => `${verbId}:${slot}`;
 

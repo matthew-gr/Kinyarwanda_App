@@ -13,7 +13,7 @@
 //   { action: "sample", voice, items }     the listening test: voices the same items with any
 //                                          candidate voice into voice-test/<label>/
 //   { action: "voices" }                   lists the ElevenLabs voices on the account
-//   { action: "mine", items: [{id, text}], tries?, last? }
+//   { action: "mine", items: [{id, text}], tries?, last? }  (clips, and their takes: decision 322)
 //                                          voices an admin's own words (decision 307) in
 //                                          batches like the course's, and sends the clips back
 //                                          as base64 WAV: they are private, so the app keeps
@@ -131,17 +131,47 @@ Deno.serve(async (req) => {
         items.map((it) => it.text),
         { tries: items.map((it) => tries[it.id] ?? 0), last: body.last === true },
       );
-      const clips: { id: string; wav: string; type: string }[] = [];
+      const clips: {
+        id: string;
+        wav: string;
+        type: string;
+        take?: { id: string; start: number; end: number };
+      }[] = [];
       const failed: { id: string; error: string }[] = [];
       const pending: { id: string; tries: number }[] = [];
+      // Each batch's whole take comes back once too, so the learner's device can review the
+      // batch and cut its words again (decision 322). Nothing is kept on the server.
+      const takes: { id: string; wav: string }[] = [];
+      const takeIds = new Map<Uint8Array, string>();
       for (const [i, it] of items.entries()) {
         const one = said.spoken[i]!;
         if ('pending' in one) pending.push({ id: it.id, tries: said.tries[i]! });
         else if ('error' in one) failed.push({ id: it.id, error: one.error });
-        else clips.push({ id: it.id, wav: encodeBase64(one.bytes), type: one.type });
+        else {
+          let take: { id: string; start: number; end: number } | undefined;
+          if (one.take) {
+            let takeId = takeIds.get(one.take.bytes);
+            if (!takeId) {
+              takeId = crypto.randomUUID();
+              takeIds.set(one.take.bytes, takeId);
+              takes.push({ id: takeId, wav: encodeBase64(one.take.bytes) });
+            }
+            take = { id: takeId, start: one.take.start, end: one.take.end };
+          }
+          clips.push({ id: it.id, wav: encodeBase64(one.bytes), type: one.type, take });
+        }
       }
       const { requests, notes, stopped } = said;
-      return json({ clips, failed, pending, requests, notes, stopped, provider: voice.provider });
+      return json({
+        clips,
+        takes,
+        failed,
+        pending,
+        requests,
+        notes,
+        stopped,
+        provider: voice.provider,
+      });
     }
 
     if (body.action === 'forms' || body.action === 'numbers' || body.action === 'rerecord') {

@@ -204,6 +204,24 @@ export interface MyWordRow {
 }
 
 /**
+ * A batch of the learner's own words as Pindo said them (decision 322): the whole take and where
+ * each word was cut from it. Kept on this device only, like the clips cut from it.
+ */
+export interface MyWordTakeRow {
+  id: string;
+  created_at: string;
+  take: Blob;
+  words: {
+    word_id: string;
+    form_id: string;
+    start: number;
+    end: number;
+    /** The word's recording as cut from this take, to tell whether it still comes from it. */
+    audio_path: string | null;
+  }[];
+}
+
+/**
  * A picture or recording for one of the learner's words (decision 188), kept on this device so
  * it works offline. `path` is where it lives in the bucket, below the learner's own folder.
  */
@@ -273,6 +291,7 @@ export class KinyaDb extends Dexie {
   my_word_media!: EntityTable<MyWordMediaRow, 'path'>;
   activity!: EntityTable<ActivityRow, 'key'>;
   bridge_audio!: EntityTable<BridgeAudioRow, 'item_id'>;
+  my_word_takes!: EntityTable<MyWordTakeRow, 'id'>;
 
   constructor(name = 'kinyarwanda') {
     super(name);
@@ -329,6 +348,8 @@ export class KinyaDb extends Dexie {
     });
     // Decision 227: the learner's spoken memory bridges.
     this.version(10).stores({ bridge_audio: 'item_id' });
+    // Decision 322: the takes the learner's own words were recorded in, to review as batches.
+    this.version(11).stores({ my_word_takes: 'id, created_at' });
   }
 }
 

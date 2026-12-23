@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.99.0',
+    date: '2026-12-23',
+    changes: [
+      "Review asks phrases, the course's and your own of several words, the other way too: about every other time, from the English, so you practise saying them. Turn the card to hear and check it.",
+      "Verb Builder level 7: whom at other times. Nzagufasha, I will help you; naramufashije, I helped him or her; mumfashe, you all, help me; ndashaka kumubona, I want to see him or her. A native speaker hasn't checked these words yet.",
+      "Admin: batches of your own words recorded by Pindo can be reviewed and cut like the course's, from Recordings. They stay on this device; only words recorded from now on have one.",
+    ],
+  },
+  {
     version: '0.98.0',
     date: '2026-12-23',
     changes: [

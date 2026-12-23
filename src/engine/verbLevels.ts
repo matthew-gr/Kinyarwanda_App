@@ -15,8 +15,12 @@ import {
   verbGrammar,
 } from './verbs';
 
-/** Levels with screens so far: all six (level 6, wishes and helper verbs: decision 248). */
-export const LEVELS_BUILT = 6;
+/**
+ * Levels with screens so far: seven in Kinyarwanda (level 7, whom at other times: decision
+ * 322); Swahili's forms stop at 6.
+ */
+export const LEVELS_BUILT = 7;
+export const levelsBuilt = () => (verbGrammar().code === 'sw' ? 6 : LEVELS_BUILT);
 /** Rounds after an opening screen that show hints and do not count toward mastery. */
 export const GUIDED_ROUNDS = 3;
 
@@ -68,6 +72,11 @@ export const LEVEL_INFO: Record<number, LevelInfo> = {
     title: "You've unlocked wishes and helper verbs",
     body: "For a wish or \"let's\", leave out the time piece and end in e: dukine, let's play; ukine, you should play. Then three helpers go before the dictionary form: ndaza gukina, I'm about to play; ngiye gukina, I'm going to play; namaze gukina, I've finished playing. Want, can and must go the same way: ndashaka gukina, ndashobora gukina, ngomba gukina.",
   },
+  7: {
+    name: 'Whom, at other times',
+    title: "You've unlocked whom at other times",
+    body: 'Whom goes just before the action in every time, as it does now: nzagufasha, I will help you; naramufashije, I helped him or her; mumfashe, you all, help me. After want, it goes inside the dictionary form: ndashaka kumubona, I want to see him or her. A native speaker hasn’t checked these words yet.',
+  },
 };
 
 /**
@@ -115,7 +124,7 @@ export function createVerbProgress(level: number): VerbProgress {
   return { state: createVerbState(level), intro_seen: 0, guided_left: 0, finished_seen: false };
 }
 
-const clampLevel = (level: number) => Math.min(Math.max(1, Math.round(level)), LEVELS_BUILT);
+const clampLevel = (level: number) => Math.min(Math.max(1, Math.round(level)), levelsBuilt());
 
 /** Follows the profile's level, which may have risen on another device. Mastery is kept. */
 export function followProfileLevel(p: VerbProgress, profileLevel: number): VerbProgress {
@@ -164,7 +173,7 @@ export function applyVerbAnswer(
   if (guided || !levelComplete(state, verbs, forms)) {
     return { progress, result: graded.result, unlocked: null, finished: false };
   }
-  if (state.level < LEVELS_BUILT) {
+  if (state.level < levelsBuilt()) {
     state = setLevel(state, state.level + 1);
     progress = { ...progress, state };
     return { progress, result: graded.result, unlocked: state.level, finished: false };
@@ -219,6 +228,11 @@ export function workedExamples(
       ['gukina', { who: '1sg', when: 'going', whom: null }],
       ['gukina', { who: '1sg', when: 'done', whom: null }],
     ],
+    7: [
+      ['gufasha', { who: '1sg', when: 'future', whom: '2sg' }],
+      ['gufasha', { who: '2pl', when: 'wish', whom: '1sg' }],
+      ['kubona', { who: '1sg', when: 'want', whom: '3sg' }],
+    ],
   };
   // Swahili's (decision 296): kucheza (to play), kucheka (to laugh at), kupenda for each other.
   const SW_EXAMPLES: Record<number, [string, Partial<VerbForm>][]> = {
@@ -252,7 +266,7 @@ export function workedExamples(
     ],
   };
   const table = verbGrammar().code === 'sw' ? SW_EXAMPLES : EXAMPLES;
-  const wanted = table[Math.min(Math.max(level, 1), LEVELS_BUILT)]!;
+  const wanted = table[Math.min(Math.max(level, 1), levelsBuilt())]!;
   const out: VerbForm[] = [];
   for (const [inf, want] of wanted) {
     const id = verbId(inf);

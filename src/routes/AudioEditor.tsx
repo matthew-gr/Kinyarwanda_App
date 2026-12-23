@@ -27,6 +27,7 @@ import {
   setAudioCheck,
 } from '../data/audioChecks';
 import { BatchEditor } from './BatchEditor';
+import { isMineBatch, listMyWordBatches, loadMyWordBatch } from '../data/myWordTakes';
 import {
   listBatches,
   listRecordings,
@@ -91,6 +92,25 @@ export function AudioEditor() {
   const [batch, setBatch] = useState<string | null>(params.get('take'));
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [showBatches, setShowBatches] = useState(false);
+  /** Your own words' batches' words, which aren't course recordings. */
+  const [mineTexts, setMineTexts] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    if (!batches) return;
+    let alive = true;
+    void Promise.all(
+      batches
+        .filter((b) => isMineBatch(b.takePath))
+        .map((b) =>
+          loadMyWordBatch(b.takePath).then(({ url, words }) => {
+            URL.revokeObjectURL(url);
+            return [b.takePath, words.map((w) => w.text)] as const;
+          }),
+        ),
+    ).then((pairs) => alive && setMineTexts(Object.fromEntries(pairs)));
+    return () => {
+      alive = false;
+    };
+  }, [batches]);
   /** Re-record requests waiting, and when this learner's wrong marks reached the server. */
   const [requests, setRequests] = useState<AudioRequestView[]>([]);
   const [serverTimes, setServerTimes] = useState<Record<string, number>>({});
@@ -111,9 +131,12 @@ export function AudioEditor() {
   useEffect(() => {
     if (!showBatches || !admin) return;
     let alive = true;
-    void listBatches()
-      .then((b) => alive && setBatches(b))
-      .catch(() => alive && setBatches([]));
+    // The course's batches and, kept on this device, those of your own words (decision 322).
+    void Promise.all([listBatches().catch(() => []), listMyWordBatches().catch(() => [])]).then(
+      ([course, mine]) =>
+        alive &&
+        setBatches([...course, ...mine].sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+    );
     return () => {
       alive = false;
     };
@@ -223,9 +246,9 @@ export function AudioEditor() {
             ) : (
               <ul className="audio-rows" aria-label="Batches">
                 {batches.map((b) => {
-                  const texts = b.formIds.map(
-                    (id) => rows.find((r) => r.formId === id)?.text ?? '',
-                  );
+                  const texts = isMineBatch(b.takePath)
+                    ? (mineTexts[b.takePath] ?? [])
+                    : b.formIds.map((id) => rows.find((r) => r.formId === id)?.text ?? '');
                   const wrong = b.formIds.filter((id) => audioCheckOf(id) === 'wrong').length;
                   const right = b.formIds.filter((id) => audioCheckOf(id) === 'ok').length;
                   // Highlighted while a word still from this take has no mark: one marked
@@ -239,6 +262,9 @@ export function AudioEditor() {
                     >
                       <span className="audio-row-text body-small">
                         <span className="body-bold">{b.createdAt.slice(0, 10)}</span>{' '}
+                        {isMineBatch(b.takePath) ? (
+                          <span className="body-small-bold">Your words: </span>
+                        ) : null}
                         <span lang="rw">{texts.filter(Boolean).slice(0, 4).join(', ')}…</span> (
                         {b.formIds.length} words{wrong ? `, ${wrong} ✗` : ''}
                         {right ? `, ${right} ✓` : ''})

@@ -69,7 +69,14 @@ export interface VoiceProgress {
 }
 
 interface MineResult extends AudioBatch {
-  clips?: { id: string; wav: string; type: string }[];
+  clips?: {
+    id: string;
+    wav: string;
+    type: string;
+    take?: { id: string; start: number; end: number };
+  }[];
+  /** Each batch's whole take, once (decision 322). */
+  takes?: { id: string; wav: string }[];
 }
 
 const blobOf = (b64: string, type: string) => {
@@ -78,6 +85,32 @@ const blobOf = (b64: string, type: string) => {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Blob([bytes], { type });
 };
+
+/** Keeps each take on this device, with where its words were cut (decision 322). */
+async function keepTakes(result: MineResult, d: KinyaDb): Promise<void> {
+  for (const t of result.takes ?? []) {
+    const clips = (result.clips ?? []).filter((c) => c.take?.id === t.id);
+    const words = [];
+    for (const c of clips) {
+      const row = await d.my_words.get(c.id);
+      if (!row) continue;
+      words.push({
+        word_id: row.id,
+        form_id: row.form_id,
+        start: c.take!.start,
+        end: c.take!.end,
+        audio_path: row.audio_path ?? null,
+      });
+    }
+    if (words.length)
+      await d.my_word_takes.put({
+        id: t.id,
+        created_at: new Date().toISOString(),
+        take: blobOf(t.wav, 'audio/wav'),
+        words,
+      });
+  }
+}
 
 /**
  * Records the words, a call at a time. Words the cutter doubted come back pending and go at the
@@ -108,6 +141,7 @@ export async function voiceMyWords(
       last: todo.length === 0,
     });
     for (const c of result.clips ?? []) await setMyWordAudio(c.id, blobOf(c.wav, c.type), d);
+    await keepTakes(result, d);
     const pending = result.pending ?? [];
     for (const x of pending) tries[x.id] = x.tries;
     const back = call.filter((c) => pending.some((x) => x.id === c.id));

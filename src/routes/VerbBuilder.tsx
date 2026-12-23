@@ -5,7 +5,7 @@ import { cx } from '../components/cx';
 import { Icon } from '../components/Icon';
 import { SessionHeader } from '../components/SessionHeader';
 import { VerbSession, type VerbAnswer, type VerbView } from '../data/verbSession';
-import { levelInfo, LEVELS_BUILT, workedExamples } from '../engine/verbLevels';
+import { levelInfo, levelsBuilt, workedExamples } from '../engine/verbLevels';
 import {
   formPieces,
   slotValue,
@@ -26,6 +26,7 @@ const SLOT_NAMES: Record<MasterySlot, string> = {
   who: 'Who',
   when: 'When',
   helper: 'When (wish or helper)',
+  objects: 'To whom, at other times',
   whom: 'To whom',
   action: 'Action',
   family: 'Family',
@@ -233,7 +234,7 @@ function LevelIntro({ level, verbs, forms, audioFor, onStart }: LevelIntroProps)
   return (
     <section className="verb-intro" aria-labelledby="verb-intro-title">
       <p className="verb-level-tag meta-label">
-        Level {level} of {LEVELS_BUILT}
+        Level {level} of {levelsBuilt()}
       </p>
       <h2 id="verb-intro-title" className="h2-bold">
         {info?.title ?? `Level ${level}`}
@@ -536,7 +537,7 @@ function Feedback({ view, feedback, verbs, audio, onNext }: FeedbackProps) {
         ) : null}
         {finished ? (
           <p className="body-bold verb-unlocked">
-            You&apos;ve finished every level, 1 to {LEVELS_BUILT}. Keep practising here: the words
+            You&apos;ve finished every level, 1 to {levelsBuilt()}. Keep practising here: the words
             you miss come back first.
           </p>
         ) : null}

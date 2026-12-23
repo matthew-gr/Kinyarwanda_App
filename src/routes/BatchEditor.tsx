@@ -11,6 +11,7 @@ import { loadBatch, saveBatchCut, type BatchWord } from '../data/audioEdits';
 import { cutOut, peaks, wav } from '../engine/trim';
 import { audioContext, decode, type Decoded } from './audioDecode';
 import { pushCuts, type Verdict } from './batchCuts';
+import { isMineBatch, loadMyWordBatch, saveMyWordCut } from '../data/myWordTakes';
 
 const BARS = 400;
 const secs = (s: number) => `${s.toFixed(2)} s`;
@@ -25,6 +26,7 @@ export function BatchEditor({
   onSaved: () => void;
 }) {
   const [take, setTake] = useState<Decoded | null>(null);
+  const mine = isMineBatch(takePath);
   const [words, setWords] = useState<BatchWord[] | null>(null);
   /** Where each word was cut when the batch opened or was last saved, to see what changed. */
   const [saved, setSaved] = useState<BatchWord[]>([]);
@@ -39,7 +41,13 @@ export function BatchEditor({
 
   useEffect(() => {
     let alive = true;
-    Promise.all([decode(takePath), loadBatch(takePath)])
+    // The learner's own words' batches are on this device (decision 322).
+    const loading = isMineBatch(takePath)
+      ? loadMyWordBatch(takePath).then(({ url, words: w }) =>
+          decode(url).then((t) => [t, w] as const),
+        )
+      : Promise.all([decode(takePath), loadBatch(takePath)]);
+    loading
       .then(([t, w]) => {
         if (!alive) return;
         setTake(t);
@@ -160,7 +168,11 @@ export function BatchEditor({
         const x = next[i]!;
         if (!x.fromTake) continue;
         // A word to re-record isn't worth cutting first.
-        if (changed(i) && verdicts[x.formId] !== 'rerecord') {
+        if (changed(i) && verdicts[x.formId] !== 'rerecord' && mine) {
+          const file = wav(cutOut(take.samples, take.rate, x.start, x.end, null), take.rate);
+          await saveMyWordCut(takePath, x, file);
+          done++;
+        } else if (changed(i) && verdicts[x.formId] !== 'rerecord') {
           const file = wav(cutOut(take.samples, take.rate, x.start, x.end, null), take.rate);
           const url = await saveBatchCut(x, takePath, file);
           next[i] = { ...x, audioPath: url };
@@ -171,7 +183,11 @@ export function BatchEditor({
         }
         const v = verdicts[x.formId];
         if (v === 'ok') setAudioCheck(x.formId, 'ok');
-        if (v === 'rerecord') {
+        if (v === 'rerecord' && mine) {
+          // An own word marked wrong is said again with the next words recorded.
+          setAudioCheck(x.formId, 'wrong');
+          queued++;
+        } else if (v === 'rerecord') {
           setAudioCheck(x.formId, 'wrong');
           await queueRerecord(x.formId);
           clearRerecordRequest(x.formId);
@@ -182,8 +198,10 @@ export function BatchEditor({
       setSaved(next);
       setVerdicts({});
       setNote(
-        `Saved: ${done} ${done === 1 ? 'cut' : 'cuts'}, ${marks - queued} marked right, ${queued} queued for re-recording.` +
-          (done ? ' Cut recordings become MP3 within the hour.' : ''),
+        mine
+          ? `Saved: ${done} ${done === 1 ? 'cut' : 'cuts'}, ${marks - queued} marked right, ${queued} to record again with your next words.`
+          : `Saved: ${done} ${done === 1 ? 'cut' : 'cuts'}, ${marks - queued} marked right, ${queued} queued for re-recording.` +
+              (done ? ' Cut recordings become MP3 within the hour.' : ''),
       );
       onSaved();
     } catch (e) {
