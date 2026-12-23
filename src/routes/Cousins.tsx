@@ -20,6 +20,7 @@ import {
   type CousinData,
 } from '../data/cousinSession';
 import { language, LANGUAGES } from '../data/language';
+import { learnsFromKinyarwanda } from '../data/learnFrom';
 import {
   buildQuiz,
   checkChoices,
@@ -115,7 +116,9 @@ export function Cousins() {
               onClick={() =>
                 setPhase({
                   type: 'quiz',
-                  questions: buildQuiz(FALSE_FRIENDS, rng),
+                  questions: buildQuiz(FALSE_FRIENDS, rng, undefined, (sw) =>
+                    data.kinyarwandaMeanings.get(sw),
+                  ),
                   at: 0,
                   right: 0,
                 })
@@ -298,7 +301,8 @@ function CousinStep({
         <p className="drill-words recall-word" lang={RW}>
           {pair.rw}
         </p>
-        <p className="body-small">{pair.rwEn}</p>
+        {/* A learner who learns from Kinyarwanda needs no English for it (decision 313). */}
+        {learnsFromKinyarwanda ? null : <p className="body-small">{pair.rwEn}</p>}
       </section>
       {!checking ? (
         <>
@@ -307,7 +311,7 @@ function CousinStep({
             <p className="drill-words recall-word" lang={language.tag}>
               {pair.sw}
             </p>
-            <p className="body-small">{card.swEn}</p>
+            {card.meaning ? <p className="body-small">{card.meaning}</p> : null}
             {card.example ? (
               <p className="body-small">
                 <span lang={language.tag}>{card.example.sw}</span> {card.example.en}
@@ -364,7 +368,7 @@ function CousinStep({
               ? ' '
               : picked === pair.sw
                 ? `Right: ${pair.sw} is in Review.`
-                : `It’s ${pair.sw} (${card.swEn}). It comes back at the end.`}
+                : `It’s ${pair.sw} (${card.answer}). It comes back at the end.`}
           </p>
           {picked !== null && saved ? (
             <button
@@ -410,12 +414,13 @@ function QuizStep({
       </section>
       <div className="recall-options" role="group" aria-label="Meanings">
         {question.options.map((o) => {
-          const right = picked !== null && o === f.swEn;
-          const wrong = picked === o && o !== f.swEn;
+          const right = picked !== null && o === question.right;
+          const wrong = picked === o && o !== question.right;
           return (
             <button
               key={o}
               type="button"
+              lang={question.inKinyarwanda ? RW : undefined}
               className={cx(
                 'kn-reset-btn recall-option',
                 right && 'recall-option-right',
@@ -434,13 +439,26 @@ function QuizStep({
           ' '
         ) : (
           <>
-            {picked === f.swEn ? 'Right. ' : ''}Swahili <span lang={language.tag}>{f.sw}</span>{' '}
-            means {f.swEn}; Kinyarwanda <span lang={RW}>{f.rw}</span> means {f.rwEn}.
+            {picked === question.right ? 'Right. ' : ''}Swahili{' '}
+            <span lang={language.tag}>{f.sw}</span> means{' '}
+            {question.inKinyarwanda ? (
+              <>
+                <span lang={RW}>{question.right}</span>, not <span lang={RW}>{f.rw}</span>.
+              </>
+            ) : (
+              <>
+                {f.swEn}; Kinyarwanda <span lang={RW}>{f.rw}</span> means {f.rwEn}.
+              </>
+            )}
           </>
         )}
       </p>
       {picked !== null ? (
-        <button type="button" className="btn btn-primary" onClick={() => onDone(picked === f.swEn)}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => onDone(picked === question.right)}
+        >
           Next
         </button>
       ) : null}

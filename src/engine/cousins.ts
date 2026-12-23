@@ -229,19 +229,59 @@ export function soundNote(c: Cousin): string | null {
   return c.note;
 }
 
+/**
+ * The meaning shown under a Swahili cousin, in the language the learner learns from (decision
+ * 313). Learning from English it is the course's English. Learning from Kinyarwanda the meaning is
+ * usually the Kinyarwanda cousin itself, shown just above, so it is left out; one that names
+ * another word stays.
+ */
+export function cousinMeaning(rw: string, meaning: string, inKinyarwanda: boolean): string | null {
+  if (!inKinyarwanda) return meaning;
+  return meaning.split(/[,;]/).some((part) => part.trim() === rw) ? null : meaning;
+}
+
 export interface QuizQuestion {
   friend: FalseFriend;
   /** The Swahili meaning and the Kinyarwanda look-alike's, shuffled. */
   options: string[];
+  /** The option that is the Swahili word's meaning. */
+  right: string;
+  /**
+   * True when the options are in Kinyarwanda: the Swahili word's Kinyarwanda meaning against the
+   * look-alike itself (learning from Kinyarwanda, decision 313).
+   */
+  inKinyarwanda: boolean;
 }
 
-/** A false friends quiz: what each Swahili word means, against its Kinyarwanda look-alike's. */
+/**
+ * A false friends quiz: what each Swahili word means, against its Kinyarwanda look-alike's.
+ * `kinyarwandaMeaning` gives a Swahili word's meaning in Kinyarwanda for a learner who learns
+ * from Kinyarwanda; then the choice is that meaning or the look-alike (mgeni: umushyitsi or
+ * umugeni). A word without one keeps its English choices.
+ */
 export function buildQuiz(
   friends: readonly FalseFriend[],
   rng: Rng,
   size = QUIZ_SIZE,
+  kinyarwandaMeaning: (sw: string) => string | undefined = () => undefined,
 ): QuizQuestion[] {
   return shuffle(friends, rng)
     .slice(0, size)
-    .map((friend) => ({ friend, options: shuffle([friend.swEn, friend.rwEn], rng) }));
+    .map((friend) => {
+      const rw = kinyarwandaMeaning(friend.sw);
+      if (rw !== undefined && rw !== friend.rw) {
+        return {
+          friend,
+          options: shuffle([rw, friend.rw], rng),
+          right: rw,
+          inKinyarwanda: true,
+        };
+      }
+      return {
+        friend,
+        options: shuffle([friend.swEn, friend.rwEn], rng),
+        right: friend.swEn,
+        inKinyarwanda: false,
+      };
+    });
 }

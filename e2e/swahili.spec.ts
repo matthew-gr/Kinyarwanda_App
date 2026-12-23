@@ -176,3 +176,21 @@ test('Kinyarwanda Cousins: meet a Swahili word through its cousin, and it goes i
   await page.goto('/');
   await expect(page.getByText('1 in Review')).toBeVisible();
 });
+
+// Decisions 313 and 314: learning Swahili from Kinyarwanda, a cousin's Kinyarwanda word needs no
+// English, and its meaning isn't repeated under the Swahili word.
+test('Kinyarwanda Cousins, learned from Kinyarwanda: no English under the Kinyarwanda word', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    localStorage.setItem('kinyarwanda.course-language', 'sw');
+    localStorage.setItem('kinyarwanda.learn-from.sw', 'rw');
+  });
+  await page.goto('/cousins');
+  await page.getByRole('button', { name: 'Meet new cousins' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  const rw = page.getByRole('region', { name: 'The Kinyarwanda word' });
+  await expect(rw.locator('.recall-word')).toBeVisible();
+  await expect(rw.locator('p.body-small')).toHaveCount(0);
+});

@@ -4,7 +4,13 @@
 // into Review (engine/progress.ts), and Learn moves past the word as the placement check does.
 
 import Dexie from 'dexie';
-import { carefulLine, orderCousins, type Cousin, type CousinGroup } from '../engine/cousins';
+import {
+  carefulLine,
+  cousinMeaning,
+  orderCousins,
+  type Cousin,
+  type CousinGroup,
+} from '../engine/cousins';
 import { markKnown, type AnswerResult } from '../engine/learn';
 import { applyProgress } from './applyProgress';
 import { COUSINS, FALSE_FRIENDS } from './cousins';
@@ -19,7 +25,13 @@ export interface CousinCard {
   pair: Cousin;
   itemId: string;
   formId: string;
-  swEn: string;
+  /**
+   * The meaning under the Swahili word, in the language the learner learns from (decision 313);
+   * null when it would only repeat the Kinyarwanda cousin above it.
+   */
+  meaning: string | null;
+  /** The meaning in the learning language, always: for the line after a miss. */
+  answer: string;
   example: { sw: string; en: string } | null;
   /** True when the learner has learned the Kinyarwanda word, on this phone. */
   knowsRw: boolean;
@@ -34,6 +46,8 @@ export interface CousinData {
   met: ReadonlySet<string>;
   /** Cousins learned here, of all the pairs. */
   learned: number;
+  /** Swahili words' meanings in Kinyarwanda, for the false friends quiz; empty from English. */
+  kinyarwandaMeanings: ReadonlyMap<string, string>;
 }
 
 /**
@@ -71,6 +85,11 @@ export async function loadCousins(d: KinyaDb = db): Promise<CousinData> {
   const byBase = new Map(items.filter((i) => !i.retired).map((i) => [i.base, i]));
   const inReview = new Set(reviews.map((r) => r.item_id));
   const introduced = new Set(row.state.order.slice(0, row.state.nextIndex));
+  // Rows are read with their meanings in the learning language (data/meanings.ts); `english`
+  // is set only on a row whose meaning was swapped for a Kinyarwanda one.
+  const kinyarwandaMeanings = new Map(
+    items.filter((i) => i.english !== undefined).map((i) => [i.base, i.en]),
+  );
 
   const cards = new Map<string, CousinCard>();
   const met = new Set<string>();
@@ -83,7 +102,8 @@ export async function loadCousins(d: KinyaDb = db): Promise<CousinData> {
       pair,
       itemId: item.id,
       formId,
-      swEn: item.en,
+      meaning: cousinMeaning(pair.rw, item.en, item.english !== undefined),
+      answer: item.en,
       example: item.example ? { sw: item.example.rw, en: item.example.en } : null,
       knowsRw: knowsRw.has(pair.rw),
       careful: carefulLine(pair, FALSE_FRIENDS),
@@ -97,7 +117,7 @@ export async function loadCousins(d: KinyaDb = db): Promise<CousinData> {
     (sw) => rank.get(sw) ?? Infinity,
     (rw) => knowsRw.has(rw),
   );
-  return { ordered, cards, met, learned };
+  return { ordered, cards, met, learned, kinyarwandaMeanings };
 }
 
 /**

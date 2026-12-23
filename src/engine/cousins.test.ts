@@ -3,6 +3,7 @@ import {
   buildQuiz,
   carefulLine,
   checkChoices,
+  cousinMeaning,
   groupOf,
   orderCousins,
   planSession,
@@ -112,5 +113,30 @@ describe('Kinyarwanda Cousins (decision 314)', () => {
     expect(quiz).toHaveLength(2);
     for (const q of quiz)
       expect([...q.options].sort()).toEqual([q.friend.rwEn, q.friend.swEn].sort());
+    expect(quiz.every((q) => q.right === q.friend.swEn && !q.inKinyarwanda)).toBe(true);
+  });
+
+  it('asks in Kinyarwanda for a learner who learns from Kinyarwanda', () => {
+    const friends = [
+      { sw: 'mgeni', swEn: 'guest', rw: 'umugeni', rwEn: 'bride' },
+      { sw: 'bora', swEn: 'best', rw: 'kubora', rwEn: 'to rot' },
+    ];
+    const meanings: Record<string, string> = { mgeni: 'umushyitsi' };
+    const quiz = buildQuiz(friends, createSeededRng(1), 8, (sw) => meanings[sw]);
+    const mgeni = quiz.find((q) => q.friend.sw === 'mgeni')!;
+    expect(mgeni.inKinyarwanda).toBe(true);
+    expect(mgeni.right).toBe('umushyitsi');
+    expect([...mgeni.options].sort()).toEqual(['umugeni', 'umushyitsi']);
+    // A word without a Kinyarwanda meaning keeps its English choices.
+    const bora = quiz.find((q) => q.friend.sw === 'bora')!;
+    expect(bora.inKinyarwanda).toBe(false);
+    expect(bora.right).toBe('best');
+  });
+
+  it('leaves out a Kinyarwanda meaning that only repeats the cousin', () => {
+    expect(cousinMeaning('umwaka', 'year', false)).toBe('year');
+    expect(cousinMeaning('umwaka', 'umwaka', true)).toBeNull();
+    expect(cousinMeaning('igitabo', 'igitabo, ibitabo', true)).toBeNull();
+    expect(cousinMeaning('kuruka', 'kuguruka', true)).toBe('kuguruka');
   });
 });
