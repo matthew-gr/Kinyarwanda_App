@@ -5,6 +5,7 @@
 
 import { callAudio, type AudioBatch } from './admin';
 import { setMyWordAudio } from './myWords';
+import { isAudioWrong } from './audioChecks';
 import { db, type KinyaDb, type MyWordRow } from './db';
 
 /** Pindo's price per request, in US dollars (decision 162). */
@@ -19,10 +20,11 @@ export const LETTERS_PER_CALL = 300;
 
 const letters = (t: string) => t.replace(/[^\p{L}]/gu, '').length;
 
-/** The words to record: without a recording, or every word when `replace` is set. */
+/** The words to record: without a recording or with one marked wrong, or every word when `replace` is set. */
 export async function wordsToVoice(replace: boolean, d: KinyaDb = db): Promise<MyWordRow[]> {
   const rows = await d.my_words.toArray();
-  return rows.filter((w) => !w.deleted && (replace || !w.audio_path));
+  // A recording marked wrong on a card is made again too (decision 320).
+  return rows.filter((w) => !w.deleted && (replace || !w.audio_path || isAudioWrong(w.form_id)));
 }
 
 /**

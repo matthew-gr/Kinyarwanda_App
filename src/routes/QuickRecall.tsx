@@ -323,8 +323,15 @@ function Question({
             <p className="drill-words recall-word">{prompt.text}</p>
           </>
         )}
-        {listening && picked !== undefined ? (
-          <p className="body recall-heard">{prompt.text}</p>
+        {/* Its line is kept while hidden, so the meanings below don't move (decision 320). */}
+        {listening ? (
+          <p
+            className="body recall-heard"
+            style={picked === undefined ? { visibility: 'hidden' } : undefined}
+            aria-hidden={picked === undefined}
+          >
+            {prompt.text}
+          </p>
         ) : null}
       </section>
       <div className="recall-options" role="group" aria-label="Meanings">

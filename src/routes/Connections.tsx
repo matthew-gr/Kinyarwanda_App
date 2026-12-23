@@ -2,6 +2,7 @@
 // the left and its partner on the right. Opposites, same meaning, plurals, actions and what they
 // are done to, replies, parts, groups, pictures and word families take turns.
 
+import { markPractised } from '../data/practised';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
@@ -298,7 +299,11 @@ function BoardView({
             type="button"
             className="btn btn-primary"
             autoFocus
-            onClick={() => onDone(missed)}
+            onClick={() => {
+              // A finished board counts as practised, however quick (decision 320).
+              markPractised('/drills/connections');
+              onDone(missed);
+            }}
           >
             {at + 1 < total ? 'Next board' : 'Finish'}
           </button>

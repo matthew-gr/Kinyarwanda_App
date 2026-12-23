@@ -49,17 +49,24 @@ export async function pushAudioChecks(userId: string, d: KinyaDb): Promise<void>
       d.item_forms.bulkGet(changed),
       d.number_phrases.bulkGet(changed),
     ]);
-    const rows = changed.map((id, i) => ({
-      user_id: userId,
-      form_id: id,
-      check: checks[id],
-      audio_path: forms[i]?.audio_path ?? numbers[i]?.audio_path ?? null,
-      updated_at: new Date().toISOString(),
-    }));
-    const { error } = await client.from('audio_checks').upsert(rows, {
-      onConflict: 'user_id,form_id',
-    });
-    if (error) throw error;
+    // Only the course's recordings: the learner's own words' marks stay on the device
+    // (decision 320).
+    const rows = changed
+      .map((id, i) => ({ id, i }))
+      .filter(({ i }) => forms[i] || numbers[i])
+      .map(({ id, i }) => ({
+        user_id: userId,
+        form_id: id,
+        check: checks[id],
+        audio_path: forms[i]?.audio_path ?? numbers[i]?.audio_path ?? null,
+        updated_at: new Date().toISOString(),
+      }));
+    if (rows.length > 0) {
+      const { error } = await client.from('audio_checks').upsert(rows, {
+        onConflict: 'user_id,form_id',
+      });
+      if (error) throw error;
+    }
   }
   if (removed.length > 0) {
     const { error } = await client

@@ -228,8 +228,9 @@ export function AudioEditor() {
                   );
                   const wrong = b.formIds.filter((id) => audioCheckOf(id) === 'wrong').length;
                   const right = b.formIds.filter((id) => audioCheckOf(id) === 'ok').length;
-                  // Highlighted until every word is marked right (decision 319).
-                  const todo = b.formIds.length - right;
+                  // Highlighted while a word still from this take has no mark: one marked
+                  // wrong is queued, one re-recorded since isn't in it now (decision 320).
+                  const todo = b.live.filter((id) => audioCheckOf(id) === null).length;
                   return (
                     <li
                       key={b.takePath}

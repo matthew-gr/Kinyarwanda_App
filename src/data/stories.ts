@@ -467,7 +467,8 @@ export interface StoryNewWord {
 export async function storyNewWords(
   glossary: StoryRow['glossary'],
   d: KinyaDb = db,
-): Promise<StoryNewWord[]> {
+  sentences: readonly string[] = [],
+): Promise<{ words: StoryNewWord[]; share: number | null }> {
   const [items, forms, reviewIds, known, words, phrases, mine] = await Promise.all([
     d.items.filter((i) => i.kind === 'word' && !i.retired).toArray(),
     d.item_forms.filter((f) => !f.retired).toArray(),
@@ -495,26 +496,42 @@ export async function storyNewWords(
   }
   const myWords = new Set(mine.map((w) => w.rw.toLowerCase()));
   const shapes = knownShapes(known);
-  const out: StoryNewWord[] = [];
-  const seen = new Set<string>();
-  for (const g of glossary) {
-    const word = g.word.toLowerCase().trim();
-    if (!word || seen.has(word)) continue;
-    seen.add(word);
-    if (knowsLink && links.has(word)) continue;
+  const enOf = new Map(items.map((i) => [i.id, i.en]));
+  /** Whether the learner knows a word, and the course item it is a form of. */
+  const judge = (word: string): { known: boolean; itemId: string | null } => {
+    if (knowsLink && links.has(word)) return { known: true, itemId: null };
     // A stored form, or a form of a course word by its prefixes and ending (decision 303).
     const itemId = itemOf.get(word) ?? courseFormOf(word, entries);
-    if (itemId && learned.has(itemId)) continue;
-    if (!itemId && estimateCoverage([word], shapes) === 100) continue;
+    if (itemId) return { known: learned.has(itemId), itemId };
+    return { known: estimateCoverage([word], shapes) === 100, itemId: null };
+  };
+  const out: StoryNewWord[] = [];
+  const seen = new Set<string>();
+  const add = (word: string, en: string) => {
+    if (!word || seen.has(word)) return;
+    seen.add(word);
+    const { known: knows, itemId } = judge(word);
+    if (knows) return;
     out.push({
       word,
-      en: g.en,
+      en: en || (itemId ? (enOf.get(itemId) ?? '') : ''),
       itemId,
       queued: itemId ? queued.has(itemId) : false,
       mine: myWords.has(word),
     });
-  }
-  return out;
+  };
+  for (const g of glossary) add(g.word.toLowerCase().trim(), g.en);
+  // Every word of the story, so the share and the list agree (decision 320): after an
+  // elision (n'umupira), the word after it.
+  const tokens = sentences.flatMap((t) =>
+    (t.toLowerCase().match(/[a-z]+(?:['’][a-z]+)*/g) ?? []).map((w) => w.split(/['’]/).pop()!),
+  );
+  for (const w of tokens) add(w, '');
+  const unknown = new Set(out.map((w) => w.word));
+  const share = tokens.length
+    ? Math.round((tokens.filter((w) => !unknown.has(w)).length / tokens.length) * 100)
+    : null;
+  return { words: out, share };
 }
 
 /**

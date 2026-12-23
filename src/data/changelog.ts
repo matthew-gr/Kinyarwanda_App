@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.97.0',
+    date: '2026-12-23',
+    changes: [
+      "Your own words and phrases: say whether their recording sounds right or wrong, as with the course's. One marked wrong stops playing by itself, and a link takes you to My words to record it again.",
+      'Quick Recall: the meanings no longer move down when the word you heard shows.',
+      "Stories: the share of words you know is worked out now, from the same words the New words list shows, and the list holds every word you don't know yet, not only those the story explained.",
+      'A finished session of Elision, Sound Pairs, Noun Classes, Word Families, Word Building, Connections or a scored drill counts as practised, however short, so Home suggests something else next.',
+      "Admin: a batch shows words to review only while a word still from it has no mark; words queued for re-recording or recorded again since don't count.",
+    ],
+  },
+  {
     version: '0.96.0',
     date: '2026-12-23',
     changes: [

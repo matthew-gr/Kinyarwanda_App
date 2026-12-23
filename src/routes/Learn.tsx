@@ -626,7 +626,7 @@ function CardArea({
             </button>
           </div>
         )}
-        {!isMyWord(item) ? <AudioCheck form={form} /> : null}
+        <AudioCheck form={form} mine={isMyWord(item)} />
         {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
         <div className="card-links">
           {(isIntro || flipped) && (shape || hasWordNotes(item) || isMyWord(item)) ? (

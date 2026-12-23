@@ -296,34 +296,60 @@ export interface BatchSummary {
   createdAt: string;
   /** The forms cut from it, in take order. */
   formIds: string[];
+  /** Those whose recording still comes from this take: not re-recorded since (decision 320). */
+  live: string[];
 }
 
 /** The batches whose takes were kept (decision 247), newest first; admins only. */
-export async function listBatches(limit = 60): Promise<BatchSummary[]> {
+export async function listBatches(limit = 60, d: KinyaDb = db): Promise<BatchSummary[]> {
   const { data, error } = await client()
     .from('audio_clips')
-    .select('take_path, take_start, form_id, created_at')
+    .select('take_path, take_start, form_id, created_at, path')
     .not('take_path', 'is', null)
     .not('form_id', 'is', null)
     .order('created_at', { ascending: false })
     .limit(limit * 16);
   if (error) throw error;
-  const by = new Map<string, { createdAt: string; words: [number, string][] }>();
-  for (const r of (data ?? []) as {
+  const rows = (data ?? []) as {
     take_path: string;
     take_start: number | null;
     form_id: string;
     created_at: string;
-  }[]) {
+    path: string;
+  }[];
+  // A word still comes from its take when its recording is the clip first cut from it, or a
+  // later cut of that take, as loadBatch judges it.
+  const [forms, cuts] = await Promise.all([
+    d.item_forms.bulkGet([...new Set(rows.map((r) => r.form_id))]),
+    client().from('audio_edits').select('target_id, after_path, cut_paths').eq('cut_from', 'take'),
+  ]);
+  const audioOf = new Map(forms.filter(Boolean).map((f) => [f!.id, f!.audio_path]));
+  const cutFrom = new Map<string, string>();
+  for (const e of (cuts.data ?? []) as {
+    target_id: string;
+    after_path: string;
+    cut_paths: string[] | null;
+  }[])
+    if (e.cut_paths?.length === 1) cutFrom.set(`${e.target_id} ${e.after_path}`, e.cut_paths[0]!);
+  const by = new Map<string, { createdAt: string; words: [number, string, boolean][] }>();
+  for (const r of rows) {
     const b = by.get(r.take_path) ?? { createdAt: r.created_at, words: [] };
-    b.words.push([r.take_start ?? 0, r.form_id]);
+    const audio = audioOf.get(r.form_id) ?? null;
+    const live =
+      sameRecordingPath(audio, r.path ?? '') ||
+      (audio !== null && cutFrom.get(`${r.form_id} ${audio}`) === r.take_path);
+    b.words.push([r.take_start ?? 0, r.form_id, live]);
     by.set(r.take_path, b);
   }
-  return [...by.entries()].slice(0, limit).map(([takePath, b]) => ({
-    takePath,
-    createdAt: b.createdAt,
-    formIds: b.words.sort((x, y) => x[0] - y[0]).map((w) => w[1]),
-  }));
+  return [...by.entries()].slice(0, limit).map(([takePath, b]) => {
+    const words = b.words.sort((x, y) => x[0] - y[0]);
+    return {
+      takePath,
+      createdAt: b.createdAt,
+      formIds: words.map((w) => w[1]),
+      live: words.filter((w) => w[2]).map((w) => w[1]),
+    };
+  });
 }
 
 /** One word of a batch, with where it is cut from the take now. */

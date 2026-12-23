@@ -621,7 +621,7 @@ function ReviewCardArea({
             </button>
           </div>
         )}
-        {item.source !== 'learner' ? <AudioCheck form={form} /> : null}
+        <AudioCheck form={form} mine={item.source === 'learner'} />
         {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
         <div className="card-links">
           {flipped && (shape || hasWordNotes(item) || item.source === 'learner') ? (

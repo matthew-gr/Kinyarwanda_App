@@ -2,6 +2,7 @@
 // questions from earlier sessions come first; what is missed comes again at the end, up to two
 // more passes, until it is right.
 
+import { markPractised } from '../data/practised';
 import { loadBook, noteRepeat, type RepeatDrill } from '../data/repeats';
 import { missedIn, withRepeats } from '../engine/repeats';
 
@@ -49,6 +50,8 @@ export function answerRun<Q, A extends { question: Q; right: boolean }>(
         passes: run.passes + 1,
       },
     };
+  // A finished session counts as practised, however short (decision 320).
+  if (typeof window !== 'undefined') markPractised(window.location.pathname);
   return { done: answers.slice(0, run.firstPass) };
 }
 

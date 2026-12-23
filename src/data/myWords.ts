@@ -6,6 +6,7 @@ import type { Item, ItemForm } from '../engine/types';
 import { db, type KinyaDb, type MyWordRow } from './db';
 import { dropMedia, emojiProblem, mediaUrls, replaceMedia } from './myWordMedia';
 import { answerSaved, progressChanged } from './signals';
+import { clearAudioChecks } from './audioChecks';
 
 export const RW_MAX = 60;
 export const EN_MAX = 120;
@@ -380,9 +381,11 @@ export async function setMyWordAudio(
   d: KinyaDb = db,
   now = Date.now(),
 ): Promise<void> {
+  let formId: string | null = null;
   await d.transaction('rw', [d.my_words, d.my_word_media], async () => {
     const row = await d.my_words.get(id);
     if (!row || row.deleted) return;
+    formId = row.form_id;
     await d.my_words.put({
       ...row,
       audio_path: await replaceMedia(d, id, 'audio', row.audio_path, blob),
@@ -390,5 +393,7 @@ export async function setMyWordAudio(
       dirty: 1,
     });
   });
+  // A new recording needs hearing again (decision 320).
+  if (formId) clearAudioChecks([formId]);
   changed();
 }

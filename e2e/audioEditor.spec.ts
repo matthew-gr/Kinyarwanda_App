@@ -228,8 +228,15 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
             take_start: 0.15,
             form_id: ids[0],
             created_at: '2026-12-21T10:00:00Z',
+            path: '/test-audio/a.wav',
           },
-          { take_path: take, take_start: 1.0, form_id: ids[1], created_at: '2026-12-21T10:00:00Z' },
+          {
+            take_path: take,
+            take_start: 1.0,
+            form_id: ids[1],
+            created_at: '2026-12-21T10:00:00Z',
+            path: '/test-audio/b.wav',
+          },
         ];
     return route.fulfill({
       status: 200,
@@ -316,6 +323,10 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
   expect(queued.length).toBeGreaterThan(0);
   const checks = await page.evaluate(() => localStorage.getItem('kinyarwanda.audio-checks'));
   expect(JSON.parse(checks!)).toEqual({ [ids[0]!]: 'ok', [ids[1]!]: 'wrong' });
+  // Every word marked: the batch no longer asks for review (decision 320).
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(batches.getByRole('listitem').first()).not.toContainText('to review');
+  await expect(batches.getByRole('listitem').first()).toContainText('1 ✗, 1 ✓');
 });
 
 test('Recordings marked wrong are listed newest first (decision 319)', async ({ page }) => {
