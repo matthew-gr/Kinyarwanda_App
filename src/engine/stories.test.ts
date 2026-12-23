@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildStoryPrompt,
+  buildTranslatePrompt,
   estimateCoverage,
   knownShapes,
+  meaningFor,
   requestProblem,
   storyModelLabel,
   storyProblem,
+  storySchema,
+  storySystem,
   verbFormsFor,
   wordsOf,
   type StoryRequest,
@@ -264,6 +268,73 @@ describe('story prompt', () => {
     expect(
       storyProblem({ ...ok, questions: [{ question: 'Who?', options: ['A', 'B'], answer: 2 }] }),
     ).toBe('a question without a right answer');
+  });
+});
+
+describe('Swahili stories (decision 314)', () => {
+  const request: StoryRequest = {
+    share: 70,
+    limit: 120,
+    verb_level: 2,
+    past: false,
+    note: null,
+    feedback: null,
+    known: ['jambo', 'maji', 'kucheza'],
+  };
+
+  it('asks for a story in Swahili, with Swahili’s verb forms', () => {
+    const p = buildStoryPrompt({ ...request, language: 'sw' });
+    expect(p).toContain('Please create a simple story in Swahili primarily');
+    expect(p).toContain(`Use only these verb forms: ${verbFormsFor(2, 'sw')}.`);
+    expect(verbFormsFor(1, 'sw')).toContain('-na-');
+    expect(verbFormsFor(2, 'sw')).toContain('future with -ta-');
+    expect(verbFormsFor(4, 'sw')).toContain('-li-');
+    expect(p).toContain('comprehension questions in simple English');
+    expect(p).not.toContain('"kin"');
+  });
+
+  it('gives meanings and questions in Kinyarwanda for a learner who learns from it', () => {
+    const p = buildStoryPrompt({ ...request, language: 'sw', meaning: 'rw' });
+    expect(p).toContain('a natural Kinyarwanda translation ("kin")');
+    expect(p).toContain('comprehension questions in simple Kinyarwanda');
+    expect(meaningFor({ language: 'sw', meaning: 'rw' })).toBe('rw');
+    expect(meaningFor({ language: 'sw' })).toBe('en');
+    expect(storySchema('rw').required).toContain('title_kin');
+    expect(storySchema('en').required).not.toContain('title_kin');
+  });
+
+  it('keeps Kinyarwanda stories as they were', () => {
+    expect(buildStoryPrompt(request)).toBe(buildStoryPrompt({ ...request, language: 'rw' }));
+    expect(storySystem()).toContain('in Kinyarwanda');
+    expect(storySystem('sw')).toContain('in Swahili');
+  });
+
+  it('turns away a language or meaning the app would never send', () => {
+    expect(requestProblem({ ...request, language: 'sw', meaning: 'rw' })).toBeNull();
+    expect(requestProblem({ ...request, language: 'sw', meaning: 'en' })).toBeNull();
+    expect(requestProblem({ ...request, meaning: 'rw' })).toBe('meaning');
+    expect(requestProblem({ ...request, language: 'fr' as 'sw' })).toBe('language');
+    expect(requestProblem({ ...request, language: 'sw', meaning: 'fr' as 'rw' })).toBe('meaning');
+  });
+
+  it('needs every line’s Kinyarwanda when it was asked for', () => {
+    const story = {
+      title: 'Mtoto',
+      title_en: 'The child',
+      title_kin: 'Umwana',
+      sentences: [{ rw: 'Mtoto anacheza.', en: 'The child plays.', kin: 'Umwana arakina.' }],
+      glossary: [{ word: 'mtoto', en: 'child', kin: 'umwana' }],
+      questions: [{ question: 'Ni nde ukina?', options: ['Umwana', 'Imbwa'], answer: 0 }],
+    };
+    expect(storyProblem(story, 'rw')).toBeNull();
+    const noKin = { ...story, sentences: [{ rw: 'Mtoto anacheza.', en: 'The child plays.' }] };
+    expect(storyProblem(noKin, 'rw')).toBe('a sentence without its Kinyarwanda');
+    expect(storyProblem(noKin)).toBeNull();
+  });
+
+  it('translates a text into the course’s language', () => {
+    expect(buildTranslatePrompt('Hello.', 'sw')).toContain('natural, standard Swahili');
+    expect(buildTranslatePrompt('Hello.')).toContain('natural, standard Kinyarwanda');
   });
 });
 

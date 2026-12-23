@@ -25,9 +25,9 @@ describe('course language (decision 296)', () => {
   it('gives Kinyarwanda every module and Swahili those that work on any course', () => {
     for (const title of ['Learn', 'Review', 'Quick Recall', 'Verb Builder', 'Nyamirambo Walk'])
       expect(moduleAvailable(title, 'rw')).toBe(true);
-    for (const title of ['Learn', 'Review', 'Quick Recall', 'Verb Builder'])
+    for (const title of ['Learn', 'Review', 'Quick Recall', 'Verb Builder', 'Stories'])
       expect(moduleAvailable(title, 'sw')).toBe(true);
-    for (const title of ['Speed Speaking', 'Noun Classes', 'Stories', 'Conversations'])
+    for (const title of ['Speed Speaking', 'Noun Classes', 'Conversations'])
       expect(moduleAvailable(title, 'sw')).toBe(false);
     expect(hasFeature('placement', 'sw')).toBe(true);
     expect(hasFeature('placement', 'rw')).toBe(true);

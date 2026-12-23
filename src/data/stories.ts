@@ -21,7 +21,9 @@ import type { Item, ItemForm } from '../engine/types';
 import { TOPICS } from '../engine/vocabulary';
 import { db, type KinyaDb, type StoryRow } from './db';
 import { addMyWord, EN_MAX, findMyWord, InCourseError, listMyWords } from './myWords';
-import { getProfile, loadDeck, saveLearnRow } from './repo';
+import { courseLanguage } from './language';
+import { courseVerbLevel, getProfile, loadDeck, saveLearnRow } from './repo';
+import { storyMeaning } from './storyMeaning';
 import { progressChanged } from './signals';
 import { supabase } from './supabase';
 import { requestSync } from './sync';
@@ -55,14 +57,14 @@ const FOCUS_WORDS = 10;
 /** Every form of every learned item, as written: the words a story should mostly use. */
 async function knownWords(d: KinyaDb): Promise<string[]> {
   const ids = await d.review_items.toCollection().primaryKeys();
-  const profile = await getProfile(d);
+  const verbLevel = await courseVerbLevel(await getProfile(d), d);
   const forms = await d.item_forms.where('item_id').anyOf(ids).toArray();
   const inReview = new Set(ids);
   // Words from the learner's own list count once learned, so stories bring them back.
   const mine = (await listMyWords(d)).filter((w) => inReview.has(w.id)).map((w) => w.rw);
   return [
     ...forms
-      .filter((f) => !f.retired && (f.verb_level === null || f.verb_level <= profile.verb_level))
+      .filter((f) => !f.retired && (f.verb_level === null || f.verb_level <= verbLevel))
       .map((f) => f.text),
     ...mine,
   ];
@@ -173,11 +175,24 @@ export async function newStoryCost(
   const request = buildRequest({
     known,
     wordsLearned: status.wordsLearned,
-    verbLevel: profile.verb_level,
+    verbLevel: await courseVerbLevel(profile, d),
     stories: stories.filter((x) => !isTranslation(x)),
     rng: createAppRng(),
   });
-  return storyCost(model, buildStoryPrompt(request).length, request.limit);
+  return storyCost(
+    model,
+    buildStoryPrompt({ ...request, ...storyLanguageParts() }).length,
+    request.limit,
+  );
+}
+
+/**
+ * The course a new story is written in, and for Swahili the language its meanings and
+ * questions are in (decision 314). Kinyarwanda sends neither, as every build before it did.
+ */
+export function storyLanguageParts(): { language?: 'sw'; meaning?: 'rw' } {
+  if (courseLanguage === 'rw') return {};
+  return { language: 'sw', ...(storyMeaning() === 'rw' ? { meaning: 'rw' as const } : {}) };
 }
 
 /** A learner's own text, translated (decision 217), rather than a story written for them. */
@@ -206,7 +221,15 @@ export async function translateText(
   const known = await knownWords(d);
   const { data: out, error } = await supabase.functions.invoke<{ story: Omit<StoryRow, 'dirty'> }>(
     'generate-story',
-    { body: { action: 'translate', text, known, model } },
+    {
+      body: {
+        action: 'translate',
+        text,
+        known,
+        model,
+        ...(courseLanguage === 'rw' ? {} : { language: courseLanguage }),
+      },
+    },
   );
   if (error || !out?.story) {
     let message = 'The text could not be translated. Try again in a minute.';
@@ -289,11 +312,12 @@ export async function newStory(
     ...buildRequest({
       known,
       wordsLearned: status.wordsLearned,
-      verbLevel: profile.verb_level,
+      verbLevel: await courseVerbLevel(profile, d),
       stories: stories.filter((x) => !isTranslation(x)),
       rng: createAppRng(),
     }),
     ...topicPart(met, topic),
+    ...storyLanguageParts(),
     model,
   };
   const { data: out, error } = await supabase.functions.invoke<{ story: Omit<StoryRow, 'dirty'> }>(
@@ -437,6 +461,8 @@ export interface StoryNewWord {
   word: string;
   /** Its meaning in the story, from the glossary. */
   en: string;
+  /** Its Kinyarwanda meaning, in a Swahili story read from Kinyarwanda (decision 314). */
+  kin?: string;
   /** The course item it is a form of, if any. */
   itemId: string | null;
   /** Already coming up in Learn: introduced, or added from a story. */
@@ -497,6 +523,7 @@ export async function storyNewWords(
     out.push({
       word,
       en: g.en,
+      ...(g.kin ? { kin: g.kin } : {}),
       itemId,
       queued: itemId ? queued.has(itemId) : false,
       mine: myWords.has(word),

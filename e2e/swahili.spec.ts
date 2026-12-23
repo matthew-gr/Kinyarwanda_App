@@ -26,7 +26,7 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
 
   // Home in Swahili: only the modules its course has.
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('Five ways to practise')).toBeVisible();
+  await expect(page.getByText('Six ways to practise')).toBeVisible();
   await expect(page.getByText('Verb Builder').first()).toBeVisible();
   await expect(page.getByText('Noun Classes')).toHaveCount(0);
   await expect(page.getByText('Already know some Swahili?')).toBeVisible();

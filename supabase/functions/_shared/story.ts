@@ -27,7 +27,29 @@ export interface StoryRequest {
   topic?: string;
   /** Which Claude model writes it, from STORY_MODELS. Left out, the first one does. */
   model?: string;
+  /** The course the story is in: Kinyarwanda, or Swahili (decision 314). Left out: Kinyarwanda. */
+  language?: StoryLanguage;
+  /**
+   * The language the learner learns from (decision 314): English, or for Swahili also
+   * Kinyarwanda. With Kinyarwanda, each line, word and the title come back in Kinyarwanda as
+   * well as English, and the questions are asked in Kinyarwanda. Left out: English.
+   */
+  meaning?: MeaningLanguage;
 }
+
+/** A course a story can be written in. */
+export type StoryLanguage = 'rw' | 'sw';
+/** A language a story's meanings and questions can be given in. */
+export type MeaningLanguage = 'en' | 'rw';
+
+const STORY_LANGUAGE_NAMES: Record<StoryLanguage, string> = { rw: 'Kinyarwanda', sw: 'Swahili' };
+
+/** "Kinyarwanda" or "Swahili", for a story's course. */
+export const storyLanguageName = (lang: StoryLanguage = 'rw') => STORY_LANGUAGE_NAMES[lang];
+
+/** Kinyarwanda meanings are for Swahili stories only: a Kinyarwanda story is read from English. */
+export const meaningFor = (r: Pick<StoryRequest, 'language' | 'meaning'>): MeaningLanguage =>
+  r.language === 'sw' && r.meaning === 'rw' ? 'rw' : 'en';
 
 /**
  * The models a learner may pick while stories are being compared. Only these are accepted, so
@@ -73,6 +95,9 @@ export function requestProblem(r: StoryRequest): string | null {
       r.focus.some((w) => typeof w !== 'string' || w.length === 0 || w.length > 60))
   )
     return 'focus';
+  if (r.language !== undefined && r.language !== 'rw' && r.language !== 'sw') return 'language';
+  if (r.meaning !== undefined && r.meaning !== 'en' && r.meaning !== 'rw') return 'meaning';
+  if (r.meaning === 'rw' && r.language !== 'sw') return 'meaning';
   if (
     r.topic !== undefined &&
     (typeof r.topic !== 'string' || !/^[A-Za-z][A-Za-z ,-]{0,39}$/.test(r.topic))
@@ -82,7 +107,8 @@ export function requestProblem(r: StoryRequest): string | null {
 }
 
 /** The verb forms each Verb Builder level allows, in words Claude can follow. */
-export function verbFormsFor(level: number): string {
+export function verbFormsFor(level: number, language: StoryLanguage = 'rw'): string {
+  if (language === 'sw') return swahiliVerbFormsFor(level);
   const forms = [
     'the present tense with -ra- (ndakina, arakina, barakina) for every subject: I, you, he or she, we, you all, they, and things',
   ];
@@ -101,6 +127,33 @@ export function verbFormsFor(level: number): string {
   return forms.join('; ');
 }
 
+/**
+ * Swahili's, by the same Verb Builder levels (decision 314; the levels' screens are in
+ * src/engine/verbLevels.ts). AI DRAFT, for a Swahili speaker to check.
+ */
+function swahiliVerbFormsFor(level: number): string {
+  const forms = [
+    'the present tense with -na- (ninacheza, anacheza, wanacheza) for every subject: I, you, he or she, we, you all, they, and things, and its negative (sichezi, hachezi)',
+  ];
+  if (level >= 2)
+    forms.push('the future with -ta- (atacheza)', 'the narrative "and then" with -ka- (akacheza)');
+  if (level >= 3)
+    forms.push(
+      'object markers before the verb for me, you, him or her, us, you all and them (ananipenda, ninawaona)',
+    );
+  if (level >= 4)
+    forms.push('the past tense with -li- (alicheza) and the perfect with -me- (amecheza)');
+  if (level >= 5)
+    forms.push(
+      'verb extensions: -ana for together or each other (wanapendana), -ia or -ea for someone (anampikia), -isha or -esha for making someone do it (anachekesha)',
+    );
+  if (level >= 6)
+    forms.push(
+      'the subjunctive for wishes and "let\'s" (tucheze), and helper verbs before the dictionary form (ninataka kucheza, ninaweza kucheza)',
+    );
+  return forms.join('; ');
+}
+
 /** The spec's prompt, filled in, then the format the app needs back. */
 export function buildStoryPrompt(r: StoryRequest): string {
   const tense = r.past ? 'Tell the story in the past tense' : 'Tell the story in the present tense';
@@ -114,8 +167,9 @@ export function buildStoryPrompt(r: StoryRequest): string {
   ]
     .filter(Boolean)
     .join('. ');
+  const lang = storyLanguageName(r.language);
   return [
-    `Please create a simple story in Kinyarwanda primarily using only the following words. About ${r.share}% of the words used in the story should be from the words provided. Use only these verb forms: ${verbFormsFor(r.verb_level)}. ${tense}. Use correct grammar and conjugation in every sentence. The story should not exceed ${r.limit} words.${feedback ? ` ${feedback}.` : ''}${
+    `Please create a simple story in ${lang} primarily using only the following words. About ${r.share}% of the words used in the story should be from the words provided. Use only these verb forms: ${verbFormsFor(r.verb_level, r.language)}. ${tense}. Use correct grammar and conjugation in every sentence. The story should not exceed ${r.limit} words.${feedback ? ` ${feedback}.` : ''}${
       r.focus?.length
         ? ` The learner has learned these words but not met them in a story yet: use each of them at least once, in a form that fits the sentence: ${r.focus.join(', ')}.`
         : ''
@@ -125,7 +179,9 @@ export function buildStoryPrompt(r: StoryRequest): string {
         : ''
     } Known words: ${r.known.join(', ')}`,
     '',
-    'Return it in the JSON format given: a short Kinyarwanda title and its English; the story one sentence at a time, each with a natural English translation; a glossary with every distinct word in the story exactly as it is written there (lowercase, without punctuation) and its short English meaning in that sentence; and 2 or 3 multiple-choice comprehension questions in simple English, each with 3 options and the index of the right one.',
+    meaningFor(r) === 'rw'
+      ? `Return it in the JSON format given: a short ${lang} title with its English ("title_en") and its Kinyarwanda ("title_kin"); the story one sentence at a time, each with a natural English translation ("en") and a natural Kinyarwanda translation ("kin"); a glossary with every distinct word in the story exactly as it is written there (lowercase, without punctuation) with its short English meaning ("en") and its short Kinyarwanda meaning ("kin") in that sentence; and 2 or 3 multiple-choice comprehension questions in simple Kinyarwanda, each with 3 options in Kinyarwanda and the index of the right one. The learner reads Kinyarwanda, so write the Kinyarwanda in natural, standard Kinyarwanda.`
+      : `Return it in the JSON format given: a short ${lang} title and its English; the story one sentence at a time, each with a natural English translation; a glossary with every distinct word in the story exactly as it is written there (lowercase, without punctuation) and its short English meaning in that sentence; and 2 or 3 multiple-choice comprehension questions in simple English, each with 3 options and the index of the right one.`,
   ].join('\n');
 }
 
@@ -171,19 +227,63 @@ export const STORY_SCHEMA = {
   },
 } as const;
 
+/**
+ * The schema for a story read from Kinyarwanda (decision 314): STORY_SCHEMA with a Kinyarwanda
+ * title, line and word meaning ("kin") beside each English one.
+ */
+export const STORY_SCHEMA_KIN = {
+  ...STORY_SCHEMA,
+  required: [...STORY_SCHEMA.required, 'title_kin'],
+  properties: {
+    ...STORY_SCHEMA.properties,
+    title_kin: { type: 'string' },
+    sentences: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['rw', 'en', 'kin'],
+        properties: { rw: { type: 'string' }, en: { type: 'string' }, kin: { type: 'string' } },
+      },
+    },
+    glossary: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['word', 'en', 'kin'],
+        properties: { word: { type: 'string' }, en: { type: 'string' }, kin: { type: 'string' } },
+      },
+    },
+  },
+} as const;
+
+/** The schema a story's answer must follow, by the language it is read from. */
+export const storySchema = (meaning: MeaningLanguage) =>
+  meaning === 'rw' ? STORY_SCHEMA_KIN : STORY_SCHEMA;
+
+/** The system prompt for writing a story in a course's language. */
+export const storySystem = (lang: StoryLanguage = 'rw') =>
+  `You write short, natural stories in ${storyLanguageName(lang)} for adult learners, using standard spelling.`;
+
 export interface StoryText {
   title: string;
   title_en: string;
-  sentences: { rw: string; en: string }[];
-  glossary: { word: string; en: string }[];
+  /** The title in Kinyarwanda, for a Swahili story read from Kinyarwanda (decision 314). */
+  title_kin?: string;
+  /** `rw` is the line in the story's language (Swahili in a Swahili story); `kin` as for the title. */
+  sentences: { rw: string; en: string; kin?: string }[];
+  glossary: { word: string; en: string; kin?: string }[];
   questions: { question: string; options: string[]; answer: number }[];
 }
 
 /** Checks Claude's answer has what the reader needs. */
-export function storyProblem(s: StoryText): string | null {
+export function storyProblem(s: StoryText, meaning: MeaningLanguage = 'en'): string | null {
   if (!s.title?.trim()) return 'no title';
   if (!Array.isArray(s.sentences) || s.sentences.length === 0) return 'no sentences';
   if (s.sentences.some((x) => !x.rw?.trim() || !x.en?.trim())) return 'an empty sentence';
+  if (meaning === 'rw' && s.sentences.some((x) => !x.kin?.trim()))
+    return 'a sentence without its Kinyarwanda';
   if (!Array.isArray(s.questions)) return 'no questions';
   for (const q of s.questions) {
     if (!Array.isArray(q.options) || q.options.length < 2) return 'a question without options';
@@ -276,15 +376,16 @@ export const TRANSLATE_SCHEMA = {
 } as const;
 
 /** The request to Claude for a translation. */
-export function buildTranslatePrompt(text: string): string {
+export function buildTranslatePrompt(text: string, language: StoryLanguage = 'rw'): string {
+  const lang = storyLanguageName(language);
   return [
-    'Translate this English text into natural, standard Kinyarwanda for an adult learner.',
+    `Translate this English text into natural, standard ${lang} for an adult learner.`,
     'Go sentence by sentence, in order. For each sentence give "en", the English sentence as',
-    'written (fix nothing but stray spaces), and "rw", its Kinyarwanda translation. Keep',
+    `written (fix nothing but stray spaces), and "rw", its ${lang} translation. Keep`,
     'names as they are. If the text is a well-known passage, such as a Bible verse, use the',
-    'wording of the standard Kinyarwanda version where you know it.',
-    'Give a short "title" in Kinyarwanda and "title_en" in English, and a "glossary" of up to',
-    '15 words from the Kinyarwanda that a learner may not know, each with its English.',
+    `wording of the standard ${lang} version where you know it.`,
+    `Give a short "title" in ${lang} and "title_en" in English, and a "glossary" of up to`,
+    `15 words from the ${lang} that a learner may not know, each with its English.`,
     '',
     'The text:',
     '"""',
