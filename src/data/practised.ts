@@ -39,6 +39,7 @@ const BY_PATH: ReadonlyArray<[RegExp, string]> = [
   [/^\/drills\/building/, 'Word Building'],
   [/^\/drills\/elision/, 'Elision'],
   [/^\/walk/, 'Nyamirambo Walk'],
+  [/^\/cousins/, 'Kinyarwanda Cousins'],
 ];
 
 export function lastPractised(): Record<string, number> {

@@ -12,7 +12,7 @@ import { scheduleFirst, scheduleNext, type SchedulerKind } from './schedule';
 export interface LogEvent {
   id: string;
   itemId: string;
-  module: 'learn' | 'review' | 'placement';
+  module: 'learn' | 'review' | 'placement' | 'cousins';
   result: AnswerResult;
   /** Epoch milliseconds. */
   answeredAt: number;
@@ -29,6 +29,8 @@ export interface ItemProgress {
   missed: number;
   /** True when the placement check, not Learn, put the item in Review. */
   placed?: boolean;
+  /** True when Kinyarwanda Cousins, not Learn, put the item in Review (decision 314). */
+  cousin?: boolean;
 }
 
 /** The Review stage a placed word starts at: a week between reviews, then a month. */
@@ -80,6 +82,19 @@ export function rebuildProgress(
         p.graduatedAt = e.answeredAt;
         p.placed = true;
         p.review = placedSchedule(e.id, e.answeredAt, kind);
+      }
+      continue;
+    }
+    if (e.module === 'cousins') {
+      // Answered right through its Kinyarwanda cousin: straight into Review at the first stage,
+      // as Learn's graduation does (decision 314). A miss there is counted and moves nothing.
+      if (e.result === 'got') p.got++;
+      else p.missed++;
+      if (p.graduatedAt === null && e.result === 'got') {
+        p.learnStreak = 0;
+        p.graduatedAt = e.answeredAt;
+        p.cousin = true;
+        p.review = scheduleFirst(kind, e.answeredAt);
       }
       continue;
     }

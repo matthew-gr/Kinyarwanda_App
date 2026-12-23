@@ -2,7 +2,13 @@
 // another device. Learn decks keep their own round order; Review rows take the replayed
 // schedule.
 
-import { createLearnState, learnConfigFor, reconcileOrder, type Deck } from '../engine/learn';
+import {
+  createLearnState,
+  learnConfigFor,
+  markKnown,
+  reconcileOrder,
+  type Deck,
+} from '../engine/learn';
 import { mergeLearnState, rebuildProgress } from '../engine/progress';
 import { db, type KinyaDb, type LearnStateRow, type ReviewItem } from './db';
 import { deckCards } from './repo';
@@ -36,6 +42,11 @@ export async function applyProgress(now: number, d: KinyaDb = db): Promise<void>
       getScheduler(),
     );
 
+    // Words Kinyarwanda Cousins put in Review sit anywhere in the course's order, so Learn
+    // moves past just them, as on the device that learned them (decision 314); otherwise
+    // folding them in would introduce every word before them.
+    const cousins = [...progress].filter(([, p]) => p.cousin).map(([id]) => id);
+
     // Only words still in the course or on the learner's list come back into Review.
     const known = new Set<string>();
     for (const deck of DECKS) {
@@ -53,7 +64,7 @@ export async function applyProgress(now: number, d: KinyaDb = db): Promise<void>
         ...row,
         // My words added on another device join the deck before progress is folded in.
         state: mergeLearnState(
-          deck === 'mine' ? reconcileOrder(row.state, items) : row.state,
+          markKnown(deck === 'mine' ? reconcileOrder(row.state, items) : row.state, cousins),
           progress,
         ),
         updated_at: iso,

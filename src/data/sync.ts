@@ -211,6 +211,8 @@ async function push(userId: string, d: KinyaDb): Promise<void> {
         .toArray()
     )
       .filter((e) => !heldBack.has(e.id))
+      // Cousins answers wait until the server knows the module, without holding up the rest.
+      .filter((e) => cousinsOnServer || e.module !== 'cousins')
       .slice(0, PUSH_BATCH);
     if (found.length === 0) return;
     for (const e of found) uploading.add(e.id);
@@ -219,7 +221,14 @@ async function push(userId: string, d: KinyaDb): Promise<void> {
       const batch = (await d.answer_events.bulkGet(found.map((e) => e.id))).filter(
         (e): e is AnswerEvent => e !== undefined,
       );
-      if (batch.length > 0) await upload(batch);
+      if (batch.length > 0) {
+        try {
+          await upload(batch);
+        } catch (error) {
+          if (!cousinsOnServer || !batch.some((e) => e.module === 'cousins')) throw error;
+          cousinsOnServer = false;
+        }
+      }
     } finally {
       for (const e of found) uploading.delete(e.id);
     }
@@ -246,6 +255,12 @@ async function push(userId: string, d: KinyaDb): Promise<void> {
       .modify({ synced: 1 });
   }
 }
+
+/**
+ * False once the server has turned a Kinyarwanda Cousins answer away: it predates migration
+ * 20261223090000_cousin_answers (decision 314). Those answers stay on the phone until then.
+ */
+let cousinsOnServer = true;
 
 /** Answers on their way up: an answer can't be undone then (decision 205). */
 const uploading = new Set<string>();
