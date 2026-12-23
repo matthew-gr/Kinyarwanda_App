@@ -15,6 +15,7 @@ import type { Item, ItemForm } from '../engine/types';
 import { playAudio, shapeOf } from './cardText';
 import { WordNotesPanel, WordParts } from './WordParts';
 import { languageName } from '../data/language';
+import { learnsFromKinyarwanda } from '../data/learnFrom';
 
 interface Entry extends Searchable {
   item: Item;
@@ -41,6 +42,7 @@ async function loadEntries(): Promise<Entry[]> {
         kind: i.kind,
         base: i.base,
         en: i.en,
+        english: i.english,
         rank: i.rank,
         forms: fs.filter((f) => f.text !== i.base).map((f) => f.text),
         item: i,
@@ -75,7 +77,11 @@ export function Search() {
         className="field-input body"
         type="search"
         aria-label="Search words and phrases"
-        placeholder={`A word in ${languageName} or English`}
+        placeholder={
+          learnsFromKinyarwanda
+            ? `A word in ${languageName}, Kinyarwanda or English`
+            : `A word in ${languageName} or English`
+        }
         autoFocus
         value={query}
         onChange={(e) => {

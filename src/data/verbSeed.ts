@@ -4,6 +4,7 @@
 
 import { setVerbGrammar, SW_GRAMMAR, type Verb, type VerbForm } from '../engine/verbs';
 import { courseLanguage } from './language';
+import { verbFormWithMeaning, verbWithMeaning } from './meanings';
 import seed from './seed/verbs.json';
 
 // Swahili's table is its own file, fetched only on a Swahili device.
@@ -13,8 +14,11 @@ const chosen = (
   verbs: unknown[];
   verb_forms: unknown[];
 };
-export const bundledVerbs = chosen.verbs as Verb[];
-export const bundledVerbForms = chosen.verb_forms as VerbForm[];
+// Meanings in the language the learner learns from (decision 313): English, or Kinyarwanda.
+export const bundledVerbs = (chosen.verbs as Verb[]).map((v) => verbWithMeaning(v));
+export const bundledVerbForms = (chosen.verb_forms as VerbForm[]).map((f) =>
+  verbFormWithMeaning(f),
+);
 
 // The tiles teach the course language's pieces.
 if (courseLanguage === 'sw') setVerbGrammar(SW_GRAMMAR);

@@ -52,6 +52,7 @@ export async function loadPlacementPool(d: KinyaDb = db): Promise<PlacementPool>
       rank: i.rank,
       text: i.base,
       en: i.en,
+      ...(i.english === undefined ? {} : { english: i.english }),
       audio: baseForm.get(i.id)?.audio_path ?? null,
     }));
   // Verb forms for people (not "it"), at Verb Builder levels 1 to 3.

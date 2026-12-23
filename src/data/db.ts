@@ -9,6 +9,7 @@ import type { Item, ItemForm, NumberPhrase } from '../engine/types';
 import type { StoryFeedback } from '../engine/stories';
 import type { VerbState } from '../engine/verbs';
 import { language } from './language';
+import { showLearnFromMeanings } from './meanings';
 
 export interface LearnStateRow {
   deck: Deck;
@@ -330,3 +331,5 @@ export class KinyaDb extends Dexie {
 
 /** The course language's database: Kinyarwanda's is the original one (decision 296). */
 export const db = new KinyaDb(language.dbName);
+// Course rows come out with their meanings in the language the learner learns from (decision 313).
+showLearnFromMeanings(db);
