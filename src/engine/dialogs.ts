@@ -55,6 +55,21 @@ export interface Dialog {
   title: string;
   groups: DialogGroup[];
   updatedAt: string;
+  /** The ready-made dialog it was copied from (decision 312), so opening it again finds it. */
+  starter?: string;
+}
+
+/**
+ * A ready-made dialog (decision 312), for a course without conversation levels to start from:
+ * its groups in order, each with an arrow to the next. A learner gets a copy to change as they
+ * like. Lines may hold the conversations' slots ({name}), filled when copied.
+ */
+export interface StarterDialog {
+  id: string;
+  title: string;
+  /** What it practises, in a few words. */
+  goal: string;
+  groups: { role: GroupRole; lines: { rw: string; en: string }[] }[];
 }
 
 /** The groups with an arrow to this one. */
@@ -249,4 +264,52 @@ export function dialogFromLevel(
     groups.push(them, mine);
   }
   return { id: newId(), title: level.title, groups, updatedAt: now };
+}
+
+/** A learner's copy of a ready-made dialog: its groups in order, each pointing to the next. */
+export function dialogFromStarter(
+  starter: StarterDialog,
+  fill: (text: string) => string,
+  newId: () => string,
+  now: string,
+): Dialog {
+  const groups: DialogGroup[] = starter.groups.map((g) => ({
+    id: newId(),
+    role: g.role,
+    lines: g.lines.map((l) => ({ id: newId(), rw: fill(l.rw), en: fill(l.en) })),
+    next: [],
+  }));
+  groups.forEach((g, i) => {
+    const after = groups[i + 1];
+    if (after) g.next.push(after.id);
+  });
+  return { id: newId(), title: starter.title, groups, updatedAt: now, starter: starter.id };
+}
+
+/**
+ * The ready-made dialogs as pairs, for suggested answers: each group of theirs with the
+ * learner's lines in the group after it. Merged like the conversations' pairs.
+ */
+export function starterPairs(
+  starters: readonly StarterDialog[],
+  fill: (text: string) => string,
+): SuggestedPair[] {
+  const by = new Map<string, SuggestedPair>();
+  for (const s of starters)
+    s.groups.forEach((g, i) => {
+      const after = s.groups[i + 1];
+      if (!isTheirs(g.role) || !after || isTheirs(after.role)) return;
+      for (const l of g.lines) {
+        const them = { rw: fill(l.rw), en: fill(l.en) };
+        const key = normalizeReply(them.rw);
+        const pair = by.get(key) ?? { them, replies: [] };
+        for (const r of after.lines) {
+          const rw = fill(r.rw);
+          if (!pair.replies.some((x) => sameLine(x.rw, rw)))
+            pair.replies.push({ rw, en: fill(r.en) });
+        }
+        by.set(key, pair);
+      }
+    });
+  return [...by.values()];
 }

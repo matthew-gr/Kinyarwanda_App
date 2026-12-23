@@ -18,16 +18,24 @@ import {
   loadPhrases,
   newLineId,
   onDialogs,
+  openStarter,
   removeDialog,
   removeGroup,
   searchPhrases,
+  starterDialogs,
   suggestionPairs,
   toggleLink,
   updateDialog,
   withGroup,
   type Phrase,
 } from '../data/dialogs';
-import { hasFeature } from '../data/language';
+import {
+  DRAFT_LANGUAGES,
+  courseLanguage,
+  hasFeature,
+  language,
+  languageName,
+} from '../data/language';
 import { addMyWord, InCourseError } from '../data/myWords';
 import { LEVELS } from '../engine/conversation';
 import {
@@ -158,8 +166,56 @@ function DialogList({ list }: { list: readonly Dialog[] }) {
             </button>
           </div>
         ) : null}
+        <ReadyMade list={list} />
       </div>
     </main>
+  );
+}
+
+/**
+ * Ready-made dialogs (decision 312), for a course without conversations to start from: open one
+ * to practise it as it is, or change it. Opening it again goes back to the learner's copy.
+ */
+function ReadyMade({ list }: { list: readonly Dialog[] }) {
+  const navigate = useNavigate();
+  const starters = starterDialogs();
+  if (!starters.length) return null;
+  return (
+    <section className="panel stack-tight" aria-labelledby="ready-made-title">
+      <h2 id="ready-made-title" className="body-small-bold">
+        Ready-made dialogs
+      </h2>
+      <p className="body-small">
+        Open one to practise it, then change it as you like.
+        {DRAFT_LANGUAGES.has(courseLanguage)
+          ? ` A ${languageName} speaker hasn’t checked these lines yet.`
+          : ''}
+      </p>
+      <ul className="audio-rows" aria-label="Ready-made dialogs">
+        {starters.map((s) => {
+          const have = list.some((d) => d.starter === s.id);
+          return (
+            <li key={s.id} className="audio-row">
+              <span className="audio-row-text">
+                <span className="body-bold">{s.title}</span>{' '}
+                <span className="body-small">{s.goal}</span>
+              </span>
+              <button
+                type="button"
+                className="btn btn-missed btn-small"
+                aria-label={`${have ? 'Open' : 'Add'} ${s.title}`}
+                onClick={() => {
+                  const d = openStarter(s.id);
+                  if (d) navigate(`/dialogs/${d.id}`);
+                }}
+              >
+                {have ? 'Open' : 'Add'}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -334,7 +390,7 @@ function GroupCard({
                   setOpen(next);
                 }}
               >
-                <span lang="rw" className="body-bold">
+                <span lang={language.tag} className="body-bold">
                   {l.rw}
                 </span>
               </button>{' '}
@@ -396,7 +452,7 @@ function GroupCard({
                   className="kn-reset-btn dialog-found-btn"
                   onClick={() => addLine({ rw: p.rw, en: p.en, itemId: p.itemId })}
                 >
-                  <span lang="rw" className="body-bold">
+                  <span lang={language.tag} className="body-bold">
                     {p.rw}
                   </span>{' '}
                   <span className="body-small">
@@ -430,7 +486,11 @@ function GroupCard({
       </form>
       {suggested.length ? (
         <div className="dialog-suggest body-small">
-          <p className="body-small-bold">Answers from the conversations</p>
+          <p className="body-small-bold">
+            {hasFeature('conversations')
+              ? 'Answers from the conversations'
+              : 'Answers from the ready-made dialogs'}
+          </p>
           <div className="mywords-tags">
             {suggested.slice(0, 6).map((r) => (
               <button
@@ -596,8 +656,8 @@ function Practice({
           <ol className="dialog-said body-small" aria-label="Said so far">
             {said.map((s, i) => (
               <li key={i}>
-                {s.them ? <span lang="rw">{s.them}</span> : null} →{' '}
-                <span lang="rw" className="body-bold">
+                {s.them ? <span lang={language.tag}>{s.them}</span> : null} →{' '}
+                <span lang={language.tag} className="body-bold">
                   {s.me}
                 </span>
               </li>
@@ -607,7 +667,7 @@ function Practice({
         {turn?.mine ? (
           <section className="panel stack-tight" aria-label="Your turn">
             <p className="body-small">You said:</p>
-            <p lang="rw" className="h3-bold">
+            <p lang={language.tag} className="h3-bold">
               {turn.line.rw}
             </p>
             <p className="body-small">Go on: say more.</p>
@@ -616,11 +676,11 @@ function Practice({
           <section className="panel stack-tight" aria-label="Their turn">
             <p className="body-small">{ROLE_NAMES[turn.group.role]}:</p>
             {turn.before.map((l) => (
-              <p key={l.id} lang="rw" className="body-bold dialog-before">
+              <p key={l.id} lang={language.tag} className="body-bold dialog-before">
                 {l.rw}
               </p>
             ))}
-            <p lang="rw" className="h3-bold">
+            <p lang={language.tag} className="h3-bold">
               {turn.line.rw}
             </p>
             {english ? (
@@ -665,7 +725,7 @@ function Practice({
                   <span className="body-small-bold">Your answer</span>
                   <input
                     className="field-input body"
-                    lang="rw"
+                    lang={language.tag}
                     autoComplete="off"
                     autoCapitalize="off"
                     value={typed}

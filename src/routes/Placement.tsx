@@ -15,6 +15,7 @@ import {
 } from '../engine/placement';
 import { createAppRng } from '../engine/random';
 import { playAudio } from './cardText';
+import { language, languageName } from '../data/language';
 
 /** What a learner at the placement point can follow, in a sentence. */
 function canDo(point: number): string {
@@ -76,7 +77,7 @@ export function Placement() {
       {!state ? (
         <section className="panel stack" aria-labelledby="placement-title">
           <h2 id="placement-title" className="h2-bold">
-            Already know some Kinyarwanda?
+            Already know some {languageName}?
           </h2>
           <p className="body">
             About five minutes of questions: pick what each word means, or &ldquo;
@@ -99,7 +100,7 @@ export function Placement() {
             Question {asked + 1}
             {q.kind === 'verb' ? ' · Verb forms' : ''}
           </p>
-          <p className="flash-word placement-word" lang="rw">
+          <p className="flash-word placement-word" lang={language.tag}>
             {q.prompt}
           </p>
           {q.audio ? (

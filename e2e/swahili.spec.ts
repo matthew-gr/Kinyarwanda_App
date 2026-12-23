@@ -29,7 +29,7 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
   await expect(page.getByText('Five ways to practise')).toBeVisible();
   await expect(page.getByText('Verb Builder').first()).toBeVisible();
   await expect(page.getByText('Noun Classes')).toHaveCount(0);
-  await expect(page.getByText('Already know some Swahili?')).toHaveCount(0);
+  await expect(page.getByText('Already know some Swahili?')).toBeVisible();
   await expect(page.getByText('0 of 100 learned')).toBeVisible();
 
   // The Swahili course starts with jambo.
@@ -57,4 +57,48 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
   await page.getByRole('button', { name: /^Words/ }).click();
   await expect(page.getByText('New card')).toBeVisible();
   expect(await cardWord(page)).toBe('muraho');
+});
+
+// Decision 312: Swahili has the placement check and ready-made dialogs.
+test('Swahili: the placement check asks Swahili words, and ready-made dialogs open and practise', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.course-language', 'sw'));
+  await page.goto('/profile');
+  await expect(page.getByText('You’re learning Swahili.')).toBeVisible();
+  await expect(page.getByText(/Already know some Swahili\? About five minutes/)).toBeVisible();
+  await page.getByRole('link', { name: 'Take the placement check' }).click();
+  await expect(page.getByRole('heading', { name: 'Already know some Swahili?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.placement-word')).toHaveAttribute('lang', 'sw');
+  await expect(page.locator('.placement-choices').getByRole('button')).toHaveCount(5);
+
+  // The ready-made dialogs: add one, find it complete, practise it.
+  await page.goto('/dialogs');
+  const ready = page.getByRole('list', { name: 'Ready-made dialogs' });
+  await expect(ready).toContainText('At the market');
+  await expect(page.getByText(/A Swahili speaker hasn’t checked these lines yet/)).toBeVisible();
+  await ready.getByRole('button', { name: 'Add At the market' }).click();
+  await expect(page.locator('.dialog-group').first()).toContainText('Karibu! Unataka nini?');
+  await expect(page.getByRole('status', { name: 'Still missing' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Practise this dialog' }).click();
+  await expect(page.getByRole('region', { name: 'Their turn' })).toContainText(/Karibu/);
+  await page.getByLabel('Your answer').fill('nataka nyanya');
+  await page.getByRole('button', { name: 'Answer', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Your turn' })).toContainText('Nataka nyanya');
+  await page.getByLabel('Your answer').fill('Bei gani?');
+  await page.getByRole('button', { name: 'Answer', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Their turn' })).toContainText(/elfu moja/i);
+
+  // Opening it again goes back to the same copy.
+  await page.getByRole('button', { name: 'Back to the dialog' }).click();
+  await page.getByRole('button', { name: 'Back to Dialogs' }).click();
+  await expect(page.getByRole('list', { name: 'Your dialogs' }).getByRole('listitem')).toHaveCount(
+    1,
+  );
+  await ready.getByRole('button', { name: 'Open At the market' }).click();
+  await page.getByRole('button', { name: 'Back to Dialogs' }).click();
+  await expect(page.getByRole('list', { name: 'Your dialogs' }).getByRole('listitem')).toHaveCount(
+    1,
+  );
 });

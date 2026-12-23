@@ -412,7 +412,7 @@ function PlacementPanel() {
       <p className="body">
         {last
           ? `Last check: about the first ${last.point} words, Verb Builder level ${last.verbLevel}. A retake only adds words.`
-          : 'Already know some Kinyarwanda? About five minutes of questions puts the words you know straight into Review.'}
+          : `Already know some ${languageName}? About five minutes of questions puts the words you know straight into Review.`}
       </p>
       <Link to="/placement" className="btn btn-missed">
         {last ? 'Take it again' : 'Take the placement check'}
