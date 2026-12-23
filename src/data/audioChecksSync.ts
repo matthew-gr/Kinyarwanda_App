@@ -71,3 +71,27 @@ export async function pushAudioChecks(userId: string, d: KinyaDb): Promise<void>
   }
   writeSent(userId, { ...checks });
 }
+
+/**
+ * When the signed-in learner's wrong marks reached the server (decision 319): the time for
+ * marks made before this device kept one. Empty when signed out.
+ */
+export async function wrongMarkTimes(): Promise<Record<string, number>> {
+  const client = supabase;
+  if (!client) return {};
+  const { data: session } = await client.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) return {};
+  const { data, error } = await client
+    .from('audio_checks')
+    .select('form_id, updated_at')
+    .eq('user_id', userId)
+    .eq('check', 'wrong');
+  if (error) throw error;
+  return Object.fromEntries(
+    ((data ?? []) as { form_id: string; updated_at: string }[]).map((r) => [
+      r.form_id,
+      Date.parse(r.updated_at),
+    ]),
+  );
+}

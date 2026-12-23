@@ -37,6 +37,18 @@ test('Search finds words by their Kinyarwanda, their forms and their English', a
   await page.getByRole('button', { name: 'Add to my words' }).click();
   await expect(page.getByText('Added to My words. Learn it there.')).toBeVisible();
 
+  // Search finds own words too, by either side (decision 319).
+  await page.reload();
+  await page.getByRole('searchbox', { name: 'Search words and phrases' }).fill('a test w');
+  const mine = page
+    .getByRole('list', { name: 'Results' })
+    .getByRole('button', { name: /umutestiwo/ });
+  await expect(mine).toContainText('· my word');
+  await mine.click();
+  await expect(page.getByRole('region', { name: 'About umutestiwo' })).toContainText(
+    'One of your own words',
+  );
+
   // And amazi went next in line in Learn: the next word not introduced yet.
   const next = await page.evaluate(
     () =>

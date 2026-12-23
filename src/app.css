@@ -3379,3 +3379,36 @@ textarea.field-input {
 .real-talk-edit {
   text-decoration: underline;
 }
+
+.split-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+}
+
+.split-class-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.split-class-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.audio-row-actions {
+  display: block;
+}
+
+.audio-batch-todo {
+  border-left: 4px solid var(--yellow-stat);
+  padding-left: 8px;
+}
+
+.audio-batch-flag {
+  color: var(--yellow-stat);
+}

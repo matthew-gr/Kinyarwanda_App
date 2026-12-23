@@ -147,13 +147,25 @@ export function formClass(item: Item, form: ItemForm): string | null {
   return (form.number === 'plural' && many ? many : one) || null;
 }
 
-/** Four classes to choose from, the right one among them, in number order. */
-export function classChoices(answer: string, rng: () => number = Math.random): string[] {
-  const others = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14']
-    .filter((c) => c !== answer && c !== answer.replace('a', ''))
-    .map((c) => ({ c, k: rng() }))
-    .sort((a, b) => a.k - b.k)
-    .slice(0, 3)
-    .map((x) => x.c);
-  return [answer, ...others].sort((a, b) => parseFloat(a) - parseFloat(b));
-}
+/** Every class to choose from (decision 319), in number order. */
+export const CLASS_CHOICES = [
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '10',
+  '11',
+  '12',
+  '13',
+  '14',
+  '15',
+  '16',
+] as const;
+
+/** The choice that counts as the class: 1a as 1, 2a as 2. */
+export const choiceOf = (cls: string) => cls.replace('a', '');

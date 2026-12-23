@@ -7,11 +7,22 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useNavigate, useSearchParams } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { cx } from '../components/cx';
-import { errorText, isAdmin, queueRerecord, withdrawRerecord } from '../data/admin';
+import {
+  decideAudioRequest,
+  errorText,
+  isAdmin,
+  listAudioRequests,
+  queueRerecord,
+  runRerecords,
+  withdrawRerecord,
+  type AudioRequestView,
+} from '../data/admin';
+import { wrongMarkTimes } from '../data/audioChecksSync';
 import {
   audioCheckOf,
   audioChecksVersion,
   clearRerecordRequest,
+  markedAtOf,
   onAudioChecks,
   setAudioCheck,
 } from '../data/audioChecks';
@@ -46,12 +57,23 @@ const FILTERS: [Filter, string][] = [
 /** Rows shown at once; a search narrows the rest. */
 const SHOWN = 50;
 
-/** The marks are the words' and phrases'; the number drills' recordings are listed apart. */
-const matches = (r: Recording, f: Filter) =>
+type Row = Recording & { request: AudioRequestView | null };
+
+/**
+ * The marks are the words' and phrases'; the number drills' recordings are listed apart. Marked
+ * wrong also holds the re-record requests waiting for an admin (decision 319): one list, where
+ * Admin had a second.
+ */
+const matches = (r: Row, f: Filter) =>
   f === 'all' ||
   (f === 'numbers'
     ? r.table === 'number_phrases'
-    : r.table === 'item_forms' && (f === 'unchecked' ? r.mark === null : r.mark === f));
+    : r.table === 'item_forms' &&
+      (f === 'unchecked'
+        ? r.mark === null && !r.request
+        : f === 'wrong'
+          ? r.mark === 'wrong' || r.request !== null
+          : r.mark === f));
 
 export function AudioEditor() {
   const navigate = useNavigate();
@@ -69,6 +91,23 @@ export function AudioEditor() {
   const [batch, setBatch] = useState<string | null>(params.get('take'));
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [showBatches, setShowBatches] = useState(false);
+  /** Re-record requests waiting, and when this learner's wrong marks reached the server. */
+  const [requests, setRequests] = useState<AudioRequestView[]>([]);
+  const [serverTimes, setServerTimes] = useState<Record<string, number>>({});
+  const [rowError, setRowError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    void wrongMarkTimes()
+      .then((t) => alive && setServerTimes(t))
+      .catch(() => undefined);
+    if (admin)
+      void listAudioRequests()
+        .then((r) => alive && setRequests(r))
+        .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [admin, reload]);
   useEffect(() => {
     if (!showBatches || !admin) return;
     let alive = true;
@@ -95,17 +134,44 @@ export function AudioEditor() {
 
   // Marks change while the page is open (the editor clears one after a save).
   const version = useSyncExternalStore(onAudioChecks, audioChecksVersion);
-  const rows = useMemo(
-    () => (list ?? []).map((r) => ({ ...r, mark: audioCheckOf(r.formId) })),
+  const rows = useMemo<Row[]>(
+    () =>
+      (list ?? []).map((r) => ({
+        ...r,
+        mark: audioCheckOf(r.formId),
+        request: requests.find((q) => q.form_id === r.formId) ?? null,
+      })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [list, version],
+    [list, version, requests],
   );
+  /** When a row was marked wrong or asked for again, newest first (decision 319). */
+  const markedWhen = (r: Row) =>
+    Math.max(
+      markedAtOf(r.formId) ?? 0,
+      serverTimes[r.formId] ?? 0,
+      r.request ? Date.parse(r.request.created_at) : 0,
+    );
   const q = query.trim().toLowerCase();
-  const shown = rows.filter(
+  const filtered = rows.filter(
     (r) =>
       matches(r, filter) &&
       (!q || r.text.toLowerCase().includes(q) || r.en.toLowerCase().includes(q)),
   );
+  const shown =
+    filter === 'wrong' ? [...filtered].sort((a, b) => markedWhen(b) - markedWhen(a)) : filtered;
+  const decide = async (r: Row, approve: boolean) => {
+    setRowError('');
+    try {
+      await decideAudioRequest(r.request!.id, approve);
+      if (approve) {
+        setAudioCheck(r.formId, 'wrong');
+        await runRerecords(false);
+      } else setAudioCheck(r.formId, 'ok');
+      setReload((n) => n + 1);
+    } catch (e) {
+      setRowError(errorText(e));
+    }
+  };
 
   return (
     <main className="screen screen-learn">
@@ -162,13 +228,25 @@ export function AudioEditor() {
                   );
                   const wrong = b.formIds.filter((id) => audioCheckOf(id) === 'wrong').length;
                   const right = b.formIds.filter((id) => audioCheckOf(id) === 'ok').length;
+                  // Highlighted until every word is marked right (decision 319).
+                  const todo = b.formIds.length - right;
                   return (
-                    <li key={b.takePath} className="audio-row">
+                    <li
+                      key={b.takePath}
+                      className={cx('audio-row', todo > 0 && 'audio-batch-todo')}
+                      aria-label={`Batch of ${b.createdAt.slice(0, 10)}${todo ? `, ${todo} to review` : ', reviewed'}`}
+                    >
                       <span className="audio-row-text body-small">
                         <span className="body-bold">{b.createdAt.slice(0, 10)}</span>{' '}
                         <span lang="rw">{texts.filter(Boolean).slice(0, 4).join(', ')}…</span> (
                         {b.formIds.length} words{wrong ? `, ${wrong} ✗` : ''}
                         {right ? `, ${right} ✓` : ''})
+                        {todo > 0 ? (
+                          <span className="audio-batch-flag body-small-bold">
+                            {' '}
+                            {todo} to review
+                          </span>
+                        ) : null}
                       </span>
                       <button
                         type="button"
@@ -207,6 +285,11 @@ export function AudioEditor() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {rowError ? (
+            <p className="form-error" role="alert">
+              {rowError}
+            </p>
+          ) : null}
           {list === null ? null : shown.length === 0 ? (
             <p className="body-small">None here.</p>
           ) : (
@@ -221,6 +304,29 @@ export function AudioEditor() {
                       {r.text}
                     </span>
                     <span className="body-small"> {r.en}</span>
+                    {r.request?.note ? (
+                      <span className="body-small walk-rule-meta"> · “{r.request.note}”</span>
+                    ) : null}
+                    {r.request ? (
+                      <span className="audio-row-actions">
+                        <button
+                          type="button"
+                          className="report-link body-small"
+                          aria-label={`Re-record ${r.text}`}
+                          onClick={() => void decide(r, true)}
+                        >
+                          Re-record
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className="report-link body-small"
+                          aria-label={`${r.text} is fine`}
+                          onClick={() => void decide(r, false)}
+                        >
+                          It’s fine
+                        </button>
+                      </span>
+                    ) : null}
                   </span>
                   <button
                     type="button"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classChoices, formClass } from './building';
+import { CLASS_CHOICES, choiceOf, formClass } from './building';
 import type { Item, ItemForm } from '../engine/types';
 
 describe('the class to choose after a split (decision 317)', () => {
@@ -9,10 +9,9 @@ describe('the class to choose after a split (decision 317)', () => {
     expect(formClass(noun, { number: 'plural' } as ItemForm)).toBe('6');
     expect(formClass({ word_type: 'verb', noun_class: null } as Item, {} as ItemForm)).toBeNull();
   });
-  it('offers four classes, the right one among them, in order', () => {
-    const c = classChoices('6');
-    expect(c).toHaveLength(4);
-    expect(c).toContain('6');
-    expect([...c].sort((a, b) => Number(a) - Number(b))).toEqual(c);
+  it('offers every class, 1a counting as 1 (decision 319)', () => {
+    expect(CLASS_CHOICES).toHaveLength(16);
+    expect(choiceOf('1a')).toBe('1');
+    expect(choiceOf('9')).toBe('9');
   });
 });

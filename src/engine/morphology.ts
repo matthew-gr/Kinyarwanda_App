@@ -71,6 +71,9 @@ const COLOURS: Record<string, ClassColour> = {
   '16': 'c16',
 };
 
+/** A class's colour, as its prefix shows it ("8" → c7). */
+export const colourOfClass = (cls: string): ClassColour | null => COLOURS[cls] ?? null;
+
 /** What a class mostly holds, for the explanation under a tapped stem. */
 export const CLASS_MEANINGS: Record<string, string> = {
   '1': 'people, in the singular',

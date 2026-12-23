@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.96.0',
+    date: '2026-12-23',
+    changes: [
+      'The noun class choice after a split offers every class, 1 to 16, each with its colour.',
+      'Matching boards: tap a word on either side first.',
+      'Search finds your own words too.',
+      'Admin: batches not yet all marked right are highlighted, with how many words are left to review.',
+      "Admin: one list of recordings marked wrong, in Recordings, newest first, with the learners' re-record requests and their Re-record and It's fine buttons; Admin links to it.",
+    ],
+  },
+  {
     version: '0.95.0',
     date: '2026-12-23',
     changes: [

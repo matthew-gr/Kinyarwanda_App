@@ -11,6 +11,8 @@ const KEY = 'kinyarwanda.audio-checks';
 /** Before 0.10.0: only the recordings confirmed as right. */
 const OLD_KEY = 'kinyarwanda.audio-ok';
 const REQUESTS_KEY = 'kinyarwanda.rerecord-requests';
+/** When each mark was made (decision 319), to list the newest first. Missing before 0.96.0. */
+const AT_KEY = 'kinyarwanda.audio-checks-at';
 const listeners = new Set<() => void>();
 
 function read<T>(key: string, fallback: T): T {
@@ -37,6 +39,7 @@ let checks: Record<string, AudioCheck> = (() => {
   return Object.fromEntries(old.map((id) => [id, 'ok' as const]));
 })();
 let requests: Record<string, string> = read(REQUESTS_KEY, {});
+let markedAt: Record<string, number> = read(AT_KEY, {});
 /** Bumped on every change, so React re-renders what reads it. */
 let version = 0;
 
@@ -59,8 +62,15 @@ export function setAudioCheck(formId: string, value: AudioCheck | null): void {
   if (value) checks[formId] = value;
   else delete checks[formId];
   write(KEY, checks);
+  markedAt = { ...markedAt };
+  if (value) markedAt[formId] = Date.now();
+  else delete markedAt[formId];
+  write(AT_KEY, markedAt);
   changed();
 }
+
+/** When the mark on this form was made on this device, if known. */
+export const markedAtOf = (formId: string): number | null => markedAt[formId] ?? null;
 
 /**
  * The same recording, though its path changed: the server turns a new WAV into an MP3 of the

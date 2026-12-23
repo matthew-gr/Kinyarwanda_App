@@ -272,6 +272,8 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
   await page.getByRole('button', { name: 'Review whole batches' }).click();
   const batches = page.getByRole('list', { name: 'Batches' });
   await expect(batches).toContainText('umuntu, umugabo');
+  // Not every word marked right yet: highlighted (decision 319).
+  await expect(batches.getByRole('listitem').first()).toContainText('2 to review');
   await batches.getByRole('button', { name: 'Review' }).click();
   const words = page.getByRole('list', { name: 'Words in the batch' });
   await expect(words.getByRole('listitem')).toHaveCount(2);
@@ -314,4 +316,53 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
   expect(queued.length).toBeGreaterThan(0);
   const checks = await page.evaluate(() => localStorage.getItem('kinyarwanda.audio-checks'));
   expect(JSON.parse(checks!)).toEqual({ [ids[0]!]: 'ok', [ids[1]!]: 'wrong' });
+});
+
+test('Recordings marked wrong are listed newest first (decision 319)', async ({ page }) => {
+  await page.goto('/profile');
+  await page.getByLabel(/Debug mode/).check();
+  // Two recorded forms, marked wrong a day apart: the older one first in storage.
+  const ids = await page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('item_forms', 'readwrite');
+          const forms = tx.objectStore('item_forms').getAll();
+          const ids: string[] = [];
+          forms.onsuccess = () => {
+            for (const f of forms.result as { id: string; text: string }[])
+              if ((f.text === 'umuntu' || f.text === 'amazi') && ids.length < 2) {
+                ids.push(f.id);
+                tx.objectStore('item_forms').put({ ...f, audio_path: '/test-audio/x.wav' });
+              }
+          };
+          tx.oncomplete = () => resolve(ids);
+        };
+      }),
+  );
+  expect(ids).toHaveLength(2);
+  await page.evaluate(([a, b]) => {
+    localStorage.setItem(
+      'kinyarwanda.audio-checks',
+      JSON.stringify({ [a!]: 'wrong', [b!]: 'wrong' }),
+    );
+    localStorage.setItem('kinyarwanda.audio-checks-at', JSON.stringify({ [a!]: 1000, [b!]: 2000 }));
+  }, ids);
+  await page.goto('/audio');
+  const rows = page.getByRole('list', { name: 'Recordings' }).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  const second = await page.evaluate(
+    (id) =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onsuccess = () => {
+          const f = open.result.transaction('item_forms').objectStore('item_forms').get(id);
+          f.onsuccess = () => resolve((f.result as { text: string }).text);
+        };
+      }),
+    ids[1]!,
+  );
+  await expect(rows.first()).toContainText(second);
 });

@@ -12,12 +12,10 @@ import {
   resolveReport,
   type ReportView,
   countQueuedRerecords,
-  decideAudioRequest,
   listAudioRequests,
   runRerecords,
   type AudioRequestView,
 } from '../../data/admin';
-import { playAudio } from '../cardText';
 import type { Item, ItemForm } from '../../engine/types';
 import { AdminShell, ErrorLine } from './AdminShell';
 
@@ -503,17 +501,6 @@ function Rerecords() {
     }
   };
 
-  const decide = async (id: string, approve: boolean) => {
-    setError(null);
-    try {
-      await decideAudioRequest(id, approve);
-      if (approve) await run(false);
-      else setReload((n) => n + 1);
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-
   return (
     <section className="panel" aria-labelledby="rerecord-title">
       <h2 id="rerecord-title" className="h2-bold">
@@ -538,52 +525,14 @@ function Rerecords() {
           {note}
         </p>
       ) : null}
-      <h3 className="h3-bold">Marked wrong</h3>
-      {requests === null ? (
-        <p className="body-small">Loading…</p>
-      ) : requests.length === 0 ? (
-        <p className="body-small">None waiting.</p>
-      ) : (
-        <ul className="stack">
-          {requests.map((r) => (
-            <li key={r.id} className="admin-request">
-              <p className="body-bold" lang="rw">
-                {r.text} <span className="body-small">({r.en})</span>
-              </p>
-              {r.note ? <p className="body-small">{r.note}</p> : null}
-              <div className="admin-actions">
-                {r.audio_path ? (
-                  <button
-                    type="button"
-                    className="btn btn-missed"
-                    onClick={() => playAudio(r.audio_path!)}
-                  >
-                    Play
-                  </button>
-                ) : null}
-                {/* A cut often fixes it, at no cost (decision 286). */}
-                <Link className="btn btn-primary" to={`/audio?form=${r.form_id}`}>
-                  Cut it first
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-missed"
-                  onClick={() => void decide(r.id, true)}
-                >
-                  Re-record
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-missed"
-                  onClick={() => void decide(r.id, false)}
-                >
-                  It&rsquo;s fine
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* One list of the recordings marked wrong, in Recordings (decision 319). */}
+      <p className="body-small">
+        {requests === null
+          ? 'Loading…'
+          : `${requests.length} ${requests.length === 1 ? 'recording' : 'recordings'} marked wrong by learners wait for you.`}{' '}
+        <Link to="/audio">Review the recordings marked wrong</Link>, newest first: cut them, queue
+        them for re-recording, or keep them.
+      </p>
       <ErrorLine error={error} />
     </section>
   );

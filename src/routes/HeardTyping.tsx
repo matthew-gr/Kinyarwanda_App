@@ -4,7 +4,7 @@
 // one play a try. The card never turns itself, typed right or not (decisions 304 and 309):
 // hearing a word isn't knowing its meaning, so the learner turns it.
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cx } from '../components/cx';
 import { Icon } from '../components/Icon';
 import { canPlay, freshPart, played, type DictationPart } from '../engine/dictation';
@@ -12,7 +12,8 @@ import { playAudio } from './cardText';
 import { DictationField, DictationResult } from './StoryDictation';
 import { getTypeHeard, onTypeHeard, setTypeHeard } from '../data/typeExample';
 import { cutMarks, typedCuts, type BuildPiece } from '../engine/building';
-import { classChoices } from '../data/building';
+import { CLASS_CHOICES, choiceOf } from '../data/building';
+import { colourOfClass } from '../engine/morphology';
 import { MAX_TRIES } from '../engine/dictation';
 
 export function HeardTyping({
@@ -278,27 +279,33 @@ function SplitMarks({
  * After the split, the noun's class, from four (decision 317). Before the card turns it says
  * only whether the choice was right; turned, it names the class.
  */
-function ClassChoice({ answer, flipped }: { answer: string; flipped: boolean }) {
-  const options = useMemo(() => classChoices(answer), [answer]);
+function ClassChoice({ answer: given, flipped }: { answer: string; flipped: boolean }) {
+  // Every class, each with its colour (decision 319).
+  const answer = choiceOf(given);
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="split-class">
       <p className="body-small-bold">Which class is it in?</p>
-      <div className="mywords-tags" role="group" aria-label="Its class">
-        {options.map((c) => (
+      <div className="split-class-grid" role="group" aria-label="Its class">
+        {CLASS_CHOICES.map((c) => (
           <button
             key={c}
             type="button"
             className={cx(
-              'mywords-tag',
+              'mywords-tag split-class-btn',
               picked === c && 'mywords-tag-on',
               flipped && c === answer && 'split-class-right',
             )}
             aria-pressed={picked === c}
+            aria-label={`Class ${c}`}
             disabled={picked !== null || flipped}
             onClick={() => setPicked(c)}
           >
-            Class {c}
+            <span
+              className={`split-class-dot nc-${colourOfClass(c) ?? 'c16'}`}
+              aria-hidden="true"
+            />
+            {c}
           </button>
         ))}
       </div>
