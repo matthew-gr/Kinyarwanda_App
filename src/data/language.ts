@@ -72,8 +72,8 @@ export const perLanguageKey = (key: string, lang: CourseLanguage = courseLanguag
 
 /**
  * The modules a language has so far. Kinyarwanda has them all. Swahili starts with the ones that
- * work on any course: Learn, Review, Quick Recall, Topics, My words and Search, and the Verb
- * Builder, whose slots are the same in both languages (only the pieces differ). The others are
+ * work on any course: Learn, Review, Quick Recall, Topics, My words, Search, Dialogs and the
+ * placement check, and the Verb Builder, whose slots are the same in both languages (only the pieces differ). The others are
  * built on Kinyarwanda's grammar (its noun classes, verb forms, numbers and sounds) or its own
  * content (stories, conversations, the walk), and wait until Swahili has its own.
  */
@@ -92,8 +92,11 @@ export type Feature =
   | 'placement'
   | 'wordNotes';
 
-/** Swahili builds verbs like Kinyarwanda, from its own pieces (decision 296). */
-const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs']);
+/**
+ * Swahili builds verbs like Kinyarwanda, from its own pieces (decision 296), and has the
+ * placement check, with its own made-up words (decision 312).
+ */
+const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs', 'placement']);
 
 export function hasFeature(feature: Feature, lang: CourseLanguage = courseLanguage): boolean {
   return lang === 'rw' || SWAHILI_FEATURES.has(feature);

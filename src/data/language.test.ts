@@ -29,7 +29,7 @@ describe('course language (decision 296)', () => {
       expect(moduleAvailable(title, 'sw')).toBe(true);
     for (const title of ['Speed Speaking', 'Noun Classes', 'Stories', 'Conversations'])
       expect(moduleAvailable(title, 'sw')).toBe(false);
-    expect(hasFeature('placement', 'sw')).toBe(false);
+    expect(hasFeature('placement', 'sw')).toBe(true);
     expect(hasFeature('placement', 'rw')).toBe(true);
   });
 });
