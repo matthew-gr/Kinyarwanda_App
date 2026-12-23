@@ -25,6 +25,7 @@ import {
 } from '../engine/studyPlan';
 import { loadStretches } from './activity';
 import { db, type KinyaDb } from './db';
+import { talkMsOn } from './realTalk';
 import { loadStreak } from './progressStats';
 
 const PLAN_KEY = 'kinyarwanda.studyPlan';
@@ -171,8 +172,11 @@ export interface StudyStatus {
   /** The hour now, with the time learned in it so far and what turns it green. */
   current: (HourView & { learned: number; need: number }) | null;
   next: Block | null;
-  /** Today's goal: the planned time, and the learning time so far, anywhere in the day. */
-  today: { planned: number; learned: number; reached: boolean; greens: number };
+  /**
+   * Today's goal: the planned time, and the learning time so far, anywhere in the day; `talk`
+   * is the part of it from real conversations (decision 318).
+   */
+  today: { planned: number; learned: number; reached: boolean; greens: number; talk: number };
 }
 
 export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<StudyStatus | null> {
@@ -237,7 +241,9 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
         daysChanged = true;
       }
     }
-    goals.set(day, g);
+    // Real conversations count toward the goal, not as time in the app (decision 318): added
+    // when read, so notes written later still count for their day.
+    goals.set(day, { ...g, learned: g.learned + talkMsOn(day) });
   }
   if (daysChanged) write(DAYS_KEY, settledDays);
   const reached = (g: { planned: number; learned: number } | undefined) =>
@@ -253,7 +259,7 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
       : blocksOn(plan, today)
           .filter((b) => b.start >= plan.since)
           .reduce((a, b) => a + b.end - b.start, 0),
-    learned: 0,
+    learned: talkMsOn(today),
   };
   const at = blockAt(plan, now);
   const cur = at ? shown.find((h) => h.start === at.start) : undefined;
@@ -272,6 +278,7 @@ export async function loadStudyStatus(now: number, d: KinyaDb = db): Promise<Stu
     today: {
       ...todayGoal,
       reached: reached(todayGoal),
+      talk: talkMsOn(today),
       greens: shown.filter((h) => dayOf(h.start) === today && h.colour === 'green').length,
     },
   };

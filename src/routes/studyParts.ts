@@ -84,6 +84,9 @@ export function streakLine(s: StudyStatus): string {
 export const todaysDice = (s: StudyStatus) =>
   s.streak.dice.find((d) => d.day === dayOf(Date.now()));
 
+/** The part of the goal's time from real conversations (decision 318). */
+const talkPart = (ms: number) => (ms > 0 ? `, ${hm(ms)} of it in conversations` : '');
+
 /** Today's goal: how far, and what reaching it gives. */
 export function goalLine(s: StudyStatus): string | null {
   const t = s.today;
@@ -91,13 +94,13 @@ export function goalLine(s: StudyStatus): string | null {
   if (t.reached) {
     const d = todaysDice(s);
     const won = d ? d.dice.filter((x) => x.win).length : 0;
-    return `Today’s goal reached: ${hm(t.learned)} of ${hm(t.planned)}. ${
+    return `Today’s goal reached: ${hm(t.learned)} of ${hm(t.planned)}${talkPart(t.talk)}. ${
       d && d.dice.length
         ? `${d.dice.length} ${d.dice.length === 1 ? 'die' : 'dice'} rolled, ${won} hour ${won === 1 ? 'freeze' : 'freezes'} won${won > d.won ? ` (${d.won} kept: freezes full)` : ''}.`
         : 'No green hours, so no dice today.'
     }`;
   }
-  return `Today’s goal: ${hm(t.learned)} of ${hm(t.planned)} learned. Reach it to roll a die for each green hour (${t.greens} so far)${
+  return `Today’s goal: ${hm(t.learned)} of ${hm(t.planned)} learned${talkPart(t.talk)}. Reach it to roll a die for each green hour (${t.greens} so far)${
     s.streak.sureNext ? '; your first die is certain' : ''
   }.`;
 }

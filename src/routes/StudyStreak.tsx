@@ -71,6 +71,9 @@ export function StudyStreakPanel() {
         <Link className="btn btn-missed" to="/study">
           Plan your study times
         </Link>
+        <Link className="body-small" to="/talk">
+          Real conversations: your notes
+        </Link>
       </section>
     );
   const week = weekStartOf(dayOf(Date.now()));
@@ -93,6 +96,9 @@ export function StudyStreakPanel() {
       </p>
       <Link className="body-small" to="/study">
         Study times and how it works
+      </Link>
+      <Link className="body-small" to="/talk">
+        Real conversations: add today’s minutes and notes
       </Link>
     </section>
   );

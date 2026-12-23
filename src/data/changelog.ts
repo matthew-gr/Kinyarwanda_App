@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.95.0',
+    date: '2026-12-23',
+    changes: [
+      'Real conversations: add the minutes you talked with people today. They count toward today’s goal, not as time in the app, as far as your notes prove them: each line you write today, or word or phrase you were missing, proves a minute.',
+      'One note per person you talk with, kept on this device only, to read and edit another day. A missing word with its meaning goes to My words in one tap.',
+      'Open it from History, under Study streak.',
+    ],
+  },
+  {
     version: '0.94.0',
     date: '2026-12-23',
     changes: [

@@ -5,6 +5,7 @@
 
 import { db, type KinyaDb } from './db';
 import { listDialogs, restoreDialogs } from './dialogs';
+import { exportRealTalk, restoreRealTalk } from './realTalk';
 import { APP_VERSION } from './feedback';
 
 /** The tables that hold the learner's own progress. */
@@ -28,6 +29,8 @@ export interface ProgressFile {
   tables: Record<(typeof TABLES)[number], unknown[]>;
   /** The learner's dialogs (decision 308), kept outside the database; missing in older files. */
   dialogs?: unknown[];
+  /** Real conversations' notes and minutes (decision 318); missing in older files. */
+  realTalk?: unknown;
 }
 
 export async function exportProgress(d: KinyaDb = db, now = new Date()): Promise<ProgressFile> {
@@ -38,6 +41,7 @@ export async function exportProgress(d: KinyaDb = db, now = new Date()): Promise
     exported_at: now.toISOString(),
     tables: Object.fromEntries(TABLES.map((t, i) => [t, rows[i]!])) as ProgressFile['tables'],
     dialogs: [...listDialogs()],
+    realTalk: exportRealTalk(),
   };
 }
 
@@ -88,6 +92,7 @@ export function readProgressFile(text: string): ProgressFile | string {
     exported_at: String(file.exported_at ?? ''),
     tables,
     ...(Array.isArray(file.dialogs) ? { dialogs: file.dialogs } : {}),
+    ...(file.realTalk !== undefined ? { realTalk: file.realTalk } : {}),
   };
 }
 
@@ -113,4 +118,5 @@ export async function restoreProgress(file: ProgressFile, d: KinyaDb = db): Prom
     },
   );
   restoreDialogs(file.dialogs);
+  restoreRealTalk(file.realTalk);
 }
