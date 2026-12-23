@@ -3338,3 +3338,11 @@ textarea.field-input {
 .dialog-before {
   margin: 0;
 }
+
+.split-class {
+  margin-bottom: 8px;
+}
+
+.split-class-right {
+  border-color: var(--green-select);
+}

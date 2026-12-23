@@ -4,7 +4,7 @@
 // one play a try. The card never turns itself, typed right or not (decisions 304 and 309):
 // hearing a word isn't knowing its meaning, so the learner turns it.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { cx } from '../components/cx';
 import { Icon } from '../components/Icon';
 import { canPlay, freshPart, played, type DictationPart } from '../engine/dictation';
@@ -12,6 +12,7 @@ import { playAudio } from './cardText';
 import { DictationField, DictationResult } from './StoryDictation';
 import { getTypeHeard, onTypeHeard, setTypeHeard } from '../data/typeExample';
 import { cutMarks, typedCuts, type BuildPiece } from '../engine/building';
+import { classChoices } from '../data/building';
 import { MAX_TRIES } from '../engine/dictation';
 
 export function HeardTyping({
@@ -19,16 +20,21 @@ export function HeardTyping({
   audio,
   flipped,
   pieces,
+  nounClass,
 }: {
   text: string;
   audio: string;
   /** The word's pieces, to type split once the word is right (decision 305). */
   pieces?: BuildPiece[] | null;
+  /** The class of the noun form on the card, to choose after splitting it (decision 317). */
+  nounClass?: string | null;
   /** The card is turned: typing is over, and what was typed shows. */
   flipped: boolean;
 }) {
   // The card's first play is the first try's (decision 270).
   const [part, setPart] = useState<DictationPart>(() => played(freshPart()));
+  /** What was typed last, with any hyphens: a split typed with the word counts (decision 317). */
+  const [typed, setTyped] = useState('');
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // After the screen's own focus on the card, so the cursor ends in the field; and after the
@@ -48,8 +54,15 @@ export function HeardTyping({
           <DictationResult text={text} part={part} lang="rw" />
         </div>
         {/* Typed right, the word is split next (decision 305). */}
-        {pieces && part.done && !part.revealed ? (
-          <SplitTyping word={text} pieces={pieces} flipped={flipped} />
+        {/* The split, typed right or not (decision 317). */}
+        {pieces && part.done ? (
+          <SplitTyping
+            word={text}
+            pieces={pieces}
+            flipped={flipped}
+            first={part.revealed ? null : typed}
+            nounClass={nounClass ?? null}
+          />
         ) : null}
       </>
     ) : null;
@@ -89,7 +102,8 @@ export function HeardTyping({
         text={text}
         part={part}
         lang="rw"
-        label="Type what you hear"
+        label={pieces ? 'Type what you hear, with hyphens if you like' : 'Type what you hear'}
+        onTyped={setTyped}
         onChange={setPart}
       />
     </div>
@@ -122,12 +136,20 @@ function SplitTyping({
   word,
   pieces,
   flipped,
+  first,
+  nounClass,
 }: {
   word: string;
   pieces: BuildPiece[];
   flipped: boolean;
+  /** The word as typed right while hearing it: with hyphens, it is the first try. */
+  first: string | null;
+  nounClass: string | null;
 }) {
-  const [tries, setTries] = useState<SplitTry[]>([]);
+  const [tries, setTries] = useState<SplitTry[]>(() => {
+    const cuts = first?.includes('-') ? typedCuts(word, first) : null;
+    return cuts ? [{ typed: first!, cuts }] : [];
+  });
   const [value, setValue] = useState('');
   const [problem, setProblem] = useState('');
   const last = tries.at(-1);
@@ -204,6 +226,7 @@ function SplitTyping({
           </button>
         </form>
       )}
+      {done && nounClass ? <ClassChoice answer={nounClass} flipped={flipped} /> : null}
     </div>
   );
 }
@@ -248,5 +271,48 @@ function SplitMarks({
         .join('; ')}
       .
     </p>
+  );
+}
+
+/**
+ * After the split, the noun's class, from four (decision 317). Before the card turns it says
+ * only whether the choice was right; turned, it names the class.
+ */
+function ClassChoice({ answer, flipped }: { answer: string; flipped: boolean }) {
+  const options = useMemo(() => classChoices(answer), [answer]);
+  const [picked, setPicked] = useState<string | null>(null);
+  return (
+    <div className="split-class">
+      <p className="body-small-bold">Which class is it in?</p>
+      <div className="mywords-tags" role="group" aria-label="Its class">
+        {options.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className={cx(
+              'mywords-tag',
+              picked === c && 'mywords-tag-on',
+              flipped && c === answer && 'split-class-right',
+            )}
+            aria-pressed={picked === c}
+            disabled={picked !== null || flipped}
+            onClick={() => setPicked(c)}
+          >
+            Class {c}
+          </button>
+        ))}
+      </div>
+      {picked ? (
+        <p className="body-small" role="status">
+          {picked === answer
+            ? 'Right class.'
+            : flipped
+              ? `Not class ${picked}: it’s class ${answer}.`
+              : `Not class ${picked}: turn the card to see which.`}
+        </p>
+      ) : flipped ? (
+        <p className="body-small">It’s class {answer}.</p>
+      ) : null}
+    </div>
   );
 }

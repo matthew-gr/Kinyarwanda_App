@@ -135,3 +135,25 @@ export function splitOf(item: Item, form: ItemForm, shape: WordShape | null): Bu
     ];
   });
 }
+
+/**
+ * The class of the form on a card, to choose after splitting it (decision 317): a noun's
+ * singular class, or its plural's for a plural form (amasafuriya, of 9/6: 6). Null for words
+ * that aren't nouns with a class.
+ */
+export function formClass(item: Item, form: ItemForm): string | null {
+  if (item.word_type !== 'noun' || !item.noun_class) return null;
+  const [one, many] = item.noun_class.split('/');
+  return (form.number === 'plural' && many ? many : one) || null;
+}
+
+/** Four classes to choose from, the right one among them, in number order. */
+export function classChoices(answer: string, rng: () => number = Math.random): string[] {
+  const others = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14']
+    .filter((c) => c !== answer && c !== answer.replace('a', ''))
+    .map((c) => ({ c, k: rng() }))
+    .sort((a, b) => a.k - b.k)
+    .slice(0, 3)
+    .map((x) => x.c);
+  return [answer, ...others].sort((a, b) => parseFloat(a) - parseFloat(b));
+}

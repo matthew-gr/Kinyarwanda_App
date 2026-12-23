@@ -16,7 +16,7 @@ import type { AnswerResult } from '../engine/learn';
 import { TOP_STAGE, type ReviewSchedule } from '../engine/review';
 import { nextRoundSize, ROUND_SIZE, roundTime } from '../engine/rounds';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
-import { splitOf } from '../data/building';
+import { splitOf, formClass } from '../data/building';
 import { HeardTyping } from './HeardTyping';
 import { typesHeard } from './heardTyping';
 import { audioCheckOf, isAudioWrong, onAudioChecks } from '../data/audioChecks';
@@ -560,6 +560,7 @@ function ReviewCardArea({
           audio={audio}
           flipped={flipped}
           pieces={splitOf(item, form, shape)}
+          nounClass={formClass(item, form)}
         />
       ) : null}
       {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}

@@ -35,6 +35,8 @@ export function StorySplit({
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dragging = useRef<number | null>(null);
+  /** The split being moved; the waveform sits right above its sentence (decision 317). */
+  const [current, setCurrent] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -65,13 +67,13 @@ export function StorySplit({
       const bh = Math.max(1, p * (h - 18));
       g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 0.5), bh);
     });
-    g.fillStyle = '#d33';
     g.font = '12px sans-serif';
     splits.forEach((s, i) => {
+      g.fillStyle = current === null || i === current ? '#d33' : '#e08a00';
       g.fillRect(s * w - 1, 0, 2, h);
       g.fillText(String(i + 1), s * w + 3, 12);
     });
-  }, [bars, clip, splits]);
+  }, [bars, clip, splits, current]);
 
   const shareAt = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -95,6 +97,34 @@ export function StorySplit({
     }
   };
 
+  const wave = (
+    <canvas
+      ref={canvas}
+      className="audio-wave"
+      width={600}
+      height={96}
+      aria-label="Waveform: drag the nearest line"
+      onPointerDown={(e) => {
+        const at = shareAt(e);
+        let near = 0;
+        splits.forEach((s, i) => {
+          if (Math.abs(s - at) < Math.abs(splits[near]! - at)) near = i;
+        });
+        dragging.current = near;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        move(near, at);
+      }}
+      onPointerMove={(e) => {
+        if (dragging.current !== null) move(dragging.current, shareAt(e));
+      }}
+      onPointerUp={() => {
+        // Then the waveform moves above that sentence: not while dragging, which it would end.
+        if (dragging.current !== null) setCurrent(dragging.current);
+        dragging.current = null;
+      }}
+    />
+  );
+
   return (
     <section className="panel audio-editor" aria-label="Where the sentences split">
       <p className="body-small">
@@ -109,34 +139,14 @@ export function StorySplit({
         <p className="body-small">Loading the recording…</p>
       ) : (
         <>
-          <canvas
-            ref={canvas}
-            className="audio-wave"
-            width={600}
-            height={96}
-            aria-label="Waveform: drag the nearest line"
-            onPointerDown={(e) => {
-              const at = shareAt(e);
-              let near = 0;
-              splits.forEach((s, i) => {
-                if (Math.abs(s - at) < Math.abs(splits[near]! - at)) near = i;
-              });
-              dragging.current = near;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              move(near, at);
-            }}
-            onPointerMove={(e) => {
-              if (dragging.current !== null) move(dragging.current, shareAt(e));
-            }}
-            onPointerUp={() => {
-              dragging.current = null;
-            }}
-          />
+          {current === null ? wave : null}
           <ol className="split-sentences body-small">
             {story.sentences.map((s, i) => {
               const [a, b] = span(splits, i);
               return (
                 <li key={i}>
+                  {/* Above the sentence whose split, after it, is being moved. */}
+                  {current === i ? wave : null}
                   <button
                     type="button"
                     className="btn btn-missed btn-small"
@@ -157,7 +167,10 @@ export function StorySplit({
                         type="button"
                         className="btn btn-missed btn-small"
                         aria-label={`Move the split after sentence ${i + 1} 0.1 s earlier`}
-                        onClick={() => move(i, splits[i]! - 0.1 / length)}
+                        onClick={() => {
+                          setCurrent(i);
+                          move(i, splits[i]! - 0.1 / length);
+                        }}
                       >
                         ◀ 0.1 s
                       </button>
@@ -165,7 +178,10 @@ export function StorySplit({
                         type="button"
                         className="btn btn-missed btn-small"
                         aria-label={`Move the split after sentence ${i + 1} 0.1 s later`}
-                        onClick={() => move(i, splits[i]! + 0.1 / length)}
+                        onClick={() => {
+                          setCurrent(i);
+                          move(i, splits[i]! + 0.1 / length);
+                        }}
                       >
                         0.1 s ▶
                       </button>

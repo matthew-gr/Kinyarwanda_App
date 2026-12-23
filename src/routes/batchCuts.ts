@@ -14,10 +14,10 @@ interface Cut {
 
 /**
  * Moves one edge of word `i` to `t`, within the take and keeping the word at least MIN_CLIP
- * long. Words don't overlap: an end moved past the next word's start pushes that start along,
- * and a start moved before the last word's end pulls that end back, so the cut between two
- * words fixes both (decision 306). A pushed word keeps at least MIN_CLIP too, and words no
- * longer from this take don't move or block.
+ * long. The neighbour's edge across the cut is glued to it (decision 317): it moves by as
+ * much, keeping the gap between the two words, and never overlaps. A neighbour marked right
+ * (`locked`) doesn't move: its edge stops the one moved instead. Words no longer from this
+ * take don't move or block.
  */
 export function pushCuts<W extends Cut>(
   words: readonly W[],
@@ -25,6 +25,7 @@ export function pushCuts<W extends Cut>(
   edge: 'start' | 'end',
   t: number,
   length: number,
+  locked: (k: number) => boolean = () => false,
 ): W[] {
   const out = words.map((w) => ({ ...w }));
   const w = out[i]!;
@@ -34,13 +35,21 @@ export function pushCuts<W extends Cut>(
   let prev = i - 1;
   while (prev >= 0 && !live(prev)) prev--;
   if (edge === 'end') {
-    const max = next < out.length ? out[next]!.end - MIN_CLIP : length;
+    const n = next < out.length ? out[next]! : null;
+    const fixed = n !== null && locked(next);
+    const max = !n ? length : fixed ? n.start : n.end - MIN_CLIP;
+    const before = w.end;
     w.end = Math.min(Math.max(t, w.start + MIN_CLIP), max);
-    if (next < out.length && out[next]!.start < w.end) out[next]!.start = w.end;
+    if (n && !fixed)
+      n.start = Math.min(Math.max(n.start + (w.end - before), w.end), n.end - MIN_CLIP);
   } else {
-    const min = prev >= 0 ? out[prev]!.start + MIN_CLIP : 0;
+    const p = prev >= 0 ? out[prev]! : null;
+    const fixed = p !== null && locked(prev);
+    const min = !p ? 0 : fixed ? p.end : p.start + MIN_CLIP;
+    const before = w.start;
     w.start = Math.max(Math.min(t, w.end - MIN_CLIP), min);
-    if (prev >= 0 && out[prev]!.end > w.start) out[prev]!.end = w.start;
+    if (p && !fixed)
+      p.end = Math.max(Math.min(p.end + (w.start - before), w.start), p.start + MIN_CLIP);
   }
   return out;
 }

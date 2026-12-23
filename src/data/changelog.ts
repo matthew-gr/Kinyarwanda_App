@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.94.0',
+    date: '2026-12-23',
+    changes: [
+      'Batch cuts: a word you marked right keeps its cut when you edit a neighbour, and the next word’s edge moves with the cut you edit while it isn’t marked right.',
+      'Batch and story splits: the waveform sits right above the word or sentence you’re editing.',
+      'Typing a card: type the split straight away while you hear the word (ama-zi); a word you didn’t get right can still be split.',
+      'After splitting a noun, choose its class: you see whether you were right, and which class it is once you turn the card.',
+    ],
+  },
+  {
     version: '0.93.0',
     date: '2026-12-23',
     changes: [

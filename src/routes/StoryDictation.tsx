@@ -142,6 +142,7 @@ export function DictationField({
   line,
   onFocus,
   onListen,
+  onTyped,
   onChange,
 }: {
   text: string;
@@ -154,6 +155,8 @@ export function DictationField({
   onFocus?: () => void;
   /** Voice typing starts: the story's audio stops, so it isn't heard too (decision 285). */
   onListen?: () => void;
+  /** What was typed, as typed, when it is checked (a card's split, decision 317). */
+  onTyped?: (typed: string) => void;
   onChange: (next: DictationPart) => void;
 }) {
   const [typed, setTyped] = useState('');
@@ -178,6 +181,7 @@ export function DictationField({
       onSubmit={(e) => {
         e.preventDefault();
         if (!typed.trim()) return;
+        onTyped?.(typed);
         onChange(tryPart(part, text, typed, lang === 'rw'));
         setTyped('');
       }}

@@ -283,6 +283,27 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
   await expect(words.getByRole('listitem').nth(1)).toContainText('cut moved');
   await page.getByRole('button', { name: 'umuntu: ✓ Right' }).click();
   await page.getByRole('button', { name: 'umugabo: ✗ Re-record' }).click();
+  // The waveform sits in the word being edited; a word marked right keeps its cut, and stops
+  // the next word's start (decision 317).
+  await expect(words.getByRole('listitem').nth(0).locator('canvas')).toBeVisible();
+  await words
+    .getByRole('listitem')
+    .nth(1)
+    .getByRole('button', { name: /^umugabo/ })
+    .first()
+    .click();
+  await expect(words.getByRole('listitem').nth(1).locator('canvas')).toBeVisible();
+  await expect(words.getByRole('listitem').nth(0).locator('canvas')).toHaveCount(0);
+  for (let i = 0; i < 10; i++)
+    await page.getByRole('button', { name: 'umugabo start: 0.05 s earlier' }).click();
+  await expect(words.getByRole('listitem').nth(1)).toContainText('Start 1.10 s');
+  await words
+    .getByRole('listitem')
+    .nth(0)
+    .getByRole('button', { name: /^umuntu/ })
+    .first()
+    .click();
+  await expect(words.getByRole('listitem').nth(0)).toContainText('End 1.10 s');
   await page.getByRole('button', { name: 'Save 2 cuts and 2 marks' }).click();
   // umugabo is re-recorded rather than cut: one cut saved, one queued.
   await expect(page.getByRole('status')).toContainText(

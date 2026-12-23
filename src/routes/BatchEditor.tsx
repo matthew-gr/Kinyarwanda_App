@@ -114,7 +114,17 @@ export function BatchEditor({
     playing.current = src;
   };
   const move = (i: number, edge: 'start' | 'end', t: number) =>
-    setWords(pushCuts(words, i, edge, Math.round(t * 100) / 100, length));
+    setWords(
+      pushCuts(
+        words,
+        i,
+        edge,
+        Math.round(t * 100) / 100,
+        length,
+        // A word marked right keeps its cut (decision 317).
+        (k) => verdicts[words[k]!.formId] === 'ok',
+      ),
+    );
   const atPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     return Math.max(0, Math.min(length, ((e.clientX - box.left) / box.width) * length));
@@ -123,7 +133,9 @@ export function BatchEditor({
   const nearest = (t: number) => {
     let best: { i: number; edge: 'start' | 'end'; d: number } | null = null;
     words.forEach((x, i) => {
-      if (!x.fromTake) return;
+      // The word being edited, as the waveform sits in it (decision 317); its neighbours'
+      // edges move with its own.
+      if (!x.fromTake || i !== selected) return;
       for (const edge of ['start', 'end'] as const) {
         const d = Math.abs(x[edge] - t);
         if (!best || d < best.d) best = { i, edge, d };
@@ -186,32 +198,11 @@ export function BatchEditor({
     <section className="panel audio-editor" aria-label="Batch">
       <p className="body-bold">The whole batch</p>
       <p className="body-small">
-        The recording these {words.length} words were cut from. Tap or drag to move the nearest cut;
-        a word’s end can’t pass the next word’s start, so moving the cut between two words fixes
-        both. Then mark each word right or to re-record, and save once.
+        The recording these {words.length} words were cut from, shown above the word you edit. Tap
+        or drag to move the nearest cut; the next word’s edge moves with it, so one cut fixes both,
+        but a word marked right keeps its cut. Then mark each word right or to re-record, and save
+        once.
       </p>
-      <canvas
-        ref={canvas}
-        className="audio-wave"
-        width={800}
-        height={96}
-        aria-label="Batch waveform: tap or drag to move the nearest cut"
-        onPointerDown={(e) => {
-          const n = nearest(atPointer(e));
-          if (!n) return;
-          dragging.current = { i: n.i, edge: n.edge };
-          setSelected(n.i);
-          e.currentTarget.setPointerCapture(e.pointerId);
-          move(n.i, n.edge, atPointer(e));
-        }}
-        onPointerMove={(e) => {
-          const d = dragging.current;
-          if (d) move(d.i, d.edge, atPointer(e));
-        }}
-        onPointerUp={() => {
-          dragging.current = null;
-        }}
-      />
       <div className="admin-actions">
         <button type="button" className="btn btn-missed btn-small" onClick={() => play(0, length)}>
           Play the batch
@@ -249,6 +240,28 @@ export function BatchEditor({
               <>
                 {i === selected ? (
                   <>
+                    {/* The waveform right above the word being edited (decision 317). */}
+                    <canvas
+                      ref={canvas}
+                      className="audio-wave"
+                      width={800}
+                      height={96}
+                      aria-label={`Batch waveform: tap or drag to move the nearest cut of ${x.text}`}
+                      onPointerDown={(e) => {
+                        const n = nearest(atPointer(e));
+                        if (!n) return;
+                        dragging.current = { i: n.i, edge: n.edge };
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        move(n.i, n.edge, atPointer(e));
+                      }}
+                      onPointerMove={(e) => {
+                        const d = dragging.current;
+                        if (d) move(d.i, d.edge, atPointer(e));
+                      }}
+                      onPointerUp={() => {
+                        dragging.current = null;
+                      }}
+                    />
                     {(['start', 'end'] as const).map((edge) => (
                       <div key={edge} className="audio-nudge body-small">
                         <span>
