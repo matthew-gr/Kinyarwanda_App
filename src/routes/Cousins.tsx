@@ -268,6 +268,8 @@ function CousinStep({
   // A card that comes back after a miss goes straight to the check.
   const [checking, setChecking] = useState(again);
   const [picked, setPicked] = useState<string | null>(null);
+  // The answer is saved before the card says so and moves on, so leaving can't lose it.
+  const [saved, setSaved] = useState(false);
   const choices = useMemo(
     () =>
       checkChoices(
@@ -282,7 +284,9 @@ function CousinStep({
 
   const pick = (sw: string) => {
     setPicked(sw);
-    void answerCousin(card, sw === pair.sw ? 'got' : 'missed', Date.now());
+    void answerCousin(card, sw === pair.sw ? 'got' : 'missed', Date.now()).finally(() =>
+      setSaved(true),
+    );
   };
 
   return (
@@ -356,13 +360,13 @@ function CousinStep({
             })}
           </div>
           <p className="body-small recall-status" role="status">
-            {picked === null
+            {picked === null || !saved
               ? ' '
               : picked === pair.sw
                 ? `Right: ${pair.sw} is in Review.`
                 : `It’s ${pair.sw} (${card.swEn}). It comes back at the end.`}
           </p>
-          {picked !== null ? (
+          {picked !== null && saved ? (
             <button
               type="button"
               className="btn btn-primary"
