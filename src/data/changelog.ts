@@ -11,10 +11,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: '0.89.0',
+    version: '0.90.0',
     date: '2026-12-23',
     changes: [
       'You can learn Swahili from Kinyarwanda: on Profile, set Learn from to Kinyarwanda, and cards, drills and the Verb Builder show each word’s meaning in Kinyarwanda instead of English. The Kinyarwanda meanings are a first draft; the few words without one stay in English.',
+    ],
+  },
+  {
+    version: '0.89.0',
+    date: '2026-12-23',
+    changes: [
+      'Swahili has the placement check: about five minutes of Swahili words, with made-up ones mixed in, puts the words you know straight into Review and places Verb Builder. It’s on Profile, and on Home before your first word.',
+      'Swahili Dialogs come with six ready-made dialogs to open and practise: saying hello, introducing yourself, the market, a moto ride, asking the way and a restaurant. Change them as you like; opening one again goes back to your copy.',
     ],
   },
   {

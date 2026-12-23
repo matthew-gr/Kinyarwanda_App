@@ -20,6 +20,7 @@ import {
 import { numbersLearned, recallStatus, type NumbersLearned, type RecallStatus } from './drills';
 import { myWordCards } from './myWords';
 import { isKinyarwanda } from './language';
+import { createVerbProgress, followProfileLevel } from '../engine/verbLevels';
 
 /** The kind of course item a deck teaches. My words are words, but not the course's. */
 export const kindFor = (deck: Deck): Item['kind'] => (deck === 'phrases' ? 'phrase' : 'word');
@@ -55,6 +56,18 @@ export async function getProfile(d: KinyaDb = db): Promise<Profile> {
 export async function courseVerbLevel(profile: Profile, d: KinyaDb = db): Promise<number> {
   if (isKinyarwanda) return profile.verb_level;
   return (await d.verb_state.get('main'))?.state.level ?? 1;
+}
+
+/**
+ * Raises the course language's Verb Builder level, as the placement check does: the account's
+ * for Kinyarwanda; for another course, the level kept with its Verb Builder progress on this
+ * device, mastery kept (decision 296).
+ */
+export async function setCourseVerbLevel(level: number, d: KinyaDb = db): Promise<void> {
+  if (isKinyarwanda) return setVerbLevel(level, d);
+  const row = await d.verb_state.get('main');
+  const progress = followProfileLevel(row ?? createVerbProgress(level), level);
+  await d.verb_state.put({ ...progress, id: 'main', updated_at: new Date().toISOString() });
 }
 
 /** Saves a new Verb Builder level on this device and marks it for the next sync. */

@@ -411,7 +411,7 @@ function LanguagePanel() {
 }
 
 /**
- * The language the learner learns from (decision 312): Kinyarwanda is learned from English;
+ * The language the learner learns from (decision 313): Kinyarwanda is learned from English;
  * Swahili from English or Kinyarwanda. Changing it reloads the app with the other meanings.
  */
 function LearnFromChoice() {
@@ -457,7 +457,7 @@ function PlacementPanel() {
       <p className="body">
         {last
           ? `Last check: about the first ${last.point} words, Verb Builder level ${last.verbLevel}. A retake only adds words.`
-          : 'Already know some Kinyarwanda? About five minutes of questions puts the words you know straight into Review.'}
+          : `Already know some ${languageName}? About five minutes of questions puts the words you know straight into Review.`}
       </p>
       <Link to="/placement" className="btn btn-missed">
         {last ? 'Take it again' : 'Take the placement check'}

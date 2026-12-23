@@ -1,7 +1,7 @@
 // Search (decision 245; learner feedback of 1 December: "implement the search in the bottom
 // toolbar"). Finds course words and phrases by their Kinyarwanda, any of their forms, or their
 // meaning: the English, and the Kinyarwanda for a Swahili learner who learns from it (decision
-// 312). Pure: no storage.
+// 313). Pure: no storage.
 
 export interface Searchable {
   id: string;
@@ -11,7 +11,7 @@ export interface Searchable {
   rank: number;
   /** Other forms: the plural, a verb's forms. */
   forms: readonly string[];
-  /** The English, when `en` shows the meaning in another learning language (decision 312). */
+  /** The English, when `en` shows the meaning in another learning language (decision 313). */
   english?: string;
 }
 

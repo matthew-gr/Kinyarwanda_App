@@ -1,4 +1,4 @@
-// The language a learner learns from (decision 312): the meanings on cards, in drills and in
+// The language a learner learns from (decision 313): the meanings on cards, in drills and in
 // every other section. Kinyarwanda is learned from English. Swahili is learned from English or
 // from Kinyarwanda, chosen on Profile and kept on this device. Every section reads this one
 // setting, so cards, stories and the rest always agree.

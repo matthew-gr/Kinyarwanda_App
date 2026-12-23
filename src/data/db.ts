@@ -331,5 +331,5 @@ export class KinyaDb extends Dexie {
 
 /** The course language's database: Kinyarwanda's is the original one (decision 296). */
 export const db = new KinyaDb(language.dbName);
-// Course rows come out with their meanings in the language the learner learns from (decision 312).
+// Course rows come out with their meanings in the language the learner learns from (decision 313).
 showLearnFromMeanings(db);

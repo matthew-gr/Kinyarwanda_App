@@ -60,7 +60,7 @@ export interface Item {
   language?: string;
   /**
    * Set only as the row is read, when `en` shows the meaning in another learning language
-   * (decision 312): the English it replaced. Never stored.
+   * (decision 313): the English it replaced. Never stored.
    */
   english?: string;
 }
@@ -90,7 +90,7 @@ export interface ItemForm {
   retired: boolean;
   /** The course language (decision 296); missing on Kinyarwanda rows from before it. */
   language?: string;
-  /** As on Item: the English that `en` replaced, set only as the row is read (decision 312). */
+  /** As on Item: the English that `en` replaced, set only as the row is read (decision 313). */
   english?: string;
 }
 

@@ -6,11 +6,11 @@ import { markKnown } from '../engine/learn';
 import type { PlacementPool, PlacementResult } from '../engine/placement';
 import { applyProgress } from './applyProgress';
 import { db, type AnswerEvent, type KinyaDb } from './db';
-import { getProfile, loadDeck, saveLearnRow, setVerbLevel } from './repo';
+import { courseVerbLevel, getProfile, loadDeck, saveLearnRow, setCourseVerbLevel } from './repo';
 import { progressChanged } from './signals';
 import { requestSync } from './sync';
 import { bundledVerbForms } from './verbSeed';
-import { perLanguageKey } from './language';
+import { courseLanguage, perLanguageKey, type CourseLanguage } from './language';
 
 /**
  * Made-up words that sound like Kinyarwanda, to catch guessing, as the LexTALE test does.
@@ -25,6 +25,23 @@ export const FAKE_WORDS = [
   'umunyoze',
 ];
 
+/**
+ * The same for the Swahili course (decision 312): made-up words built like Swahili ones, none
+ * in either course. AI drafts too: a Swahili speaker should confirm that none is a real word.
+ */
+export const SWAHILI_FAKE_WORDS = [
+  'kitolemba',
+  'ulimbaso',
+  'chenguli',
+  'kisonderi',
+  'nyakorombe',
+  'mtolanzi',
+];
+
+/** The made-up words of a course language. */
+export const fakeWordsFor = (lang: CourseLanguage = courseLanguage): readonly string[] =>
+  lang === 'sw' ? SWAHILI_FAKE_WORDS : FAKE_WORDS;
+
 export async function loadPlacementPool(d: KinyaDb = db): Promise<PlacementPool> {
   const { items, forms } = await loadDeck('words', d);
   const baseForm = new Map(forms.filter((f) => f.is_base).map((f) => [f.item_id, f]));
@@ -35,13 +52,14 @@ export async function loadPlacementPool(d: KinyaDb = db): Promise<PlacementPool>
       rank: i.rank,
       text: i.base,
       en: i.en,
+      ...(i.english === undefined ? {} : { english: i.english }),
       audio: baseForm.get(i.id)?.audio_path ?? null,
     }));
   // Verb forms for people (not "it"), at Verb Builder levels 1 to 3.
   const verbs = bundledVerbForms
     .filter((f) => f.level <= 3 && f.who !== 'it7' && f.who !== 'it8')
     .map((f) => ({ id: f.id, word: f.word, en: f.en, level: f.level, verbId: f.verb_id }));
-  return { words, fakes: FAKE_WORDS, verbs };
+  return { words, fakes: fakeWordsFor(), verbs };
 }
 
 export interface PlacementSummary {
@@ -103,12 +121,14 @@ export async function applyPlacement(
     await saveLearnRow({ ...row, state: markKnown(row.state, ids), updated_at: at }, d);
     await applyProgress(now, d);
   }
-  if (result.verbLevel > profile.verb_level) await setVerbLevel(result.verbLevel, d);
+  // Kinyarwanda's level is the account's; Swahili's is kept with its Verb Builder (decision 296).
+  const verbLevel = await courseVerbLevel(profile, d);
+  if (result.verbLevel > verbLevel) await setCourseVerbLevel(result.verbLevel, d);
 
   const summary = {
     at,
     point: result.point,
-    verbLevel: Math.max(result.verbLevel, profile.verb_level),
+    verbLevel: Math.max(result.verbLevel, verbLevel),
     added: events.length,
   };
   try {

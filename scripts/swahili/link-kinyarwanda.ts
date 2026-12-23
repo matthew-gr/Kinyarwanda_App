@@ -1,6 +1,6 @@
 // Builds src/data/seed/sw/kinyarwanda.json: a Kinyarwanda meaning for each Swahili word, phrase,
 // form and Verb Builder word that has one, for learners who learn Swahili from Kinyarwanda
-// (decision 312). A Swahili item takes the Kinyarwanda course's word whose English matches its own
+// (decision 313). A Swahili item takes the Kinyarwanda course's word whose English matches its own
 // (word with word, verb with verb), and its forms take that word's forms of the same number;
 // kinyarwanda-overrides.ts corrects matches and fills some gaps. Verb Builder words match the
 // Kinyarwanda verb's word of the same person, tense and family. The rest keep their English.
@@ -161,7 +161,7 @@ for (const f of swVerbs.verb_forms) {
 
 const out = {
   _note:
-    'Kinyarwanda meanings for the Swahili course (decision 312), built by scripts/swahili/link-kinyarwanda.ts from the two courses. AI DRAFT: a Kinyarwanda speaker should check them. Words without one keep their English.',
+    'Kinyarwanda meanings for the Swahili course (decision 313), built by scripts/swahili/link-kinyarwanda.ts from the two courses. AI DRAFT: a Kinyarwanda speaker should check them. Words without one keep their English.',
   items,
   forms,
   verbs,

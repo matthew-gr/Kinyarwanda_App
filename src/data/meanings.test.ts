@@ -1,4 +1,4 @@
-// Decision 312: Swahili learned from Kinyarwanda.
+// Decision 313: Swahili learned from Kinyarwanda.
 
 import { describe, expect, it } from 'vitest';
 import { buildQuestion, type RecallPrompt } from '../engine/quickRecall';

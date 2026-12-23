@@ -1,4 +1,4 @@
-// Meanings in the language the learner learns from (decision 312). The courses store English;
+// Meanings in the language the learner learns from (decision 313). The courses store English;
 // a Swahili learner who learns from Kinyarwanda sees the Kinyarwanda word instead, wherever the
 // two courses have one (src/data/seed/sw/kinyarwanda.json, built by
 // scripts/swahili/link-kinyarwanda.ts). The swap happens as rows are read from the device's

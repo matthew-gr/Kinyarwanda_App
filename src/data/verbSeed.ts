@@ -14,7 +14,7 @@ const chosen = (
   verbs: unknown[];
   verb_forms: unknown[];
 };
-// Meanings in the language the learner learns from (decision 312): English, or Kinyarwanda.
+// Meanings in the language the learner learns from (decision 313): English, or Kinyarwanda.
 export const bundledVerbs = (chosen.verbs as Verb[]).map((v) => verbWithMeaning(v));
 export const bundledVerbForms = (chosen.verb_forms as VerbForm[]).map((f) =>
   verbFormWithMeaning(f),

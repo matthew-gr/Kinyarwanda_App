@@ -5,15 +5,19 @@
 import {
   conversationPairs,
   dialogFromLevel,
+  dialogFromStarter,
+  starterPairs,
   type Dialog,
   type DialogGroup,
   type GroupRole,
+  type StarterDialog,
   type SuggestedPair,
 } from '../engine/dialogs';
 import { dealRole, fill, LEVELS } from '../engine/conversation';
 import { createSeededRng } from '../engine/random';
 import { db, type KinyaDb } from './db';
-import { hasFeature, perLanguageKey } from './language';
+import { courseLanguage, hasFeature, perLanguageKey, type CourseLanguage } from './language';
+import { SWAHILI_STARTERS } from './swahiliDialogs';
 import { mediaUrls } from './myWordMedia';
 
 const KEY = perLanguageKey('kinyarwanda.dialogs');
@@ -73,6 +77,24 @@ export function createFromLevel(levelNumber: number): Dialog | null {
   return d;
 }
 
+/**
+ * The ready-made dialogs of a course (decision 312): Swahili's, as it has no conversation levels
+ * to start from. Kinyarwanda starts from its conversations instead.
+ */
+export const starterDialogs = (lang: CourseLanguage = courseLanguage): readonly StarterDialog[] =>
+  lang === 'sw' ? SWAHILI_STARTERS : [];
+
+/** The learner's copy of a ready-made dialog: the one they have, or a new one. */
+export function openStarter(id: string): Dialog | null {
+  const mine = dialogs.find((d) => d.starter === id);
+  if (mine) return mine;
+  const starter = starterDialogs().find((s) => s.id === id);
+  if (!starter) return null;
+  const d = dialogFromStarter(starter, fillDefault, newId, new Date().toISOString());
+  save([d, ...dialogs]);
+  return d;
+}
+
 export function updateDialog(d: Dialog): void {
   save(dialogs.map((x) => (x.id === d.id ? stamp(d) : x)));
 }
@@ -125,9 +147,14 @@ const ROLE = dealRole(createSeededRng(7));
 const fillDefault = (t: string) => fill(t, ROLE);
 
 let pairs: SuggestedPair[] | null = null;
-/** The conversations' lines and replies, for suggested answers (Kinyarwanda only). */
+/**
+ * Lines and their replies, for suggested answers: the conversations' in Kinyarwanda, the
+ * ready-made dialogs' in Swahili (decision 312).
+ */
 export const suggestionPairs = (): SuggestedPair[] =>
-  hasFeature('conversations') ? (pairs ??= conversationPairs(LEVELS, fillDefault)) : [];
+  (pairs ??= hasFeature('conversations')
+    ? conversationPairs(LEVELS, fillDefault)
+    : starterPairs(starterDialogs(), fillDefault));
 
 /** A phrase a line can be made from. */
 export interface Phrase {

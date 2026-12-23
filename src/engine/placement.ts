@@ -26,6 +26,8 @@ export interface PlacementWord {
   rank: number;
   text: string;
   en: string;
+  /** Set when `en` shows the meaning in another learning language: the English (decision 313). */
+  english?: string;
   audio: string | null;
 }
 
@@ -108,13 +110,16 @@ function wordQuestion(s: PlacementState, pool: PlacementPool, rng: Rng): Placeme
   const w = pickOne(fresh, rng);
   s.used.push(w.id);
   const near = pool.words.filter((o) => Math.abs(o.rank - w.rank) < 200 && o.id !== w.id);
+  // A few meanings stay English for a learner who learns from Kinyarwanda (decision 313): wrong
+  // choices come in the answer's language, so an English answer isn't the odd one out.
+  const sameLanguage = near.filter((o) => (o.english === undefined) === (w.english === undefined));
   return {
     kind: 'word',
     prompt: w.text,
     audio: w.audio,
     choices: meanings(
       w.en,
-      near.map((o) => o.en),
+      (sameLanguage.length >= 3 ? sameLanguage : near).map((o) => o.en),
       rng,
     ),
     answer: w.en,

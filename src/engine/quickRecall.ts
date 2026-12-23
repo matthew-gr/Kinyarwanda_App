@@ -36,7 +36,7 @@ export interface RecallPrompt {
   /** The Kinyarwanda shown or played. */
   text: string;
   en: string;
-  /** Set when `en` shows the meaning in another learning language: the English (decision 312). */
+  /** Set when `en` shows the meaning in another learning language: the English (decision 313). */
   english?: string;
   audio_path: string | null;
 }
@@ -52,7 +52,7 @@ const norm = (s: string) => s.trim().toLowerCase();
 /**
  * Builds a question: the prompt's meaning and three others. Wrong options come from the same
  * kind first (words with words), then any kind, and never share the right answer's wording. For
- * a Swahili learner who learns from Kinyarwanda, a few meanings are still English (decision 312),
+ * a Swahili learner who learns from Kinyarwanda, a few meanings are still English (decision 313),
  * so options come from meanings in the same language as the answer first: an English answer
  * among Kinyarwanda options would give itself away.
  */

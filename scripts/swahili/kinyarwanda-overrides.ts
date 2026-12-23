@@ -1,5 +1,5 @@
 // Kinyarwanda meanings for Swahili words, by the Swahili word, where matching the two courses'
-// English found no Kinyarwanda word or the wrong one (decision 312). A string is the Kinyarwanda
+// English found no Kinyarwanda word or the wrong one (decision 313). A string is the Kinyarwanda
 // shown; null keeps the English. AI DRAFT, by Claude: a Kinyarwanda speaker should check them.
 
 export const OVERRIDES: Readonly<Record<string, string | null>> = {
