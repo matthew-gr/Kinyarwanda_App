@@ -4,6 +4,7 @@ import {
   createLearnState,
   learnConfigFor,
   markIntroSeen,
+  markKnown,
   nextStep,
   type LearnState,
 } from './learn';
@@ -21,7 +22,7 @@ const ev = (
   itemId: string,
   result: 'got' | 'missed',
   answeredAt: number,
-  module: 'learn' | 'review' = 'learn',
+  module: LogEvent['module'] = 'learn',
 ): LogEvent => ({ id: `e${String(++seq).padStart(5, '0')}`, itemId, module, result, answeredAt });
 
 /** Plays Learn on one device, logging every answer, one minute apart. */
@@ -257,5 +258,31 @@ describe('words placed by the placement check', () => {
     // Placed at stage 7 (a week), due within 30 days, answered right on day 40: remembered
     // for over a month, so it goes past the 1-month stage to 2 months (decision 205).
     expect(p.get('a')!.review!.stage).toBe(9);
+  });
+});
+
+describe('Kinyarwanda Cousins answers (decision 315)', () => {
+  it('put a word straight into Review at the first stage, and a miss moves nothing', () => {
+    const log = [ev('w5', 'missed', 1 * MIN, 'cousins'), ev('w5', 'got', 2 * MIN, 'cousins')];
+    const p = rebuildProgress(log, 3).get('w5')!;
+    expect(p.graduatedAt).toBe(2 * MIN);
+    expect(p.cousin).toBe(true);
+    expect(p.placed).toBeUndefined();
+    expect(p.review?.stage).toBe(
+      rebuildProgress(
+        [ev('w6', 'got', 2 * MIN), ev('w6', 'got', 2 * MIN), ev('w6', 'got', 2 * MIN)],
+        3,
+      ).get('w6')!.review?.stage,
+    );
+    expect(p.got).toBe(1);
+    expect(p.missed).toBe(1);
+  });
+
+  it('leave Learn’s order alone once Learn has moved past the word', () => {
+    const state = markKnown(createLearnState('words', items(12), config), ['w9']);
+    const log = [ev('w9', 'got', MIN, 'cousins')];
+    const merged = mergeLearnState(state, rebuildProgress(log, 3));
+    expect(merged.nextIndex).toBe(state.nextIndex);
+    expect(merged.pool.map((c) => c.itemId)).not.toContain('w9');
   });
 });

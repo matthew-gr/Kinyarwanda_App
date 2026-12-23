@@ -27,8 +27,11 @@ export interface AnswerEvent {
   id: string;
   item_id: string;
   form_id: string;
-  /** placement: a word the placement check found known (decision 177). */
-  module: 'learn' | 'review' | 'placement';
+  /**
+   * placement: a word the placement check found known (decision 177). cousins: a Swahili word
+   * answered right through its Kinyarwanda cousin (decision 315).
+   */
+  module: 'learn' | 'review' | 'placement' | 'cousins';
   card_view_id: string;
   result: AnswerResult;
   answered_at: string;

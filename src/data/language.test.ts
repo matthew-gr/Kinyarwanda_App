@@ -32,6 +32,11 @@ describe('course language (decision 296)', () => {
     expect(hasFeature('placement', 'sw')).toBe(true);
     expect(hasFeature('placement', 'rw')).toBe(true);
   });
+
+  it('gives only Swahili Kinyarwanda Cousins (decision 315)', () => {
+    expect(moduleAvailable('Kinyarwanda Cousins', 'sw')).toBe(true);
+    expect(moduleAvailable('Kinyarwanda Cousins', 'rw')).toBe(false);
+  });
 });
 
 describe('the language choice (decision 297)', () => {

@@ -26,7 +26,7 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
 
   // Home in Swahili: only the modules its course has.
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('Six ways to practise')).toBeVisible();
+  await expect(page.getByText('Seven ways to practise')).toBeVisible();
   await expect(page.getByText('Verb Builder').first()).toBeVisible();
   await expect(page.getByText('Noun Classes')).toHaveCount(0);
   await expect(page.getByText('Already know some Swahili?')).toBeVisible();
@@ -142,4 +142,55 @@ test('Kinyarwanda is learned from English, with no choice', async ({ page }) => 
   await page.goto('/profile');
   await expect(page.getByText('You learn it from English.')).toBeVisible();
   await expect(page.getByLabel('Learn from')).toHaveCount(0);
+});
+
+// Decision 314: Kinyarwanda Cousins, only in the Swahili course.
+test('Kinyarwanda Cousins: meet a Swahili word through its cousin, and it goes into Review', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto('/cousins');
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.course-language', 'sw'));
+  await page.goto('/');
+  await expect(page.getByText('Seven ways to practise')).toBeVisible();
+  await page.getByText('Kinyarwanda Cousins').click();
+  await expect(page).toHaveURL(/\/cousins$/);
+  await page.getByRole('button', { name: 'Meet new cousins' }).click();
+
+  // The first group opens with its rule card.
+  await expect(page.getByRole('heading', { name: 'Same word, shorter start' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  const cousin = page.getByRole('region', { name: 'Its Swahili cousin' }).locator('.recall-word');
+  const sw = (await cousin.textContent())!.trim();
+  await expect(page.getByRole('region', { name: 'The Kinyarwanda word' })).toBeVisible();
+  await page.getByRole('button', { name: 'Check it' }).click();
+  await page
+    .getByRole('group', { name: 'Swahili words' })
+    .getByRole('button', { name: sw, exact: true })
+    .click();
+  await expect(page.getByText(`Right: ${sw} is in Review.`)).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByText('1 in Review')).toBeVisible();
+});
+
+// Decisions 313 and 315: learning Swahili from Kinyarwanda, a cousin's Kinyarwanda word needs no
+// English, and its meaning isn't repeated under the Swahili word.
+test('Kinyarwanda Cousins, learned from Kinyarwanda: no English under the Kinyarwanda word', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    localStorage.setItem('kinyarwanda.course-language', 'sw');
+    localStorage.setItem('kinyarwanda.learn-from.sw', 'rw');
+  });
+  await page.goto('/cousins');
+  await page.getByRole('button', { name: 'Meet new cousins' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  const rw = page.getByRole('region', { name: 'The Kinyarwanda word' });
+  await expect(rw.locator('.recall-word')).toBeVisible();
+  await expect(rw.locator('p.body-small')).toHaveCount(0);
 });

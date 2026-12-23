@@ -59,7 +59,7 @@ async function putStory(page: Page) {
 
 test('Swahili has Stories on Home', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Six ways to practise')).toBeVisible();
+  await expect(page.getByText('Seven ways to practise')).toBeVisible();
   await page.goto('/stories');
   await expect(page.getByRole('heading', { name: 'Stories open at 100 words' })).toBeVisible();
 });

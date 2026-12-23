@@ -77,7 +77,8 @@ export const perLanguageKey = (key: string, lang: CourseLanguage = courseLanguag
  * pieces differ), and Stories, written for the learner in Swahili from the words they know
  * (decision 314). The others are
  * built on Kinyarwanda's grammar (its noun classes, verb forms, numbers and sounds) or its own
- * content (conversations, the walk), and wait until Swahili has its own.
+ * content (conversations, the walk), and wait until Swahili has its own. Kinyarwanda
+ * Cousins, which teaches Swahili through Kinyarwanda, is Swahili's alone (decision 315).
  */
 export type Feature =
   | 'conversations'
@@ -92,7 +93,8 @@ export type Feature =
   | 'wordBuilding'
   | 'walk'
   | 'placement'
-  | 'wordNotes';
+  | 'wordNotes'
+  | 'cousins';
 
 /**
  * Swahili builds verbs like Kinyarwanda, from its own pieces (decision 296), has the placement
@@ -101,7 +103,11 @@ export type Feature =
  */
 const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs', 'placement', 'stories']);
 
+/** Kinyarwanda Cousins teaches Swahili through Kinyarwanda, so only Swahili has it (decision 315). */
+const SWAHILI_ONLY: ReadonlySet<Feature> = new Set<Feature>(['cousins']);
+
 export function hasFeature(feature: Feature, lang: CourseLanguage = courseLanguage): boolean {
+  if (SWAHILI_ONLY.has(feature)) return lang === 'sw';
   return lang === 'rw' || SWAHILI_FEATURES.has(feature);
 }
 
@@ -129,6 +135,7 @@ const MODULE_FEATURES: Readonly<Record<string, Feature>> = {
   Elision: 'elision',
   'Word Building': 'wordBuilding',
   'Nyamirambo Walk': 'walk',
+  'Kinyarwanda Cousins': 'cousins',
 };
 
 /** True when Home's module of this title is in the language's course. */
