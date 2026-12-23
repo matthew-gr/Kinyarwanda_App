@@ -42,6 +42,7 @@ import { Cousins } from './routes/Cousins';
 import { StudyTimes } from './routes/StudyTimes';
 import { Changelog } from './routes/Changelog';
 import { Walk } from './routes/Walk';
+import { RealTalk } from './routes/RealTalk';
 import { Placement } from './routes/Placement';
 import { StreakFreezeNotice } from './routes/StreakFreezeNotice';
 import { Topics } from './routes/Topics';
@@ -215,6 +216,7 @@ export function App() {
               }
             />
             <Route path="dialogs" element={<Dialogs />} />
+            <Route path="talk" element={<RealTalk />} />
             <Route path="dialogs/:id" element={<Dialogs />} />
             <Route
               path="walk"

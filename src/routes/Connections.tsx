@@ -2,6 +2,7 @@
 // the left and its partner on the right. Opposites, same meaning, plurals, actions and what they
 // are done to, replies, parts, groups, pictures and word families take turns.
 
+import { markPractised } from '../data/practised';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
@@ -95,7 +96,7 @@ export function Connections() {
           <p className="body">
             Each board has up to five pairs of one kind: opposites, same meaning, one and many, an
             action and what it’s done to, what to say back, a part and its whole, groups, pictures
-            or word families. Tap a word on the left, then its partner on the right.
+            or word families. Tap a word on one side, then its partner on the other.
           </p>
           <p className="body-small">
             Open now, from the words you’ve learned: {kinds.map((k) => KINDS[k].title).join(', ')}.
@@ -192,26 +193,34 @@ function BoardView({
   again?: boolean;
   onDone: (missed: Link[]) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
+  // Either side can be tapped first (decision 319).
+  type Side = 'left' | 'right';
+  const [picked, setPicked] = useState<{ side: Side; id: string } | null>(null);
   const [matched, setMatched] = useState<string[]>([]);
   const [missed, setMissed] = useState<Link[]>([]);
-  const [wrong, setWrong] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<{ side: Side; id: string } | null>(null);
   const done = matched.length === board.links.length;
   const kind = KINDS[board.kind];
   const rwRight = board.kind !== 'group' && board.kind !== 'emoji';
 
-  const tapRight = (link: Link) => {
-    if (!picked || matched.includes(link.id)) return;
-    if (picked === link.id) {
+  const tap = (side: Side, link: Link) => {
+    if (matched.includes(link.id)) return;
+    setWrong(null);
+    if (!picked || picked.side === side) {
+      setPicked(picked?.side === side && picked.id === link.id ? null : { side, id: link.id });
+      return;
+    }
+    if (picked.id === link.id) {
       setMatched([...matched, link.id]);
       setPicked(null);
-      setWrong(null);
     } else {
-      const left = board.links.find((l) => l.id === picked)!;
-      if (!missed.includes(left)) setMissed([...missed, left]);
-      setWrong(link.id);
+      const first = board.links.find((l) => l.id === picked.id)!;
+      if (!missed.includes(first)) setMissed([...missed, first]);
+      setWrong({ side, id: link.id });
     }
   };
+  const isPicked = (side: Side, id: string) => picked?.side === side && picked.id === id;
+  const isWrong = (side: Side, id: string) => wrong?.side === side && wrong.id === id;
 
   return (
     <>
@@ -230,15 +239,13 @@ function BoardView({
               lang="rw"
               className={cx(
                 'conn-tile',
-                picked === l.id && 'is-picked',
+                isPicked('left', l.id) && 'is-picked',
                 matched.includes(l.id) && 'is-matched',
+                isWrong('left', l.id) && 'is-wrong',
               )}
-              aria-pressed={picked === l.id}
+              aria-pressed={isPicked('left', l.id)}
               disabled={matched.includes(l.id)}
-              onClick={() => {
-                setPicked(picked === l.id ? null : l.id);
-                setWrong(null);
-              }}
+              onClick={() => tap('left', l)}
             >
               {l.a}
             </button>
@@ -253,11 +260,13 @@ function BoardView({
               className={cx(
                 'conn-tile',
                 board.kind === 'emoji' && 'conn-emoji',
+                isPicked('right', l.id) && 'is-picked',
                 matched.includes(l.id) && 'is-matched',
-                wrong === l.id && 'is-wrong',
+                isWrong('right', l.id) && 'is-wrong',
               )}
+              aria-pressed={isPicked('right', l.id)}
               disabled={matched.includes(l.id)}
-              onClick={() => tapRight(l)}
+              onClick={() => tap('right', l)}
             >
               {l.b}
             </button>
@@ -270,8 +279,8 @@ function BoardView({
           : wrong
             ? 'Not that one. Try again.'
             : picked
-              ? 'Now tap its partner on the right.'
-              : 'Tap a word on the left.'}
+              ? `Now tap its partner on the ${picked.side === 'left' ? 'right' : 'left'}.`
+              : 'Tap a word on either side.'}
       </p>
       {done ? (
         <ul className="conn-meanings body-small">
@@ -290,7 +299,11 @@ function BoardView({
             type="button"
             className="btn btn-primary"
             autoFocus
-            onClick={() => onDone(missed)}
+            onClick={() => {
+              // A finished board counts as practised, however quick (decision 320).
+              markPractised('/drills/connections');
+              onDone(missed);
+            }}
           >
             {at + 1 < total ? 'Next board' : 'Finish'}
           </button>

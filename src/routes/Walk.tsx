@@ -6,6 +6,7 @@
 // screen counts what the walk came to.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { markPractised } from '../data/practised';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
 import { addMyWord, InCourseError } from '../data/myWords';
@@ -138,7 +139,10 @@ export function Walk() {
       ) : phase.type === 'walk' ? (
         <WalkView
           startAt={phase.startAt}
-          onEnd={(summary) => setPhase({ type: 'done', summary })}
+          onEnd={(summary) => {
+            markPractised('/walk');
+            setPhase({ type: 'done', summary });
+          }}
         />
       ) : (
         <Finish
@@ -438,6 +442,9 @@ function WalkView({ startAt, onEnd }: { startAt: number; onEnd: (s: Summary) => 
     talked(talk.at);
     setSaid('');
     let t = youSay(talk, text);
+    // Saying something counts as practising the walk (decision 316): it has few taps, so it
+    // seldom reaches the minute of learning time the other modules go by.
+    markPractised('/walk');
     const again = askedToRepeat(text);
     const last = [...talk.lines].reverse().find((l) => l.who === 'them')?.text;
     if (again && last) {

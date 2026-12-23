@@ -115,6 +115,9 @@ test('Debug mode moves where a story’s recording splits into sentences, onto i
   const before = (await lines.nth(0).innerText()).match(/–(\d\.\d\d) s/)![1]!;
   await editor.getByRole('button', { name: 'Move the split after sentence 1 0.1 s later' }).click();
   await expect(lines.nth(0)).toContainText(`–${(Number(before) + 0.1).toFixed(2)} s`);
+  // The waveform moves right above the sentence whose split is moved (decision 317).
+  await expect(lines.nth(0).locator('canvas')).toBeVisible();
+  await expect(editor.locator('canvas')).toHaveCount(1);
   await editor
     .getByRole('button', { name: 'Move the split after sentence 1 0.1 s earlier' })
     .click();

@@ -11,8 +11,8 @@ test('Dialogs: build a dialog, see its gaps, practise it, and start one from a c
   await page.getByLabel('New dialog').fill('Fish');
   await page.getByRole('button', { name: 'Start a dialog' }).click();
 
-  const first = page.locator('[aria-label="They ask (group 1)"]');
-  await first.getByLabel('Add a line to They ask (group 1)').fill('Ufite amafi meza?');
+  const first = page.locator('[aria-label="They say (group 1)"]');
+  await first.getByLabel('Add a line to They say (group 1)').fill('Ufite amafi meza?');
   await first.getByLabel('Its meaning in English').fill('Do you have good fish?');
   await first.getByRole('button', { name: 'Add as a new phrase' }).click();
   await expect(first.getByText('Ufite amafi meza?')).toBeVisible();
@@ -20,13 +20,13 @@ test('Dialogs: build a dialog, see its gaps, practise it, and start one from a c
     'No answer yet for “Ufite amafi meza?”.',
   );
 
-  await first.getByRole('button', { name: '+ I answer below' }).click();
-  const second = page.locator('[aria-label="I answer (group 2)"]');
-  await second.getByLabel('Add a line to I answer (group 2)').fill('Yego, ndayafite.');
+  await first.getByRole('button', { name: '+ I say below' }).click();
+  const second = page.locator('[aria-label="I say (group 2)"]');
+  await second.getByLabel('Add a line to I say (group 2)').fill('Yego, ndayafite.');
   await second.getByLabel('Its meaning in English').fill('Yes, I have them.');
   await second.getByRole('button', { name: 'Add as a new phrase' }).click();
   await expect(second.getByText('Yego, ndayafite.')).toBeVisible();
-  await expect(first).toContainText('→ 2. I answer: Yego, ndayafite.');
+  await expect(first).toContainText('→ 2. I say: Yego, ndayafite.');
   await expect(page.getByRole('status', { name: 'Still missing' })).toHaveCount(0);
 
   // English only on demand (decision 310): a line shows its own when tapped, or all at once.
@@ -44,6 +44,9 @@ test('Dialogs: build a dialog, see its gaps, practise it, and start one from a c
   await third.getByLabel('Its meaning in English').fill('They are very good.');
   await third.getByRole('button', { name: 'Add as a new phrase' }).click();
   await expect(second).toContainText('→ 3. I say: Ni meza cyane.');
+
+  // They can go on talking: a "They say" right after a "They say" (decision 321).
+  await expect(first.getByRole('button', { name: '+ They say below' })).toBeVisible();
 
   // Practice plays them and takes my linked answer, without minding case or commas.
   await page.getByRole('button', { name: 'Practise this dialog' }).click();
@@ -67,8 +70,16 @@ test('Dialogs: build a dialog, see its gaps, practise it, and start one from a c
   // The new phrases are my own words now, to learn too.
   await page.getByRole('button', { name: 'Back to Dialogs' }).click();
   await expect(page.getByRole('list', { name: 'Your dialogs' })).toContainText('Fish');
+  // Find whether a phrase is in a dialog (decision 321).
+  await page.getByLabel('Find a phrase in your dialogs').fill('ndayafite');
+  await expect(page.getByRole('list', { name: 'Dialogs with it' })).toContainText(
+    '2. Yego, ndayafite. (Yes, I have them.)',
+  );
+  await page.getByLabel('Find a phrase in your dialogs').fill('ndashaka inka');
+  await expect(page.getByText('In none of your dialogs.')).toBeVisible();
+  await page.getByLabel('Find a phrase in your dialogs').fill('');
   await page.getByRole('button', { name: 'Make a dialog from it' }).click();
-  await expect(page.locator('.dialog-group').first()).toContainText('They ask');
+  await expect(page.locator('.dialog-group').first()).toContainText('They say');
   await expect(page.getByRole('status', { name: 'Still missing' })).toHaveCount(0);
   await page.goto('/words');
   await expect(page.getByRole('list', { name: 'Your words' })).toContainText('Ufite amafi meza?');

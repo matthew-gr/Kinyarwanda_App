@@ -22,7 +22,7 @@ import type { AnswerResult, Deck } from '../engine/learn';
 import type { Item, ItemForm } from '../engine/types';
 import { placeLabel } from '../engine/vocabulary';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
-import { splitOf } from '../data/building';
+import { splitOf, formClass } from '../data/building';
 import { HeardTyping } from './HeardTyping';
 import { typesHeard } from './heardTyping';
 import { playBridgeAudio } from '../data/bridgeAudio';
@@ -560,6 +560,7 @@ function CardArea({
           audio={audio}
           flipped={flipped}
           pieces={splitOf(item, form, shape)}
+          nounClass={formClass(item, form)}
         />
       ) : null}
       {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}
@@ -625,7 +626,7 @@ function CardArea({
             </button>
           </div>
         )}
-        {!isMyWord(item) ? <AudioCheck form={form} /> : null}
+        <AudioCheck form={form} mine={isMyWord(item)} />
         {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
         <div className="card-links">
           {(isIntro || flipped) && (shape || hasWordNotes(item) || isMyWord(item)) ? (

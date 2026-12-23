@@ -76,5 +76,11 @@ test('Connections: match each word with its partner, board by board', async ({ p
   await expect(page.getByText(/^yego \(yes\) – oya \(no\)$/)).toBeVisible();
   await page.getByRole('button', { name: 'Next board' }).click();
   await expect(page.getByText('Board 2 of 6')).toBeVisible();
+  // The right side can go first (decision 319).
+  const first = right.first();
+  await first.click();
+  await expect(page.getByRole('status')).toHaveText('Now tap its partner on the left.');
+  for (let j = 0; j < 5 && !(await first.isDisabled()); j++) await left.nth(j).click();
+  await expect(first).toBeDisabled();
   expect(typeof wrongSeen).toBe('boolean');
 });

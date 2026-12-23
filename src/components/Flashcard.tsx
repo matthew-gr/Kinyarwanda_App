@@ -43,6 +43,11 @@ export interface FlashcardProps {
    * (decision 302).
    */
   typeHeard?: boolean;
+  /**
+   * The front asks for the word from its meaning (decision 322): the English shows under this
+   * prompt, and the learner says the phrase before turning. The back is as always.
+   */
+  askEnglish?: string;
   /** The front's flip button, for moving focus to a new card. */
   flipRef?: Ref<HTMLButtonElement>;
   className?: string;
@@ -129,6 +134,7 @@ export function Flashcard({
   backWord,
   toggle,
   typeHeard = false,
+  askEnglish,
   flipRef,
   className,
 }: FlashcardProps) {
@@ -207,6 +213,16 @@ export function Flashcard({
                   <span>Type what you hear</span>
                 </span>
               </span>
+            ) : askEnglish ? (
+              <span className="kn-flash-center">
+                <span className="kn-flash-ask body-small">{askEnglish}</span>
+                <span
+                  className={cx('kn-flash-word flash-word', fit(translation, MEANING_FIT))}
+                  lang="en"
+                >
+                  {translation}
+                </span>
+              </span>
             ) : (
               <span className="kn-flash-center">
                 <span className={cx('kn-flash-word flash-word', fit(word, WORD_FIT))}>{word}</span>
@@ -218,7 +234,10 @@ export function Flashcard({
               <span>{hint}</span>
             </span>
           </button>
-          <SpeakButton onSpeak={onSpeak} hidden={isBack} checked={speakChecked} />
+          {/* Asked from the English, the front doesn't give the answer away. */}
+          {askEnglish ? null : (
+            <SpeakButton onSpeak={onSpeak} hidden={isBack} checked={speakChecked} />
+          )}
           <SwitchButton toggle={toggle} className="kn-flash-switch-corner" hidden={isBack} />
         </div>
         <div className="kn-flash-face kn-flash-back" aria-hidden={!isBack || undefined}>

@@ -3338,3 +3338,81 @@ textarea.field-input {
 .dialog-before {
   margin: 0;
 }
+
+.split-class {
+  margin-bottom: 8px;
+}
+
+.split-class-right {
+  border-color: var(--green-select);
+}
+
+.real-talk-privacy ul,
+.real-talk-lines,
+.real-talk-notes {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.real-talk-notes {
+  list-style: none;
+  padding-left: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.real-talk-minutes,
+.real-talk-new,
+.real-talk-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.real-talk-new .field-input,
+.real-talk-missing .field-input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.real-talk-edit {
+  text-decoration: underline;
+}
+
+.split-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+}
+
+.split-class-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.split-class-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.audio-row-actions {
+  display: block;
+}
+
+.audio-batch-todo {
+  border-left: 4px solid var(--yellow-stat);
+  padding-left: 8px;
+}
+
+.audio-batch-flag {
+  color: var(--yellow-stat);
+}
+
+.dialog-found {
+  display: block;
+}

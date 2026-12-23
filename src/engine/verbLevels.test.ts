@@ -121,8 +121,8 @@ describe('Verb Builder levels', () => {
 
   it('unlocks each level in turn, then reports every level built finished once', () => {
     const { p, unlocked, finished } = play_(createVerbProgress(1), 600);
-    expect(unlocked).toEqual([2, 3, 4, 5, 6]);
-    expect(Object.keys(LEVEL_INFO).map(Number)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(unlocked).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(Object.keys(LEVEL_INFO).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(p.state.level).toBe(LEVELS_BUILT);
     expect(p.intro_seen).toBe(LEVELS_BUILT);
     expect(finished).toBe(1);
@@ -143,7 +143,7 @@ describe('Verb Builder levels', () => {
     expect(moved.state.mastery).toEqual(p.state.mastery);
     expect(needsIntro(moved)).toBe(true);
     expect(followProfileLevel(moved, 2)).toBe(moved);
-    expect(followProfileLevel(moved, 6).state.level).toBe(LEVELS_BUILT);
+    expect(followProfileLevel(moved, 9).state.level).toBe(LEVELS_BUILT);
   });
 
   it('ignores an answer for a round that is not on screen', () => {

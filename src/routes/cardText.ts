@@ -144,3 +144,19 @@ export function shapeOf(item: Item, form: ItemForm): WordShape | null {
     number: form.number,
   });
 }
+
+/** A phrase, the course's or one of the learner's own of more than one word (decision 322). */
+export const isPhrase = (item: Item) =>
+  item.kind === 'phrase' || (item.source === 'learner' && /\s/.test(item.base.trim()));
+
+/**
+ * Whether a phrase's card in Review asks for it from its English (decision 322): about every
+ * other time it comes up, decided by the item and where it stands (its stage), so a reload
+ * keeps it and the next stage may turn it round.
+ */
+export function asksEnglish(item: Item, key: string): boolean {
+  if (!isPhrase(item)) return false;
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return (h & 1) === 1;
+}

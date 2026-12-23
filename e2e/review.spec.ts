@@ -376,7 +376,8 @@ test('A card with a recording marked right is typed from it, three tries', async
   // Going back into a field plays the word, while the try has its play: here none is left.
 });
 
-test('A word typed right is then typed split into its pieces (decision 305)', async ({ page }) => {
+/** amazi alone due in Review, its recording marked right, typed from it (decision 305). */
+async function amaziCard(page: Page) {
   await page.addInitScript(() => localStorage.setItem('kinyarwanda.type-heard', '1'));
   await page.route(/\/rest\/v1\/(items|item_forms)\?/, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
@@ -420,6 +421,10 @@ test('A word typed right is then typed split into its pieces (decision 305)', as
   await reviewRow(page).click();
   await page.getByRole('button', { name: 'Sounds right' }).click();
   await page.reload();
+}
+
+test('A word typed right is then typed split into its pieces (decision 305)', async ({ page }) => {
+  await amaziCard(page);
   const field = page.getByRole('textbox', { name: 'Type what you hear' });
   await field.fill('amazi');
   await field.press('Enter');
@@ -439,8 +444,34 @@ test('A word typed right is then typed split into its pieces (decision 305)', as
   await expect(page.locator('.split-pieces')).toHaveCount(0);
   // Typed right, the card still waits to be turned (decision 304).
   await expect(page.getByRole('group', { name: 'Did you know it?' })).toHaveCount(0);
+  // Then its class, from four: right or not, and which only once the card turns (decision 317).
+  const classes = page.getByRole('group', { name: 'Its class' });
+  await classes.getByRole('button', { name: 'Class 6' }).click();
+  await expect(page.getByText('Right class.')).toBeVisible();
   await page.getByRole('button', { name: /Tap to reveal meaning/ }).click();
   await expect(page.locator('.split-pieces')).toContainText('the class 6 prefix');
+});
+
+test('A split typed with the word counts, and a word missed is split too (decision 317)', async ({
+  page,
+}) => {
+  await amaziCard(page);
+  const field = page.getByRole('textbox', { name: 'Type what you hear' });
+  await expect(field).toHaveAccessibleName(/with hyphens if you like/);
+  await field.fill('ama-zi');
+  await field.press('Enter');
+  await expect(page.getByText(/^Split right at once: ama-zi\./)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /Now split it/ })).toHaveCount(0);
+
+  // Typed wrong three times: the word shows, and it can still be split (Image 1).
+  await page.reload();
+  const again = page.getByRole('textbox', { name: 'Type what you hear' });
+  for (let i = 0; i < 3; i++) {
+    await again.fill('xxxx');
+    await again.press('Enter');
+  }
+  await expect(page.getByLabel('What you typed')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /Now split it/ })).toBeVisible();
 });
 
 test('A recording confirmed as right turns the play button green', async ({ page }) => {

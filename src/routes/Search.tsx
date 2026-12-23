@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { isAudioWrong } from '../data/audioChecks';
 import { db } from '../data/db';
-import { addMyWord } from '../data/myWords';
+import { addMyWord, listMyWords } from '../data/myWords';
+import type { MyWordRow } from '../data/db';
 import { addToLearn } from '../data/stories';
 import { WordForm } from './MyWords';
 import { search, type Searchable } from '../engine/search';
@@ -18,22 +19,38 @@ import { languageName } from '../data/language';
 import { learnsFromKinyarwanda } from '../data/learnFrom';
 
 interface Entry extends Searchable {
-  item: Item;
+  item: Item | null;
   form: ItemForm | null;
+  /** One of the learner's own words (decision 319), in place of a course item. */
+  mine: MyWordRow | null;
   learned: boolean;
 }
 
 async function loadEntries(): Promise<Entry[]> {
-  const [items, forms, reviews] = await Promise.all([
+  const [items, forms, reviews, mine] = await Promise.all([
     db.items.toArray(),
     db.item_forms.toArray(),
     db.review_items.toArray(),
+    listMyWords(),
   ]);
   const learned = new Set(reviews.map((r) => r.item_id));
   const formsOf = new Map<string, ItemForm[]>();
   for (const f of forms)
     if (!f.retired) formsOf.set(f.item_id, [...(formsOf.get(f.item_id) ?? []), f]);
-  return items
+  // The learner's own words too (decision 319), after the course's when equally good.
+  const own: Entry[] = mine.map((m) => ({
+    id: `mine:${m.id}`,
+    kind: 'mine',
+    base: m.rw,
+    en: m.en,
+    rank: Number.MAX_SAFE_INTEGER,
+    forms: [],
+    item: null,
+    form: null,
+    mine: m,
+    learned: learned.has(m.id),
+  }));
+  const course: Entry[] = items
     .filter((i) => !i.retired)
     .map((i) => {
       const fs = formsOf.get(i.id) ?? [];
@@ -47,9 +64,11 @@ async function loadEntries(): Promise<Entry[]> {
         forms: fs.filter((f) => f.text !== i.base).map((f) => f.text),
         item: i,
         form: fs.find((f) => f.is_base) ?? fs[0] ?? null,
+        mine: null,
         learned: learned.has(i.id),
       };
     });
+  return [...course, ...own];
 }
 
 export function Search() {
@@ -89,11 +108,14 @@ export function Search() {
           setOpen(null);
         }}
       />
-      {open ? (
+      {open?.mine ? (
+        <MineResult word={open.mine} learned={open.learned} onBack={() => setOpen(null)} />
+      ) : open ? (
         <Result entry={open} onBack={() => setOpen(null)} />
       ) : query.trim().length < 2 ? (
         <p className="body-small">
           Type two letters or more. Every form counts: abana finds umwana, arakina finds gukina.
+          Your own words are found too.
         </p>
       ) : entries === null ? null : found.length === 0 ? (
         <NotFound key={query.trim()} query={query.trim()} />
@@ -110,6 +132,7 @@ export function Search() {
                   {e.base}
                 </span>
                 <span className="body-small"> {e.en}</span>
+                {e.mine ? <span className="body-small"> · my word</span> : null}
                 {e.learned ? <span className="family-learned body-small"> ✓ learned</span> : null}
               </button>
             </li>
@@ -120,8 +143,38 @@ export function Search() {
   );
 }
 
+/** One of the learner's own words, found (decision 319). */
+function MineResult({
+  word,
+  learned,
+  onBack,
+}: {
+  word: MyWordRow;
+  learned: boolean;
+  onBack: () => void;
+}) {
+  const navigate = useNavigate();
+  return (
+    <section className="panel search-detail" aria-label={`About ${word.rw}`}>
+      <p className="h3-bold" lang="rw">
+        {word.emoji ? `${word.emoji} ` : ''}
+        {word.rw}
+      </p>
+      <p className="body">{word.en}</p>
+      <p className="body-small">One of your own words{learned ? ', ✓ learned, in Review' : ''}.</p>
+      <button type="button" className="btn btn-primary" onClick={() => navigate('/words')}>
+        Open My words
+      </button>
+      <button type="button" className="btn btn-missed" onClick={onBack}>
+        Back to the results
+      </button>
+    </section>
+  );
+}
+
 function Result({ entry, onBack }: { entry: Entry; onBack: () => void }) {
-  const { item, form } = entry;
+  const { form } = entry;
+  const item = entry.item!;
   const shape = form ? shapeOf(item, form) : null;
   const audio = form?.audio_path ?? null;
   return (
@@ -155,9 +208,10 @@ function Result({ entry, onBack }: { entry: Entry; onBack: () => void }) {
 
 /** A result not learned yet can go next in Learn (decision 281), as a word from a story can. */
 function LearnNext({ entry }: { entry: Entry }) {
+  const item = entry.item!;
   const [state, setState] = useState<'idle' | 'next' | 'met'>('idle');
   if (entry.learned) return <p className="body-small">✓ Learned, in Review.</p>;
-  const deck = entry.item.kind === 'word' ? 'Words' : 'Phrases';
+  const deck = item.kind === 'word' ? 'Words' : 'Phrases';
   return (
     <div className="stack-tight">
       <p className="body-small" role="status">
@@ -171,7 +225,7 @@ function LearnNext({ entry }: { entry: Entry }) {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => void addToLearn(entry.item.id).then((ok) => setState(ok ? 'next' : 'met'))}
+          onClick={() => void addToLearn(item.id).then((ok) => setState(ok ? 'next' : 'met'))}
         >
           Learn it next
         </button>

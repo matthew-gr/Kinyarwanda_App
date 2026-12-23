@@ -2,6 +2,7 @@
 // sessions with their personal bests. A finished session is saved on this device first and
 // uploads on the next sync.
 
+import { markPractised } from './practised';
 import { isAudioOk } from './audioChecks';
 import { personalBest, type DrillKind, type DrillScore } from '../engine/drill';
 import { MIX_LEVEL, openListeningLevels } from '../engine/numberListening';
@@ -84,6 +85,8 @@ export async function saveScore(score: DrillScore, d: KinyaDb = db): Promise<Dri
   const before = personalBest(await loadScores(score.drill, d), score.drill, score.level);
   await d.drill_scores.put({ ...score, synced: 0 });
   answerSaved.emit();
+  // A finished session counts as practised, however short (decision 320).
+  if (typeof window !== 'undefined') markPractised(window.location.pathname);
   return before;
 }
 

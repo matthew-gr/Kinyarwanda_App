@@ -12,6 +12,8 @@ import { playAudio } from './cardText';
 import { DictationField, DictationResult } from './StoryDictation';
 import { getTypeHeard, onTypeHeard, setTypeHeard } from '../data/typeExample';
 import { cutMarks, typedCuts, type BuildPiece } from '../engine/building';
+import { CLASS_CHOICES, choiceOf } from '../data/building';
+import { colourOfClass } from '../engine/morphology';
 import { MAX_TRIES } from '../engine/dictation';
 
 export function HeardTyping({
@@ -19,16 +21,21 @@ export function HeardTyping({
   audio,
   flipped,
   pieces,
+  nounClass,
 }: {
   text: string;
   audio: string;
   /** The word's pieces, to type split once the word is right (decision 305). */
   pieces?: BuildPiece[] | null;
+  /** The class of the noun form on the card, to choose after splitting it (decision 317). */
+  nounClass?: string | null;
   /** The card is turned: typing is over, and what was typed shows. */
   flipped: boolean;
 }) {
   // The card's first play is the first try's (decision 270).
   const [part, setPart] = useState<DictationPart>(() => played(freshPart()));
+  /** What was typed last, with any hyphens: a split typed with the word counts (decision 317). */
+  const [typed, setTyped] = useState('');
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // After the screen's own focus on the card, so the cursor ends in the field; and after the
@@ -48,8 +55,15 @@ export function HeardTyping({
           <DictationResult text={text} part={part} lang="rw" />
         </div>
         {/* Typed right, the word is split next (decision 305). */}
-        {pieces && part.done && !part.revealed ? (
-          <SplitTyping word={text} pieces={pieces} flipped={flipped} />
+        {/* The split, typed right or not (decision 317). */}
+        {pieces && part.done ? (
+          <SplitTyping
+            word={text}
+            pieces={pieces}
+            flipped={flipped}
+            first={part.revealed ? null : typed}
+            nounClass={nounClass ?? null}
+          />
         ) : null}
       </>
     ) : null;
@@ -89,7 +103,8 @@ export function HeardTyping({
         text={text}
         part={part}
         lang="rw"
-        label="Type what you hear"
+        label={pieces ? 'Type what you hear, with hyphens if you like' : 'Type what you hear'}
+        onTyped={setTyped}
         onChange={setPart}
       />
     </div>
@@ -122,12 +137,20 @@ function SplitTyping({
   word,
   pieces,
   flipped,
+  first,
+  nounClass,
 }: {
   word: string;
   pieces: BuildPiece[];
   flipped: boolean;
+  /** The word as typed right while hearing it: with hyphens, it is the first try. */
+  first: string | null;
+  nounClass: string | null;
 }) {
-  const [tries, setTries] = useState<SplitTry[]>([]);
+  const [tries, setTries] = useState<SplitTry[]>(() => {
+    const cuts = first?.includes('-') ? typedCuts(word, first) : null;
+    return cuts ? [{ typed: first!, cuts }] : [];
+  });
   const [value, setValue] = useState('');
   const [problem, setProblem] = useState('');
   const last = tries.at(-1);
@@ -204,6 +227,7 @@ function SplitTyping({
           </button>
         </form>
       )}
+      {done && nounClass ? <ClassChoice answer={nounClass} flipped={flipped} /> : null}
     </div>
   );
 }
@@ -248,5 +272,54 @@ function SplitMarks({
         .join('; ')}
       .
     </p>
+  );
+}
+
+/**
+ * After the split, the noun's class, from four (decision 317). Before the card turns it says
+ * only whether the choice was right; turned, it names the class.
+ */
+function ClassChoice({ answer: given, flipped }: { answer: string; flipped: boolean }) {
+  // Every class, each with its colour (decision 319).
+  const answer = choiceOf(given);
+  const [picked, setPicked] = useState<string | null>(null);
+  return (
+    <div className="split-class">
+      <p className="body-small-bold">Which class is it in?</p>
+      <div className="split-class-grid" role="group" aria-label="Its class">
+        {CLASS_CHOICES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className={cx(
+              'mywords-tag split-class-btn',
+              picked === c && 'mywords-tag-on',
+              flipped && c === answer && 'split-class-right',
+            )}
+            aria-pressed={picked === c}
+            aria-label={`Class ${c}`}
+            disabled={picked !== null || flipped}
+            onClick={() => setPicked(c)}
+          >
+            <span
+              className={`split-class-dot nc-${colourOfClass(c) ?? 'c16'}`}
+              aria-hidden="true"
+            />
+            {c}
+          </button>
+        ))}
+      </div>
+      {picked ? (
+        <p className="body-small" role="status">
+          {picked === answer
+            ? 'Right class.'
+            : flipped
+              ? `Not class ${picked}: it’s class ${answer}.`
+              : `Not class ${picked}: turn the card to see which.`}
+        </p>
+      ) : flipped ? (
+        <p className="body-small">It’s class {answer}.</p>
+      ) : null}
+    </div>
   );
 }

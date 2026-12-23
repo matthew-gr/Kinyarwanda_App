@@ -21,7 +21,7 @@ import {
 } from '../engine/soundPairs';
 import { playAudio } from './cardText';
 import { DrillStart, RepeatsDue } from './DrillParts';
-import { answerRun, startRun, type RepeatRun } from './repeatSession';
+import { answerRun, endsRun, startRun, type RepeatRun } from './repeatSession';
 
 type Phase =
   | { type: 'start' }
@@ -80,6 +80,7 @@ export function SoundPairs() {
           key={phase.run.answers.length}
           number={phase.run.answers.length + 1}
           total={phase.run.questions.length}
+          ends={(right) => endsRun(phase.run, right)}
           again={phase.run.answers.length >= phase.run.firstPass}
           question={phase.run.questions[phase.run.answers.length]!}
           onDone={(a) => {
@@ -97,6 +98,7 @@ export function SoundPairs() {
 function Question({
   number,
   total,
+  ends,
   again = false,
   question,
   onDone,
@@ -105,6 +107,8 @@ function Question({
   /** Asked again after a miss (learner feedback of 10 December). */
   again?: boolean;
   total: number;
+  /** Whether this answer ends the run (decision 316). */
+  ends?: (right: boolean) => boolean;
   question: PairQuestion;
   onDone: (a: PairAnswer) => void;
 }) {
@@ -178,7 +182,7 @@ function Question({
         <>
           <PairCompare pair={question.pair} />
           <button type="button" className="btn btn-primary" onClick={() => onDone(answer)}>
-            {number === total ? 'See how it went' : 'Next'}
+            {ends?.(answer.right) ? 'See how it went' : 'Next'}
           </button>
         </>
       ) : null}

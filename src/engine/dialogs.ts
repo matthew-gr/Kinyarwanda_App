@@ -12,22 +12,24 @@ import type { Rng } from './random';
 export type GroupRole = 'theyAsk' | 'iAnswer' | 'iAsk' | 'theyAnswer' | 'iSay' | 'theySay';
 
 export const ROLE_NAMES: Readonly<Record<GroupRole, string>> = {
-  theyAsk: 'They ask',
-  iAnswer: 'I answer',
-  iAsk: 'I ask',
-  theyAnswer: 'They might answer',
+  // Only who says it shows (decision 321); older dialogs keep their asks and answers inside.
+  theyAsk: 'They say',
+  iAnswer: 'I say',
+  iAsk: 'I say',
+  theyAnswer: 'They say',
   iSay: 'I say',
   theySay: 'They say',
 };
 
 /** What usually comes after a group, first the likeliest (for "Add a group below"). */
 export const NEXT_ROLES: Readonly<Record<GroupRole, readonly GroupRole[]>> = {
-  theyAsk: ['iAnswer'],
-  iAnswer: ['iSay', 'iAsk', 'theyAsk'],
-  iAsk: ['theyAnswer'],
-  theyAnswer: ['theySay', 'iAnswer', 'iAsk'],
-  iSay: ['iSay', 'iAsk', 'theySay'],
-  theySay: ['theySay', 'theyAsk', 'iAnswer'],
+  // Either can follow either (decision 321): they can go on talking, and so can the learner.
+  theyAsk: ['iSay', 'theySay'],
+  iAnswer: ['theySay', 'iSay'],
+  iAsk: ['theySay', 'iSay'],
+  theyAnswer: ['iSay', 'theySay'],
+  iSay: ['theySay', 'iSay'],
+  theySay: ['iSay', 'theySay'],
 };
 
 /** The other person's lines, which practice says; the learner's are answered. */
@@ -312,4 +314,26 @@ export function starterPairs(
       }
     });
   return [...by.values()];
+}
+
+/**
+ * Where a phrase is used (decision 321): each dialog with a line containing the query, in its
+ * Kinyarwanda or its English, ignoring case, accents and punctuation.
+ */
+export function findInDialogs(
+  dialogs: readonly Dialog[],
+  query: string,
+): { dialog: Dialog; lines: { group: number; line: DialogLine }[] }[] {
+  const q = normalizeReply(query);
+  if (q.length < 2) return [];
+  return dialogs
+    .map((dialog) => ({
+      dialog,
+      lines: dialog.groups.flatMap((g, i) =>
+        g.lines
+          .filter((l) => normalizeReply(l.rw).includes(q) || normalizeReply(l.en).includes(q))
+          .map((line) => ({ group: i + 1, line })),
+      ),
+    }))
+    .filter((x) => x.lines.length > 0);
 }

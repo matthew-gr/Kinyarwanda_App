@@ -3,6 +3,7 @@ import { ReleaseHeldButton } from './ReleaseHeld';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { AppBar } from '../components/AppBar';
+import { languageName } from '../data/language';
 import { Flashcard } from '../components/Flashcard';
 import { FlashcardDeck } from '../components/FlashcardDeck';
 import { SessionHeader } from '../components/SessionHeader';
@@ -16,7 +17,7 @@ import type { AnswerResult } from '../engine/learn';
 import { TOP_STAGE, type ReviewSchedule } from '../engine/review';
 import { nextRoundSize, ROUND_SIZE, roundTime } from '../engine/rounds';
 import { AudioCheck, CardNotes, CardPicture, ReportMistake } from './CardExtras';
-import { splitOf } from '../data/building';
+import { splitOf, formClass } from '../data/building';
 import { HeardTyping } from './HeardTyping';
 import { typesHeard } from './heardTyping';
 import { audioCheckOf, isAudioWrong, onAudioChecks } from '../data/audioChecks';
@@ -25,6 +26,7 @@ import {
   hasNotes,
   hasPicture,
   playAudio,
+  asksEnglish,
   preloadAudio,
   stopAudio,
   pronunciationFor,
@@ -120,6 +122,12 @@ export function Review() {
     stopAudio();
     // A card typed from its recording plays it itself, once a try (decision 302).
     if (playing && typesHeard(playing.form, playing.item.source === 'learner')) return;
+    // Asked from its English, the phrase plays once the card is turned (decision 322).
+    if (
+      playing &&
+      asksEnglish(playing.item, `${playing.item.id}:${playing.stage}:${playing.recheckStep}`)
+    )
+      return;
     if (playing?.form.audio_path && !isAudioWrong(playing.form.id))
       playAudio(playing.form.audio_path);
   }, [playing?.cardViewId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -494,7 +502,13 @@ function ReviewCardArea({
       id: card.cardViewId,
       on: !onContinue && typesHeard(form, item.source === 'learner'),
     };
-  const heard = heardFor.current.on && !!audio;
+  // A phrase is asked from its English about every other time (decision 322).
+  const english = asksEnglish(item, `${item.id}:${card.stage}:${card.recheckStep}`);
+  const heard = heardFor.current.on && !!audio && !english;
+  // Turned, the phrase asked from its English plays, as a word's front does.
+  useEffect(() => {
+    if (english && flipped && audio && !isAudioWrong(form.id)) playAudio(audio);
+  }, [english, flipped]); // eslint-disable-line react-hooks/exhaustive-deps
   const round = view.round;
   // Cards still to come in this round after the one on screen, for the stack behind it.
   const after = round ? round.total - round.done - 1 : view.dueNow - 1;
@@ -540,6 +554,7 @@ function ReviewCardArea({
               audio && item.source !== 'learner' ? (audioCheck ?? 'unchecked') : undefined
             }
             typeHeard={heard && !flipped}
+            askEnglish={english ? `Say it in ${languageName}` : undefined}
             backWord={
               shape ? (
                 <WordParts
@@ -560,6 +575,7 @@ function ReviewCardArea({
           audio={audio}
           flipped={flipped}
           pieces={splitOf(item, form, shape)}
+          nounClass={formClass(item, form)}
         />
       ) : null}
       {stemOpen ? <WordNotesPanel item={item} shape={shape} formId={form.id} /> : null}
@@ -620,7 +636,7 @@ function ReviewCardArea({
             </button>
           </div>
         )}
-        {item.source !== 'learner' ? <AudioCheck form={form} /> : null}
+        <AudioCheck form={form} mine={item.source === 'learner'} />
         {/* About and Report on one line (learner feedback of 2 December, decision 252). */}
         <div className="card-links">
           {flipped && (shape || hasWordNotes(item) || item.source === 'learner') ? (

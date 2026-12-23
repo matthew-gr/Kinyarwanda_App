@@ -579,6 +579,8 @@ export function StoryReader() {
   const [notice, setNotice] = useState('');
   /** Bumped when a word is added, so the story's new-word list is read again. */
   const [added, setAdded] = useState(0);
+  /** The share of its words known now (decision 320); the share when written until it loads. */
+  const [share, setShare] = useState<number | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -888,7 +890,7 @@ export function StoryReader() {
                 ? 'Your text, translated by AI'
                 : 'AI story'}
           </Badge>
-          <span className="body-small">About {story.coverage}% words you know</span>
+          <span className="body-small">About {share ?? story.coverage}% words you know</span>
           {typeof story.settings.topic === 'string' ? (
             <span className="body-small">Topic: {story.settings.topic}</span>
           ) : null}
@@ -1255,7 +1257,14 @@ export function StoryReader() {
         </section>
       ) : null}
 
-      <NewWords key={story.id} story={story} version={added} shown={shown} onNotice={setNotice} />
+      <NewWords
+        key={story.id}
+        story={story}
+        version={added}
+        shown={shown}
+        onNotice={setNotice}
+        onShare={setShare}
+      />
 
       <Questions story={story} />
       <Finish story={story} onChange={setStory} />
@@ -1284,32 +1293,39 @@ function NewWords({
   version,
   shown,
   onNotice,
+  onShare,
 }: {
   story: StoryRow;
   version: number;
   /** The language the story's meanings are shown in (decision 314). */
   shown: StoryMeaning;
   onNotice: (text: string) => void;
+  /** The share of the story's words known now (decision 320), for its heading. */
+  onShare: (share: number | null) => void;
 }) {
   // Read once per story: a reading or feedback change saves a new copy of it, but its words
   // stay the same, so the list need not reload then.
   const [glossary] = useState(story.glossary);
+  const [sentences] = useState(() => story.sentences.map((t) => t.rw));
   const [words, setWords] = useState<StoryNewWord[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    void storyNewWords(glossary).then((w) => {
-      if (alive) setWords(w);
+    void storyNewWords(glossary, undefined, sentences).then((w) => {
+      if (!alive) return;
+      setWords(w.words);
+      onShare(w.share);
     });
     return () => {
       alive = false;
     };
-  }, [glossary, version, done]);
+  }, [glossary, sentences, version, done, onShare]);
 
   if (!words || words.length === 0) return null;
-  const open = words.filter((w) => !w.queued && !w.mine);
+  // A word with no meaning given can't go on My words; tap it in the story instead.
+  const open = words.filter((w) => !w.queued && !w.mine && (w.itemId || w.en));
 
   const learn = async (list: StoryNewWord[]) => {
     setBusy(true);
@@ -1348,14 +1364,14 @@ function NewWords({
               </span>
               <span className="body-small" lang={meaningTag(shown)}>
                 {' '}
-                · {lineMeaning(w, shown)}
+                · {lineMeaning(w, shown) || 'tap it in the story'}
               </span>
             </span>
             {w.queued ? (
               <span className="body-small">In Learn</span>
             ) : w.mine ? (
               <span className="body-small">In My words</span>
-            ) : (
+            ) : !w.itemId && !w.en ? null : (
               <button
                 type="button"
                 className="btn btn-missed"

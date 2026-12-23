@@ -228,8 +228,15 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
             take_start: 0.15,
             form_id: ids[0],
             created_at: '2026-12-21T10:00:00Z',
+            path: '/test-audio/a.wav',
           },
-          { take_path: take, take_start: 1.0, form_id: ids[1], created_at: '2026-12-21T10:00:00Z' },
+          {
+            take_path: take,
+            take_start: 1.0,
+            form_id: ids[1],
+            created_at: '2026-12-21T10:00:00Z',
+            path: '/test-audio/b.wav',
+          },
         ];
     return route.fulfill({
       status: 200,
@@ -272,6 +279,8 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
   await page.getByRole('button', { name: 'Review whole batches' }).click();
   const batches = page.getByRole('list', { name: 'Batches' });
   await expect(batches).toContainText('umuntu, umugabo');
+  // Not every word marked right yet: highlighted (decision 319).
+  await expect(batches.getByRole('listitem').first()).toContainText('2 to review');
   await batches.getByRole('button', { name: 'Review' }).click();
   const words = page.getByRole('list', { name: 'Words in the batch' });
   await expect(words.getByRole('listitem')).toHaveCount(2);
@@ -283,6 +292,27 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
   await expect(words.getByRole('listitem').nth(1)).toContainText('cut moved');
   await page.getByRole('button', { name: 'umuntu: ✓ Right' }).click();
   await page.getByRole('button', { name: 'umugabo: ✗ Re-record' }).click();
+  // The waveform sits in the word being edited; a word marked right keeps its cut, and stops
+  // the next word's start (decision 317).
+  await expect(words.getByRole('listitem').nth(0).locator('canvas')).toBeVisible();
+  await words
+    .getByRole('listitem')
+    .nth(1)
+    .getByRole('button', { name: /^umugabo/ })
+    .first()
+    .click();
+  await expect(words.getByRole('listitem').nth(1).locator('canvas')).toBeVisible();
+  await expect(words.getByRole('listitem').nth(0).locator('canvas')).toHaveCount(0);
+  for (let i = 0; i < 10; i++)
+    await page.getByRole('button', { name: 'umugabo start: 0.05 s earlier' }).click();
+  await expect(words.getByRole('listitem').nth(1)).toContainText('Start 1.10 s');
+  await words
+    .getByRole('listitem')
+    .nth(0)
+    .getByRole('button', { name: /^umuntu/ })
+    .first()
+    .click();
+  await expect(words.getByRole('listitem').nth(0)).toContainText('End 1.10 s');
   await page.getByRole('button', { name: 'Save 2 cuts and 2 marks' }).click();
   // umugabo is re-recorded rather than cut: one cut saved, one queued.
   await expect(page.getByRole('status')).toContainText(
@@ -293,4 +323,153 @@ test('An admin reviews a whole batch: one cut fixes two words, then marks them',
   expect(queued.length).toBeGreaterThan(0);
   const checks = await page.evaluate(() => localStorage.getItem('kinyarwanda.audio-checks'));
   expect(JSON.parse(checks!)).toEqual({ [ids[0]!]: 'ok', [ids[1]!]: 'wrong' });
+  // Every word marked: the batch no longer asks for review (decision 320).
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(batches.getByRole('listitem').first()).not.toContainText('to review');
+  await expect(batches.getByRole('listitem').first()).toContainText('1 ✗, 1 ✓');
+});
+
+test('Recordings marked wrong are listed newest first (decision 319)', async ({ page }) => {
+  await page.goto('/profile');
+  await page.getByLabel(/Debug mode/).check();
+  // Two recorded forms, marked wrong a day apart: the older one first in storage.
+  const ids = await page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('item_forms', 'readwrite');
+          const forms = tx.objectStore('item_forms').getAll();
+          const ids: string[] = [];
+          forms.onsuccess = () => {
+            for (const f of forms.result as { id: string; text: string }[])
+              if ((f.text === 'umuntu' || f.text === 'amazi') && ids.length < 2) {
+                ids.push(f.id);
+                tx.objectStore('item_forms').put({ ...f, audio_path: '/test-audio/x.wav' });
+              }
+          };
+          tx.oncomplete = () => resolve(ids);
+        };
+      }),
+  );
+  expect(ids).toHaveLength(2);
+  await page.evaluate(([a, b]) => {
+    localStorage.setItem(
+      'kinyarwanda.audio-checks',
+      JSON.stringify({ [a!]: 'wrong', [b!]: 'wrong' }),
+    );
+    localStorage.setItem('kinyarwanda.audio-checks-at', JSON.stringify({ [a!]: 1000, [b!]: 2000 }));
+  }, ids);
+  await page.goto('/audio');
+  const rows = page.getByRole('list', { name: 'Recordings' }).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  const second = await page.evaluate(
+    (id) =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onsuccess = () => {
+          const f = open.result.transaction('item_forms').objectStore('item_forms').get(id);
+          f.onsuccess = () => resolve((f.result as { text: string }).text);
+        };
+      }),
+    ids[1]!,
+  );
+  await expect(rows.first()).toContainText(second);
+});
+
+test('Batches of your own words are reviewed and cut on this device (decision 322)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await page.route('**/rest/v1/audio_clips?**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.route('**/rest/v1/audio_edits**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.goto('/');
+  await expect(page.getByText('No reviews due')).toBeVisible();
+  // Two own words and the take Pindo said them in, as a recording run leaves them.
+  const take = twoWordWav().toString('base64');
+  await page.evaluate(
+    (b64) =>
+      new Promise<void>((resolve, reject) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const open = indexedDB.open('kinyarwanda');
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['my_words', 'my_word_takes'], 'readwrite');
+          const now = new Date().toISOString();
+          const words = [
+            ['w1', 'f1', 'igiti cyanjye', 'my tree', 'p/audio/1.wav', 0.15, 0.7],
+            ['w2', 'f2', 'inzu yanjye', 'my house', 'p/audio/2.wav', 1.0, 1.75],
+          ] as const;
+          for (const [id, form, rw, en, audio] of words)
+            tx.objectStore('my_words').put({
+              id,
+              form_id: form,
+              rw,
+              en,
+              tags: [],
+              audio_path: audio,
+              created_at: now,
+              updated_at: now,
+              deleted: false,
+              dirty: 0,
+            });
+          tx.objectStore('my_word_takes').put({
+            id: 't1',
+            created_at: now,
+            take: new Blob([bytes], { type: 'audio/wav' }),
+            words: words.map(([id, form, , , audio, start, end]) => ({
+              word_id: id,
+              form_id: form,
+              start,
+              end,
+              audio_path: audio,
+            })),
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    take,
+  );
+
+  await page.goto('/audio');
+  await page.getByRole('button', { name: 'Review whole batches' }).click();
+  const batches = page.getByRole('list', { name: 'Batches' });
+  const row = batches.getByRole('listitem').filter({ hasText: 'Your words' });
+  await expect(row).toContainText('igiti cyanjye, inzu yanjye');
+  await expect(row).toContainText('2 to review');
+  await row.getByRole('button', { name: 'Review' }).click();
+  const words = page.getByRole('list', { name: 'Words in the batch' });
+  await expect(words.getByRole('listitem')).toHaveCount(2);
+  // Glued, the next word's start moves too; it is marked to record again, so not cut.
+  await page.getByRole('button', { name: 'igiti cyanjye end: 0.05 s later' }).click();
+  await page.getByRole('button', { name: 'igiti cyanjye: ✓ Right' }).click();
+  await page.getByRole('button', { name: 'inzu yanjye: ✗ Re-record' }).click();
+  await page.getByRole('button', { name: 'Save 2 cuts and 2 marks' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Saved: 1 cut, 1 marked right, 1 to record again with your next words.',
+  );
+  // The cut is the word's recording now, and still comes from the take.
+  const after = await page.evaluate(
+    () =>
+      new Promise<{ audio: string; take: { audio_path: string; end: number }[] }>((resolve) => {
+        const open = indexedDB.open('kinyarwanda');
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['my_words', 'my_word_takes']);
+          const w = tx.objectStore('my_words').get('w1');
+          const t = tx.objectStore('my_word_takes').get('t1');
+          tx.oncomplete = () =>
+            resolve({ audio: w.result.audio_path as string, take: t.result.words });
+        };
+      }),
+  );
+  expect(after.audio).not.toBe('p/audio/1.wav');
+  expect(after.take[0]!.audio_path).toBe(after.audio);
+  expect(after.take[0]!.end).toBeCloseTo(0.75);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(row).not.toContainText('to review');
 });

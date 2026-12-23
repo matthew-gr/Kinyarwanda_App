@@ -1,6 +1,6 @@
 // Dialogs (decision 308; learner feedback of 21 December): build conversation maps from the
 // phrases you learned and your own words, and practise them. A dialog is a column of groups
-// ("They ask", "I answer", "I ask", "They might answer"), each with a few lines that do the
+// ("They say", "I say"; decision 321), each with a few lines that do the
 // same job, and arrows to the groups that can follow. Practice plays the other person and
 // follows your arrows. Kept on this device and in Backup; nothing is paid for.
 
@@ -44,6 +44,7 @@ import {
   gaps,
   isTheirs,
   matchAnswer,
+  findInDialogs,
   NEXT_ROLES,
   nextTurn,
   ROLE_NAMES,
@@ -83,6 +84,8 @@ function DialogList({ list }: { list: readonly Dialog[] }) {
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [level, setLevel] = useState(LEVELS[0]?.number ?? 1);
+  const [query, setQuery] = useState('');
+  const found = findInDialogs(list, query);
   return (
     <main className="screen screen-learn">
       <AppBar title="Dialogs" onBack={() => navigate('/')} backLabel="Back to Home" />
@@ -92,6 +95,49 @@ function DialogList({ list }: { list: readonly Dialog[] }) {
           could answer that; if you ask them this, they might answer that. Then practise: the app
           plays the other person and follows your arrows.
         </p>
+        {list.length ? (
+          <div className="stack-tight">
+            {/* Is a phrase in a dialog already? (decision 321) */}
+            <input
+              className="field-input body"
+              type="search"
+              aria-label="Find a phrase in your dialogs"
+              placeholder="Find a phrase in your dialogs"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query.trim().length >= 2 ? (
+              found.length ? (
+                <ul className="audio-rows" aria-label="Dialogs with it">
+                  {found.map(({ dialog, lines }) => (
+                    <li key={dialog.id} className="audio-row">
+                      <span className="audio-row-text body-small">
+                        <span className="body-bold">{dialog.title}</span>
+                        {lines.map(({ group, line }) => (
+                          <span key={line.id} className="dialog-found">
+                            {' '}
+                            {group}. <span lang="rw">{line.rw}</span> ({line.en})
+                          </span>
+                        ))}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-missed btn-small"
+                        onClick={() => navigate(`/dialogs/${dialog.id}`)}
+                      >
+                        Open
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="body-small" role="status">
+                  In none of your dialogs.
+                </p>
+              )
+            ) : null}
+          </div>
+        ) : null}
         {list.length ? (
           <ul className="audio-rows" aria-label="Your dialogs">
             {list.map((d) => (
@@ -509,7 +555,7 @@ function GroupCard({
                         withGroup(dialog, { ...target, lines: [...target.lines, line] }),
                       );
                   } else {
-                    const d = addGroupBelow(dialog, group.id, 'iAnswer');
+                    const d = addGroupBelow(dialog, group.id, 'iSay');
                     const g = d.groups[index + 1]!;
                     updateDialog(withGroup(d, { ...g, lines: [line] }));
                   }

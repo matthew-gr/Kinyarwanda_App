@@ -58,11 +58,20 @@ describe('the drafted verb table', () => {
       'guhamagara',
       'gukora',
     ]);
-    expect(forms).toHaveLength(1723);
+    expect(forms).toHaveLength(2293);
     const atLevel = (n: number) => forms.filter((f) => f.level === n).length;
-    expect([1, 2, 3, 4, 5, 6].map(atLevel)).toEqual([128, 256, 168, 256, 123, 792]);
+    expect([1, 2, 3, 4, 5, 6, 7].map(atLevel)).toEqual([128, 256, 168, 256, 123, 792, 570]);
     expect(forms.every((f) => f.status === 'ai_draft')).toBe(true);
     expect(forms.every((f) => ['high', 'medium', 'low'].includes(f.confidence))).toBe(true);
+  });
+
+  it('drafts level 7: whom at other times, from the stored words (decision 322)', () => {
+    expect(word('gufasha', '2pl', 'wish', '1sg')).toBe('mumfashe');
+    expect(word('gufasha', '1sg', 'future', '2sg')).toBe('nzagufasha');
+    expect(word('kureba', '3sg', 'past', '1sg')).toBe('yarandebye');
+    expect(word('kubona', '3sg', 'past', '3pl')).toBe('yarababonye');
+    expect(word('kubona', '1sg', 'want', '2sg')).toBe('ndashaka gukubona');
+    expect(word('guseka', '3sg', 'want', '1sg')).toBe('arashaka kunseka');
   });
 
   it('matches the spec’s worked examples', () => {

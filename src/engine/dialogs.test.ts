@@ -5,6 +5,7 @@ import {
   conversationPairs,
   dialogFromLevel,
   firstTurn,
+  findInDialogs,
   gaps,
   matchAnswer,
   nextTurn,
@@ -40,7 +41,7 @@ describe('dialogs (decision 308)', () => {
       'No answer yet for “Amakuru?”.',
       'No arrow leads to “Ni meza.”.',
       'Nothing they might answer yet to “Nawe se?”.',
-      '“They might answer” has no lines yet.',
+      '“They say” has no lines yet.',
     ]);
   });
 
@@ -114,5 +115,27 @@ describe('saying more in a row (decision 310)', () => {
     const mine = nextTurn(d, d.groups[1]!, rng, d.groups[1]!.lines[0])!;
     expect(mine.canPass).toBe(true);
     expect(nextTurn(d, d.groups[1]!, rng)?.line.rw).toBe('Ndakwishimiye.');
+  });
+});
+
+describe('findInDialogs (decision 321)', () => {
+  it('finds a phrase by its Kinyarwanda or English, ignoring case and punctuation', () => {
+    const d: Dialog = {
+      id: 'd',
+      title: 'Market',
+      updatedAt: '',
+      groups: [
+        {
+          id: 'a',
+          role: 'theySay',
+          lines: [{ id: 'l1', rw: 'Amakuru yawe?', en: 'How are you?' }],
+          next: [],
+        },
+        { id: 'b', role: 'iSay', lines: [{ id: 'l2', rw: 'Ni meza.', en: 'Fine.' }], next: [] },
+      ],
+    };
+    expect(findInDialogs([d], 'amakuru')[0]!.lines.map((l) => l.group)).toEqual([1]);
+    expect(findInDialogs([d], 'FINE')[0]!.lines[0]!.line.id).toBe('l2');
+    expect(findInDialogs([d], 'ndashaka')).toEqual([]);
   });
 });

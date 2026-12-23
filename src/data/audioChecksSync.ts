@@ -49,17 +49,24 @@ export async function pushAudioChecks(userId: string, d: KinyaDb): Promise<void>
       d.item_forms.bulkGet(changed),
       d.number_phrases.bulkGet(changed),
     ]);
-    const rows = changed.map((id, i) => ({
-      user_id: userId,
-      form_id: id,
-      check: checks[id],
-      audio_path: forms[i]?.audio_path ?? numbers[i]?.audio_path ?? null,
-      updated_at: new Date().toISOString(),
-    }));
-    const { error } = await client.from('audio_checks').upsert(rows, {
-      onConflict: 'user_id,form_id',
-    });
-    if (error) throw error;
+    // Only the course's recordings: the learner's own words' marks stay on the device
+    // (decision 320).
+    const rows = changed
+      .map((id, i) => ({ id, i }))
+      .filter(({ i }) => forms[i] || numbers[i])
+      .map(({ id, i }) => ({
+        user_id: userId,
+        form_id: id,
+        check: checks[id],
+        audio_path: forms[i]?.audio_path ?? numbers[i]?.audio_path ?? null,
+        updated_at: new Date().toISOString(),
+      }));
+    if (rows.length > 0) {
+      const { error } = await client.from('audio_checks').upsert(rows, {
+        onConflict: 'user_id,form_id',
+      });
+      if (error) throw error;
+    }
   }
   if (removed.length > 0) {
     const { error } = await client
@@ -70,4 +77,28 @@ export async function pushAudioChecks(userId: string, d: KinyaDb): Promise<void>
     if (error) throw error;
   }
   writeSent(userId, { ...checks });
+}
+
+/**
+ * When the signed-in learner's wrong marks reached the server (decision 319): the time for
+ * marks made before this device kept one. Empty when signed out.
+ */
+export async function wrongMarkTimes(): Promise<Record<string, number>> {
+  const client = supabase;
+  if (!client) return {};
+  const { data: session } = await client.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) return {};
+  const { data, error } = await client
+    .from('audio_checks')
+    .select('form_id, updated_at')
+    .eq('user_id', userId)
+    .eq('check', 'wrong');
+  if (error) throw error;
+  return Object.fromEntries(
+    ((data ?? []) as { form_id: string; updated_at: string }[]).map((r) => [
+      r.form_id,
+      Date.parse(r.updated_at),
+    ]),
+  );
 }

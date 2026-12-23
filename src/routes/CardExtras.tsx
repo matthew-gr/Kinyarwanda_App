@@ -10,6 +10,7 @@ import {
   setAudioCheck,
   setRerecordRequest,
 } from '../data/audioChecks';
+import { Link } from 'react-router';
 import { errorText, requestRerecord, withdrawRerecord } from '../data/admin';
 import { requestSync } from '../data/sync';
 import { saveReport, type NewReport } from '../data/reports';
@@ -91,7 +92,7 @@ async function sendRerecord(formId: string): Promise<void> {
  * recording sounds right, which turns its play button green, or wrong, which turns it red,
  * stops the clip playing by itself and asks for it to be made again, in the same tap.
  */
-export function AudioCheck({ form }: { form: ItemForm }) {
+export function AudioCheck({ form, mine = false }: { form: ItemForm; mine?: boolean }) {
   const check = useSyncExternalStore(onAudioChecks, () => audioCheckOf(form.id));
   const sent = useSyncExternalStore(onAudioChecks, () => rerecordRequest(form.id));
   const [busy, setBusy] = useState(false);
@@ -129,8 +130,14 @@ export function AudioCheck({ form }: { form: ItemForm }) {
         <>
           <span title="It plays only when you tap it.">
             ✗ Recording marked wrong
-            {busy ? ' · sending…' : sent ? ` · ${shortStatus(sent)}` : ''}
+            {mine ? '' : busy ? ' · sending…' : sent ? ` · ${shortStatus(sent)}` : ''}
           </span>
+          {/* One of the learner's own words (decision 320): recorded again from My words. */}
+          {mine ? (
+            <Link className="report-link body-small" to="/words">
+              Record it again in My words
+            </Link>
+          ) : null}
           {undo}
         </>
       ) : (
@@ -157,7 +164,7 @@ export function AudioCheck({ form }: { form: ItemForm }) {
               className="report-link body-small"
               onClick={() => {
                 setAudioCheck(form.id, 'wrong');
-                if (!sent && !busy) void rerecord();
+                if (!mine && !sent && !busy) void rerecord();
               }}
             >
               Sounds wrong

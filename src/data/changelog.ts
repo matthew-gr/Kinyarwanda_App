@@ -11,11 +11,80 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: '0.93.0',
+    version: '0.100.0',
     date: '2026-12-23',
     changes: [
       'Stories in Swahili: once you know 100 words, a story is written for you in Swahili from the words you know, just as in Kinyarwanda. They have no audio yet.',
       'If you learn Swahili from Kinyarwanda, a story’s lines, words and questions come in Kinyarwanda too.',
+    ],
+  },
+  {
+    version: '0.99.0',
+    date: '2026-12-23',
+    changes: [
+      "Review asks phrases, the course's and your own of several words, the other way too: about every other time, from the English, so you practise saying them. Turn the card to hear and check it.",
+      "Verb Builder level 7: whom at other times. Nzagufasha, I will help you; naramufashije, I helped him or her; mumfashe, you all, help me; ndashaka kumubona, I want to see him or her. A native speaker hasn't checked these words yet.",
+      "Admin: batches of your own words recorded by Pindo can be reviewed and cut like the course's, from Recordings. They stay on this device; only words recorded from now on have one.",
+    ],
+  },
+  {
+    version: '0.98.0',
+    date: '2026-12-23',
+    changes: [
+      'Real conversations asks only for the words and phrases you were missing, nothing about the people you talked with: each one noted today proves a minute. Notes written before stay readable and can be deleted.',
+      'Dialogs: groups are just “I say” and “They say”, and either can follow either, so they can go on talking.',
+      'Dialogs: find whether a phrase is already in one of your dialogs, by its Kinyarwanda or English.',
+    ],
+  },
+  {
+    version: '0.97.0',
+    date: '2026-12-23',
+    changes: [
+      "Your own words and phrases: say whether their recording sounds right or wrong, as with the course's. One marked wrong stops playing by itself, and a link takes you to My words to record it again.",
+      'Quick Recall: the meanings no longer move down when the word you heard shows.',
+      "Stories: the share of words you know is worked out now, from the same words the New words list shows, and the list holds every word you don't know yet, not only those the story explained.",
+      'A finished session of Elision, Sound Pairs, Noun Classes, Word Families, Word Building, Connections or a scored drill counts as practised, however short, so Home suggests something else next.',
+      "Admin: a batch shows words to review only while a word still from it has no mark; words queued for re-recording or recorded again since don't count.",
+    ],
+  },
+  {
+    version: '0.96.0',
+    date: '2026-12-23',
+    changes: [
+      'The noun class choice after a split offers every class, 1 to 16, each with its colour.',
+      'Matching boards: tap a word on either side first.',
+      'Search finds your own words too.',
+      'Admin: batches not yet all marked right are highlighted, with how many words are left to review.',
+      "Admin: one list of recordings marked wrong, in Recordings, newest first, with the learners' re-record requests and their Re-record and It's fine buttons; Admin links to it.",
+    ],
+  },
+  {
+    version: '0.95.0',
+    date: '2026-12-23',
+    changes: [
+      'Real conversations: add the minutes you talked with people today. They count toward today’s goal, not as time in the app, as far as your notes prove them: each line you write today, or word or phrase you were missing, proves a minute.',
+      'One note per person you talk with, kept on this device only, to read and edit another day. A missing word with its meaning goes to My words in one tap.',
+      'Open it from History, under Study streak.',
+    ],
+  },
+  {
+    version: '0.94.0',
+    date: '2026-12-23',
+    changes: [
+      'Batch cuts: a word you marked right keeps its cut when you edit a neighbour, and the next word’s edge moves with the cut you edit while it isn’t marked right.',
+      'Batch and story splits: the waveform sits right above the word or sentence you’re editing.',
+      'Typing a card: type the split straight away while you hear the word (ama-zi); a word you didn’t get right can still be split.',
+      'After splitting a noun, choose its class: you see whether you were right, and which class it is once you turn the card.',
+    ],
+  },
+  {
+    version: '0.93.0',
+    date: '2026-12-23',
+    changes: [
+      'Sound Pairs, Noun Classes, Word Families and Elision: the last button says “See how it went” only when no question comes again, not while a miss is still to repeat.',
+      'Speed Speaking: on a computer, Enter shows the answer, then marks Got it.',
+      'Nyamirambo Walk counts as practised as soon as you say something, so Home stops suggesting it right after a walk.',
+      'New stories know a verb you met in another form (iramubabarira is kubabarira), so they stop listing it as new.',
     ],
   },
   {
