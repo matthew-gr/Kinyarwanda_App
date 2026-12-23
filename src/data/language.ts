@@ -73,9 +73,11 @@ export const perLanguageKey = (key: string, lang: CourseLanguage = courseLanguag
 /**
  * The modules a language has so far. Kinyarwanda has them all. Swahili starts with the ones that
  * work on any course: Learn, Review, Quick Recall, Topics, My words, Search, Dialogs and the
- * placement check, and the Verb Builder, whose slots are the same in both languages (only the pieces differ). The others are
+ * placement check, and the Verb Builder, whose slots are the same in both languages (only the
+ * pieces differ), and Stories, written for the learner in Swahili from the words they know
+ * (decision 314). The others are
  * built on Kinyarwanda's grammar (its noun classes, verb forms, numbers and sounds) or its own
- * content (stories, conversations, the walk), and wait until Swahili has its own. Kinyarwanda
+ * content (conversations, the walk), and wait until Swahili has its own. Kinyarwanda
  * Cousins, which teaches Swahili through Kinyarwanda, is Swahili's alone (decision 315).
  */
 export type Feature =
@@ -95,10 +97,11 @@ export type Feature =
   | 'cousins';
 
 /**
- * Swahili builds verbs like Kinyarwanda, from its own pieces (decision 296), and has the
- * placement check, with its own made-up words (decision 312).
+ * Swahili builds verbs like Kinyarwanda, from its own pieces (decision 296), has the placement
+ * check, with its own made-up words (decision 312), and gets stories written in Swahili
+ * (decision 314).
  */
-const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs', 'placement']);
+const SWAHILI_FEATURES: ReadonlySet<Feature> = new Set<Feature>(['verbs', 'placement', 'stories']);
 
 /** Kinyarwanda Cousins teaches Swahili through Kinyarwanda, so only Swahili has it (decision 315). */
 const SWAHILI_ONLY: ReadonlySet<Feature> = new Set<Feature>(['cousins']);

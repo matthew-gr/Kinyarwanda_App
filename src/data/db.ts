@@ -155,8 +155,13 @@ export interface StoryRow {
   id: string;
   title: string;
   title_en: string;
-  sentences: { rw: string; en: string; audio_path: string | null }[];
-  glossary: { word: string; en: string }[];
+  /**
+   * `rw` is the line in the course's language (Swahili in a Swahili story). `kin` is its
+   * Kinyarwanda, for a Swahili story written for a learner who learns from Kinyarwanda
+   * (decision 314); its title's Kinyarwanda is `settings.title_kin`.
+   */
+  sentences: { rw: string; en: string; kin?: string; audio_path: string | null }[];
+  glossary: { word: string; en: string; kin?: string }[];
   questions: { question: string; options: string[]; answer: number }[];
   settings: Record<string, unknown>;
   coverage: number;

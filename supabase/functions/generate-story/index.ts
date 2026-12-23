@@ -8,12 +8,17 @@
 //                                   one request to the voice (decision 197). A story is voiced
 //                                   at most once; a second call while it is being voiced
 //                                   answers { pending: true }.
-//   { action: "translate", text, known, model? }
+//   { action: "translate", text, known, model?, language? }
 //                                   translates the learner's own English text (at most
-//                                   MAX_TRANSLATE_CHARS) into Kinyarwanda, sentence by
+//                                   MAX_TRANSLATE_CHARS) into the course's language, sentence by
 //                                   sentence, and saves it as one of their stories, to read
 //                                   and play like one (decision 217). It counts towards the
 //                                   same daily limit.
+//
+// A Swahili device says so in the body (language: "sw"; decision 314), since server functions
+// don't get the course header, and the story is saved as Swahili. A Swahili learner who learns
+// from Kinyarwanda sends meaning: "rw", and gets each line, word and title in Kinyarwanda too.
+// Swahili stories have no audio yet: Pindo reads Kinyarwanda, so "voice" refuses them.
 //
 // Every request for a new story counts towards the daily limit, failed ones included, and a
 // learner has at most one story being written at a time (story_attempts, decision 197).
@@ -30,12 +35,16 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
   buildStoryPrompt,
   COVERAGE_SLACK,
+  meaningFor,
+  storySchema,
+  storySystem,
+  type MeaningLanguage,
+  type StoryLanguage,
   DEFAULT_STORY_MODEL,
   estimateCoverage,
   knownShapes,
   requestProblem,
   STORY_MODELS,
-  STORY_SCHEMA,
   storyProblem,
   buildTranslatePrompt,
   MAX_TRANSLATE_CHARS,
@@ -77,6 +86,8 @@ interface ClaudeResponse {
 async function askClaude(
   prompt: string,
   model: string,
+  language: StoryLanguage,
+  meaning: MeaningLanguage,
 ): Promise<{ story: StoryText; model: string }> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -91,9 +102,11 @@ async function askClaude(
       model,
       max_tokens: 16000,
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: STORY_SCHEMA } },
-      system:
-        'You write short, natural stories in Kinyarwanda for adult learners, using standard spelling.',
+      output_config: {
+        effort: 'medium',
+        format: { type: 'json_schema', schema: storySchema(meaning) },
+      },
+      system: storySystem(language),
       messages: [{ role: 'user', content: prompt }],
     }),
   });
@@ -103,7 +116,7 @@ async function askClaude(
   if (out.stop_reason === 'max_tokens') throw new Error('The story ran too long');
   const text = out.content.find((b) => b.type === 'text')?.text ?? '';
   const story = JSON.parse(text) as StoryText;
-  const problem = storyProblem(story);
+  const problem = storyProblem(story, meaning);
   if (problem) throw new Error(`The story came back with ${problem}`);
   return { story, model: out.model };
 }
@@ -114,6 +127,7 @@ type Service = ReturnType<typeof createClient>;
 async function askTranslation(
   text: string,
   model: string,
+  language: StoryLanguage,
 ): Promise<{ translation: TranslationText; model: string }> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -131,9 +145,8 @@ async function askTranslation(
         effort: 'medium',
         format: { type: 'json_schema', schema: TRANSLATE_SCHEMA },
       },
-      system:
-        'You translate English into natural Kinyarwanda for adult learners, using standard spelling.',
-      messages: [{ role: 'user', content: buildTranslatePrompt(text) }],
+      system: `You translate English into natural ${language === 'sw' ? 'Swahili' : 'Kinyarwanda'} for adult learners, using standard spelling.`,
+      messages: [{ role: 'user', content: buildTranslatePrompt(text, language) }],
     }),
   });
   if (!res.ok) throw new Error(`Claude said ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -170,11 +183,13 @@ async function voiceStory(
 
   const { data: story, error } = await service
     .from('stories')
-    .select('id, user_id, sentences, audio_path, audio_source')
+    .select('id, user_id, sentences, audio_path, audio_source, language')
     .eq('id', storyId)
     .maybeSingle();
   if (error) throw error;
   if (!story || story.user_id !== userId) return json({ error: 'No such story' }, 404);
+  // The story voice reads Kinyarwanda (decision 314).
+  if (story.language !== 'rw') return json({ error: 'Swahili stories have no audio yet' }, 400);
   const sentences = story.sentences as { rw: string; audio_path: string | null }[];
   // Voiced already: as one take, or sentence by sentence before decision 197.
   if (story.audio_path || sentences.some((s) => s.audio_path)) {
@@ -284,7 +299,7 @@ Deno.serve(async (req) => {
   const body = (await req.json().catch(() => null)) as
     | (StoryRequest & { action?: undefined })
     | { action: 'voice'; story_id?: unknown; free?: unknown }
-    | { action: 'translate'; text?: unknown; known?: unknown; model?: unknown }
+    | { action: 'translate'; text?: unknown; known?: unknown; model?: unknown; language?: unknown }
     | null;
   if (body?.action === 'voice') {
     if (typeof body.story_id !== 'string') return json({ error: 'Bad request: story_id' }, 400);
@@ -317,6 +332,8 @@ Deno.serve(async (req) => {
   }
   if (attempt instanceof Response) return attempt;
 
+  const language: StoryLanguage = request.language ?? 'rw';
+  const meaning = meaningFor(request);
   try {
     const prompt = buildStoryPrompt(request);
     const chosen = request.model ?? DEFAULT_STORY_MODEL;
@@ -327,7 +344,7 @@ Deno.serve(async (req) => {
     while (attempts < 2) {
       if (attempts > 0 && Date.now() - started > RETRY_WITHIN_MS) break;
       attempts++;
-      const got = await askClaude(prompt, chosen);
+      const got = await askClaude(prompt, chosen, language, meaning);
       const coverage = estimateCoverage(
         got.story.sentences.map((s) => s.rw),
         known,
@@ -338,14 +355,25 @@ Deno.serve(async (req) => {
     const { story, model, coverage } = best!;
 
     const id = crypto.randomUUID();
-    const sentences = story.sentences.map((s) => ({ rw: s.rw, en: s.en, audio_path: null }));
+    const kin = meaning === 'rw';
+    const sentences = story.sentences.map((s) => ({
+      rw: s.rw,
+      en: s.en,
+      ...(kin && s.kin ? { kin: s.kin } : {}),
+      audio_path: null,
+    }));
     const row = {
       id,
       user_id: userId,
+      language,
       title: story.title,
       title_en: story.title_en,
       sentences,
-      glossary: story.glossary,
+      glossary: story.glossary.map((g) => ({
+        word: g.word,
+        en: g.en,
+        ...(kin && g.kin ? { kin: g.kin } : {}),
+      })),
       questions: story.questions.slice(0, 3),
       settings: {
         share: request.share,
@@ -361,6 +389,9 @@ Deno.serve(async (req) => {
         topic: request.topic ?? null,
         model: chosen,
         attempts,
+        // The language its meanings and questions are in (decision 314).
+        meaning,
+        ...(kin && story.title_kin ? { title_kin: story.title_kin } : {}),
       },
       coverage,
       source: `ai:${model}`,
@@ -380,8 +411,9 @@ Deno.serve(async (req) => {
 async function translate(
   service: Service,
   userId: string,
-  body: { text?: unknown; known?: unknown; model?: unknown },
+  body: { text?: unknown; known?: unknown; model?: unknown; language?: unknown },
 ): Promise<Response> {
+  const language: StoryLanguage = body.language === 'sw' ? 'sw' : 'rw';
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   if (!text) return json({ error: 'Bad request: text' }, 400);
   if (text.length > MAX_TRANSLATE_CHARS)
@@ -404,11 +436,12 @@ async function translate(
   if (attempt instanceof Response) return attempt;
 
   try {
-    const got = await askTranslation(text, model);
+    const got = await askTranslation(text, model, language);
     const t = got.translation;
     const row = {
       id: crypto.randomUUID(),
       user_id: userId,
+      language,
       title: t.title,
       title_en: t.title_en,
       sentences: t.sentences.map((s) => ({ rw: s.rw, en: s.en, audio_path: null })),

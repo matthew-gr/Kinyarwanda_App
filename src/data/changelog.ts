@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.100.0',
+    date: '2026-12-23',
+    changes: [
+      'Stories in Swahili: once you know 100 words, a story is written for you in Swahili from the words you know, just as in Kinyarwanda. They have no audio yet.',
+      'If you learn Swahili from Kinyarwanda, a story’s lines, words and questions come in Kinyarwanda too.',
+    ],
+  },
+  {
     version: '0.99.0',
     date: '2026-12-23',
     changes: [

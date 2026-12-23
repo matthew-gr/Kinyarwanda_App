@@ -26,7 +26,7 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
 
   // Home in Swahili: only the modules its course has.
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('Six ways to practise')).toBeVisible();
+  await expect(page.getByText('Seven ways to practise')).toBeVisible();
   await expect(page.getByText('Verb Builder').first()).toBeVisible();
   await expect(page.getByText('Noun Classes')).toHaveCount(0);
   await expect(page.getByText('Already know some Swahili?')).toBeVisible();
@@ -154,7 +154,7 @@ test('Kinyarwanda Cousins: meet a Swahili word through its cousin, and it goes i
 
   await page.addInitScript(() => localStorage.setItem('kinyarwanda.course-language', 'sw'));
   await page.goto('/');
-  await expect(page.getByText('Six ways to practise')).toBeVisible();
+  await expect(page.getByText('Seven ways to practise')).toBeVisible();
   await page.getByText('Kinyarwanda Cousins').click();
   await expect(page).toHaveURL(/\/cousins$/);
   await page.getByRole('button', { name: 'Meet new cousins' }).click();

@@ -11,6 +11,16 @@ import { countWhilePlaying } from '../data/activity';
 import { applyAudioSpeed, getAudioSpeed } from '../data/audioSpeed';
 import { dollars, PINDO_REQUEST_USD } from '../data/costs';
 import { getDebugMode } from '../data/debugMode';
+import { isKinyarwanda, language, languageName } from '../data/language';
+import {
+  lineMeaning,
+  meaningName,
+  meaningTag,
+  questionsTag,
+  shownMeaning,
+  titleMeaning,
+  type StoryMeaning,
+} from '../data/storyMeaning';
 import { SpeedButton } from './SpeedButton';
 import { addMyWord, findMyWord } from '../data/myWords';
 import { STORY_MODELS, storyModelLabel } from '../../supabase/functions/_shared/story';
@@ -270,7 +280,7 @@ function TranslatePanel({ model }: { model: string }) {
     if (
       getDebugMode() &&
       !window.confirm(
-        `Translating this asks Claude (${storyModelLabel(`ai:${model}`) ?? model}). Estimated cost: about ${dollars(translateCost(model, t))}. Its audio, made on the first Play, is one more request to Pindo (about ${dollars(PINDO_REQUEST_USD)}). Translate it?`,
+        `Translating this asks Claude (${storyModelLabel(`ai:${model}`) ?? model}). Estimated cost: about ${dollars(translateCost(model, t))}.${isKinyarwanda ? ` Its audio, made on the first Play, is one more request to Pindo (about ${dollars(PINDO_REQUEST_USD)}).` : ''} Translate it?`,
       )
     )
       return;
@@ -294,7 +304,7 @@ function TranslatePanel({ model }: { model: string }) {
       </h2>
       <p className="body">
         Paste an English text, such as a Bible passage, or open a .txt file. It is translated
-        sentence by sentence, and you read it like a story: each line in Kinyarwanda and English.
+        sentence by sentence, and you read it like a story: each line in {languageName} and English.
       </p>
       <label className="field">
         <span className="body-bold">Your English text</span>
@@ -343,11 +353,11 @@ function StoryList({ stories, now }: { stories: StoryRow[]; now: number }) {
       {stories.map((s) => (
         <li key={s.id}>
           <button type="button" className="story-row" onClick={() => navigate(`/stories/${s.id}`)}>
-            <span className="story-row-title" lang="rw">
+            <span className="story-row-title" lang={language.tag}>
               {s.title}
             </span>
             <span className="body-small story-row-meta">
-              {s.title_en} · {readingLine(s, now)}
+              {titleMeaning(s, shownMeaning(s))} · {readingLine(s, now)}
               <span className="story-row-words"> · {wordsPerLine(s)} words a line</span>
             </span>
             <RecordLine story={s} />
@@ -377,7 +387,7 @@ function TypingFinish({ summary, onClose }: { summary: TypingSummary; onClose: (
       </h3>
       <p className="body">
         {summary.kind === 'first'
-          ? `${pct}% right the first time (${summary.known} of ${summary.done}, Kinyarwanda and English).`
+          ? `${pct}% right the first time (${summary.known} of ${summary.done}, ${languageName} and English).`
           : `${summary.known} of ${summary.done} practised right at once.`}
         {summary.newShare ? ' 🏆 New record: most right the first time!' : ''}
       </p>
@@ -402,7 +412,7 @@ function StoryFinished({ done }: { done: JustFinished }) {
   return (
     <section className="panel story-finish" aria-labelledby="story-finished-title">
       <h2 id="story-finished-title" className="h3-bold">
-        <span lang="rw">{done.title}</span>: every line right
+        <span lang={language.tag}>{done.title}</span>: every line right
       </h2>
       <RoundWall blocks={wallToday(Date.now())} />
       <p className="body">
@@ -762,6 +772,13 @@ export function StoryReader() {
     setAdded((n) => n + 1);
   };
 
+  /** The language the story's meanings are shown in (decision 314). */
+  const shown: StoryMeaning = story ? shownMeaning(story) : 'en';
+  const glossaryMeaning = (w: string) => {
+    const g = story?.glossary.find((x) => x.word.toLowerCase() === w);
+    return g ? lineMeaning(g, shown) : null;
+  };
+  /** A word's English, which My words keeps. */
   const meaningOf = (w: string) =>
     story?.glossary.find((g) => g.word.toLowerCase() === w)?.en ?? null;
 
@@ -842,19 +859,29 @@ export function StoryReader() {
   }
 
   const meaning = word
-    ? (story.glossary.find((g) => g.word.toLowerCase() === word.word)?.en ??
-      (word.course ? word.course.form.en : null))
+    ? (glossaryMeaning(word.word) ?? (word.course ? word.course.form.en : null))
     : null;
+  /** The English kept with a word added to My words. */
+  const meaningEn = word
+    ? (meaningOf(word.word) ?? (word.course ? word.course.form.en : null))
+    : null;
+  /**
+   * A Swahili story has no audio yet: the story voice reads Kinyarwanda (decision 314). A story
+   * voiced already still plays.
+   */
+  const voiced = isKinyarwanda || !!story.audio_path || story.sentences.some((s) => s.audio_path);
 
   return (
     <main className="screen screen-learn screen-stories">
       {pindoChoice ? <PindoChoice onChoose={pindoChoice} /> : null}
       <AppBar title="Stories" onBack={() => navigate('/stories')} backLabel="Back to Stories" />
       <header className="story-head">
-        <h2 className="h2-bold" lang="rw">
+        <h2 className="h2-bold" lang={language.tag}>
           {story.title}
         </h2>
-        <p className="body-small story-head-en">{story.title_en}</p>
+        <p className="body-small story-head-en" lang={meaningTag(shown)}>
+          {titleMeaning(story, shown)}
+        </p>
         <p className="story-tags">
           <Badge>
             {story.status === 'approved'
@@ -869,7 +896,7 @@ export function StoryReader() {
           ) : null}
           {focusUsed(story).length > 0 ? (
             <span className="body-small story-focus">
-              New in a story: <span lang="rw">{focusUsed(story).join(', ')}</span>
+              New in a story: <span lang={language.tag}>{focusUsed(story).join(', ')}</span>
             </span>
           ) : null}
           {storyModelLabel(story.source) ? (
@@ -881,17 +908,19 @@ export function StoryReader() {
       </header>
 
       <div className="story-tools">
-        <button
-          type="button"
-          className="btn btn-missed story-tool"
-          // Not while lines are being typed: each line plays once a try (decision 270).
-          disabled={voicing || typing}
-          onClick={() =>
-            playing === null ? void playStory() : (stopRef.current?.(), setPlaying(null))
-          }
-        >
-          {playing !== null ? 'Stop' : voicing ? 'Making audio…' : 'Play the story'}
-        </button>
+        {voiced ? (
+          <button
+            type="button"
+            className="btn btn-missed story-tool"
+            // Not while lines are being typed: each line plays once a try (decision 270).
+            disabled={voicing || typing}
+            onClick={() =>
+              playing === null ? void playStory() : (stopRef.current?.(), setPlaying(null))
+            }
+          >
+            {playing !== null ? 'Stop' : voicing ? 'Making audio…' : 'Play the story'}
+          </button>
+        ) : null}
         {typing ? null : (
           <button
             type="button"
@@ -899,14 +928,21 @@ export function StoryReader() {
             aria-pressed={english}
             onClick={() => setEnglish((e) => !e)}
           >
-            {english ? 'Hide English' : 'Show English'}
+            {english ? `Hide ${meaningName(shown)}` : `Show ${meaningName(shown)}`}
           </button>
         )}
-        <SpeedButton className="btn btn-missed story-tool story-tool-speed" short />
+        {voiced ? (
+          <SpeedButton className="btn btn-missed story-tool story-tool-speed" short />
+        ) : null}
       </div>
+      {voiced ? null : (
+        <p className="body-small story-no-audio">
+          {languageName} stories have no audio yet, so they are for reading for now.
+        </p>
+      )}
       {/* Hearing the English after each line opens once the story's translations are typed or
-          shown (decision 268). */}
-      {typing ? null : (
+          shown (decision 268). The phone has an English voice, not a Kinyarwanda one. */}
+      {typing || !voiced || shown !== 'en' ? null : (
         <label className="story-english-toggle body-small" htmlFor="story-english">
           <input
             id="story-english"
@@ -1107,7 +1143,7 @@ export function StoryReader() {
                 />
               </div>
             ) : (
-              <p className="story-rw" lang="rw">
+              <p className="story-rw" lang={language.tag}>
                 {tokens(s.rw).map((t, j) =>
                   t.word ? (
                     <WordButton
@@ -1156,7 +1192,9 @@ export function StoryReader() {
               />
             ) : english && !dict ? (
               // While a line is being typed, its English waits for it (decision 266).
-              <p className="body-small story-en">{s.en}</p>
+              <p className="body-small story-en" lang={meaningTag(shown)}>
+                {lineMeaning(s, shown)}
+              </p>
             ) : null}
           </li>
         ))}
@@ -1168,7 +1206,7 @@ export function StoryReader() {
 
       {word ? (
         <section className="panel story-word" aria-label={`Meaning of ${word.word}`}>
-          <p className="story-word-text" lang="rw">
+          <p className="story-word-text" lang={language.tag}>
             {word.word}
           </p>
           <p className="body">{meaning ?? 'No meaning given for this word.'}</p>
@@ -1186,7 +1224,7 @@ export function StoryReader() {
             <p className="body-small">It’s on your list in My words.</p>
           ) : adding ? (
             <WordForm
-              initial={{ rw: word.word, en: meaning ?? '', tags: [STORY_TAG] }}
+              initial={{ rw: word.word, en: meaningEn ?? '', tags: [STORY_TAG] }}
               submitLabel="Add to my words"
               onCancel={() => setAdding(false)}
               onLearnCourseWord={async (item) => {
@@ -1223,6 +1261,7 @@ export function StoryReader() {
         key={story.id}
         story={story}
         version={added}
+        shown={shown}
         onNotice={setNotice}
         onShare={setShare}
       />
@@ -1252,11 +1291,14 @@ export function StoryReader() {
 function NewWords({
   story,
   version,
+  shown,
   onNotice,
   onShare,
 }: {
   story: StoryRow;
   version: number;
+  /** The language the story's meanings are shown in (decision 314). */
+  shown: StoryMeaning;
   onNotice: (text: string) => void;
   /** The share of the story's words known now (decision 320), for its heading. */
   onShare: (share: number | null) => void;
@@ -1310,17 +1352,20 @@ function NewWords({
         New words in this story
       </h3>
       <p className="body-small">
-        Course words go next in Learn. Others go to My words with the story’s meaning, tagged “
-        {STORY_TAG}”.
+        Course words go next in Learn. Others go to My words with the story’s
+        {shown === 'rw' ? ' English' : ' meaning'}, tagged “{STORY_TAG}”.
       </p>
       <ul className="story-new-words">
         {words.map((w) => (
           <li key={w.word} className="story-new-word">
             <span>
-              <span className="body-bold" lang="rw">
+              <span className="body-bold" lang={language.tag}>
                 {w.word}
               </span>
-              <span className="body-small"> · {w.en || 'tap it in the story'}</span>
+              <span className="body-small" lang={meaningTag(shown)}>
+                {' '}
+                · {lineMeaning(w, shown) || 'tap it in the story'}
+              </span>
             </span>
             {w.queued ? (
               <span className="body-small">In Learn</span>
@@ -1402,7 +1447,12 @@ function Questions({ story }: { story: StoryRow }) {
   const [picked, setPicked] = useState<Record<number, number>>({});
   if (story.questions.length === 0) return null;
   return (
-    <section className="panel story-questions" aria-labelledby="story-questions">
+    <section
+      className="panel story-questions"
+      aria-labelledby="story-questions"
+      // Asked in Kinyarwanda in a story written for a learner who learns from it (decision 314).
+      lang={questionsTag(story)}
+    >
       <h3 id="story-questions" className="h3-bold">
         Did you follow it?
       </h3>
