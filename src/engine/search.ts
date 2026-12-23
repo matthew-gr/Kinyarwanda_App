@@ -1,6 +1,7 @@
 // Search (decision 245; learner feedback of 1 December: "implement the search in the bottom
 // toolbar"). Finds course words and phrases by their Kinyarwanda, any of their forms, or their
-// English. Pure: no storage.
+// meaning: the English, and the Kinyarwanda for a Swahili learner who learns from it (decision
+// 312). Pure: no storage.
 
 export interface Searchable {
   id: string;
@@ -10,6 +11,8 @@ export interface Searchable {
   rank: number;
   /** Other forms: the plural, a verb's forms. */
   forms: readonly string[];
+  /** The English, when `en` shows the meaning in another learning language (decision 312). */
+  english?: string;
 }
 
 const norm = (s: string) =>
@@ -37,13 +40,13 @@ export function searchScore(e: Searchable, query: string): number {
   if (forms.includes(q)) return 85;
   if (forms.some((f) => f.startsWith(q))) return 75;
   if (base.includes(q)) return 70;
-  const en = norm(e.en);
-  if (en === q) return 65;
-  const words = en.split(' ');
+  const meanings = [e.en, e.english].filter((m): m is string => Boolean(m)).map(norm);
+  if (meanings.includes(q)) return 65;
+  const words = meanings.flatMap((m) => m.split(' '));
   if (words.includes(q)) return 60;
-  if (en.startsWith(q) || words.some((w) => w.startsWith(q))) return 50;
+  if (meanings.some((m) => m.startsWith(q)) || words.some((w) => w.startsWith(q))) return 50;
   if (forms.some((f) => f.includes(q))) return 40;
-  if (q.includes(' ') && en.includes(q)) return 35;
+  if (q.includes(' ') && meanings.some((m) => m.includes(q))) return 35;
   return 0;
 }
 

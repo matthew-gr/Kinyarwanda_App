@@ -126,6 +126,7 @@ async function coursePrompts(d: KinyaDb): Promise<RecallPrompt[]> {
         kind: i.kind,
         text: f?.text ?? i.base,
         en: i.en,
+        ...(i.english === undefined ? {} : { english: i.english }),
         // Only a recording the learner confirmed as right is played (decision 241): one not
         // heard yet, or marked wrong, could teach the wrong sound.
         audio_path: f && isAudioOk(f.id) ? f.audio_path : null,

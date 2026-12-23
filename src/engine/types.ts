@@ -58,6 +58,11 @@ export interface Item {
   picture?: string | null;
   /** The course language (decision 296); missing on Kinyarwanda rows from before it. */
   language?: string;
+  /**
+   * Set only as the row is read, when `en` shows the meaning in another learning language
+   * (decision 312): the English it replaced. Never stored.
+   */
+  english?: string;
 }
 
 export interface ItemForm {
@@ -85,6 +90,8 @@ export interface ItemForm {
   retired: boolean;
   /** The course language (decision 296); missing on Kinyarwanda rows from before it. */
   language?: string;
+  /** As on Item: the English that `en` replaced, set only as the row is read (decision 312). */
+  english?: string;
 }
 
 /** How a number is read: counting, with a noun, as money, or as a phone number. */

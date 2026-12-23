@@ -58,3 +58,44 @@ test('Swahili: switch on Profile, learn apart from Kinyarwanda, switch back', as
   await expect(page.getByText('New card')).toBeVisible();
   expect(await cardWord(page)).toBe('muraho');
 });
+
+// Decision 312: Swahili can be learned from Kinyarwanda, chosen on Profile.
+test('Swahili from Kinyarwanda: cards and search show Kinyarwanda meanings', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('kinyarwanda.course-language', 'sw'));
+  await page.goto('/profile');
+  const learnFrom = page.getByLabel('Learn from');
+  await expect(learnFrom).toHaveValue('en');
+  await learnFrom.selectOption('rw');
+  await expect(page.getByText(/meaning in Kinyarwanda/)).toBeVisible();
+  await expect(page.getByLabel('Learn from')).toHaveValue('rw');
+
+  // jambo's card says muraho, not hello.
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Words/ }).click();
+  await expect(page.getByText('New card')).toBeVisible();
+  expect(await cardWord(page)).toBe('jambo');
+  await expect(page.locator('.kn-flash-translation').first()).toHaveText('muraho');
+
+  // Search finds kitabu by its Kinyarwanda and by its English.
+  await page.goto('/search');
+  const box = page.getByRole('searchbox', { name: 'Search words and phrases' });
+  await box.fill('igitabo');
+  await expect(page.getByText('kitabu', { exact: true }).first()).toBeVisible();
+  await box.fill('book');
+  await expect(page.getByText('kitabu', { exact: true }).first()).toBeVisible();
+
+  // Back to English.
+  await page.goto('/profile');
+  await page.getByLabel('Learn from').selectOption('en');
+  await expect(page.getByLabel('Learn from')).toHaveValue('en');
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Words/ }).click();
+  await expect(page.locator('.kn-flash-translation').first()).toHaveText('hello');
+});
+
+test('Kinyarwanda is learned from English, with no choice', async ({ page }) => {
+  await page.goto('/profile');
+  await expect(page.getByText('You learn it from English.')).toBeVisible();
+  await expect(page.getByLabel('Learn from')).toHaveCount(0);
+});

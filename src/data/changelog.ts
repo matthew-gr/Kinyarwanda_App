@@ -11,6 +11,13 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.89.0',
+    date: '2026-12-23',
+    changes: [
+      'You can learn Swahili from Kinyarwanda: on Profile, set Learn from to Kinyarwanda, and cards, drills and the Verb Builder show each word’s meaning in Kinyarwanda instead of English. The Kinyarwanda meanings are a first draft; the few words without one stay in English.',
+    ],
+  },
+  {
     version: '0.88.0',
     date: '2026-12-22',
     changes: [

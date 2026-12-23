@@ -39,6 +39,14 @@ import {
   otherLanguages,
   setCourseLanguage,
 } from '../data/language';
+import {
+  LEARN_FROM_NAMES,
+  learnFrom,
+  learnFromChoices,
+  setLearnFrom,
+  type LearnFrom,
+} from '../data/learnFrom';
+import { meaningTable } from '../data/meanings';
 
 /** The daily goal's range, in new items a day. */
 const MIN_GOAL = 1;
@@ -376,6 +384,7 @@ function LanguagePanel() {
         Language
       </h2>
       <p className="body">You’re learning {languageName}.</p>
+      <LearnFromChoice />
       {otherLanguages().map((l) => (
         <button
           key={l.code}
@@ -398,6 +407,42 @@ function LanguagePanel() {
         </p>
       ))}
     </section>
+  );
+}
+
+/**
+ * The language the learner learns from (decision 312): Kinyarwanda is learned from English;
+ * Swahili from English or Kinyarwanda. Changing it reloads the app with the other meanings.
+ */
+function LearnFromChoice() {
+  const choices = learnFromChoices();
+  if (choices.length < 2) {
+    return <p className="body-small">You learn it from {LEARN_FROM_NAMES[learnFrom]}.</p>;
+  }
+  const kept = Object.keys(meaningTable.items).length;
+  return (
+    <>
+      <label className="field" htmlFor="learn-from">
+        <span className="body-bold">Learn from</span>
+        <select
+          id="learn-from"
+          className="field-input field-select body"
+          value={learnFrom}
+          onChange={(e) => setLearnFrom(e.target.value as LearnFrom)}
+        >
+          {choices.map((c) => (
+            <option key={c} value={c}>
+              {LEARN_FROM_NAMES[c]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="body-small">
+        {learnFrom === 'rw'
+          ? `Cards, drills and the Verb Builder show each word’s meaning in Kinyarwanda. The ${kept.toLocaleString('en')} Kinyarwanda meanings are a first draft that a speaker hasn’t checked yet; the few words without one, and example sentences, stay in English.`
+          : 'Choose Kinyarwanda to see each word’s meaning in Kinyarwanda instead of English, on cards, in drills and in the Verb Builder.'}
+      </p>
+    </>
   );
 }
 
