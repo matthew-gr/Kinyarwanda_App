@@ -254,6 +254,12 @@ export function Home() {
       onClick: () => navigate('/review'),
     },
     {
+      title: 'Kinyarwanda Cousins',
+      description: 'New Swahili words through the Kinyarwanda words they sound like.',
+      meta: 'mwaka, umwaka',
+      onClick: () => navigate('/cousins'),
+    },
+    {
       title: 'Conversations',
       description: 'Talk through everyday situations, level by level.',
       meta: '16 levels in 3 tracks',

@@ -38,6 +38,7 @@ import { DebugDot } from './routes/DebugMode';
 import { PractiseTracker } from './routes/PractiseTracker';
 import { AudioEditor } from './routes/AudioEditor';
 import { Dialogs } from './routes/Dialogs';
+import { Cousins } from './routes/Cousins';
 import { StudyTimes } from './routes/StudyTimes';
 import { Changelog } from './routes/Changelog';
 import { Walk } from './routes/Walk';
@@ -117,6 +118,14 @@ export function App() {
               element={
                 <Only feature="verbs">
                   <VerbBuilder />
+                </Only>
+              }
+            />
+            <Route
+              path="cousins"
+              element={
+                <Only feature="cousins">
+                  <Cousins />
                 </Only>
               }
             />

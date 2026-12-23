@@ -11,6 +11,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.92.0',
+    date: '2026-12-23',
+    changes: [
+      'Swahili has Kinyarwanda Cousins: meet new Swahili words through the Kinyarwanda words they sound like, such as mwaka and umwaka (year). Each card shows how the sound changes; answer one quick check and the word goes into Review. Families of words come together.',
+      'Shared loanwords have a round of their own, and a false friends quiz opens at 50 cousins: Swahili mgeni is a guest, Kinyarwanda umugeni a bride.',
+    ],
+  },
+  {
     version: '0.90.0',
     date: '2026-12-23',
     changes: [
